@@ -42,6 +42,7 @@
 <tr><th></th><th>333 МГц (штатно)</th><th>ARK «443»</th></tr>
 <tr><td><b>GEBENCH: основная таблица</b></td><td align="center"><a href="screenshots/gebench/psp3008_b7_main_table_333.png"><img src="screenshots/gebench/psp3008_b7_main_table_333.png" width="400" alt="GEBENCH: основная таблица 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b6_main_table_443.png"><img src="screenshots/gebench/psp3008_b6_main_table_443.png" width="400" alt="GEBENCH: основная таблица 443"></a></td></tr>
 <tr><td><b>GEBENCH: большие сцены</b></td><td align="center"><a href="screenshots/gebench/psp3008_b8_big_scenes_333.png"><img src="screenshots/gebench/psp3008_b8_big_scenes_333.png" width="400" alt="GEBENCH: большие сцены 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b8_big_scenes_443.png"><img src="screenshots/gebench/psp3008_b8_big_scenes_443.png" width="400" alt="GEBENCH: большие сцены 443"></a></td></tr>
+<tr><td><b>GEBENCH: форматы текстур</b></td><td align="center"><a href="screenshots/gebench/psp3008_b9_texture_formats_333.png"><img src="screenshots/gebench/psp3008_b9_texture_formats_333.png" width="400" alt="GEBENCH: форматы текстур 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b9_texture_formats_443.png"><img src="screenshots/gebench/psp3008_b9_texture_formats_443.png" width="400" alt="GEBENCH: форматы текстур 443"></a></td></tr>
 <tr><td><b>GEBENCH: модель стоимостей</b></td><td align="center"><a href="screenshots/gebench/psp3008_b7_ge_cost_model_333.png"><img src="screenshots/gebench/psp3008_b7_ge_cost_model_333.png" width="400" alt="GEBENCH: модель стоимостей 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b6_ge_cost_model_443.png"><img src="screenshots/gebench/psp3008_b6_ge_cost_model_443.png" width="400" alt="GEBENCH: модель стоимостей 443"></a></td></tr>
 <tr><td><b>GEBENCH: проверка измерителя</b></td><td align="center"><a href="screenshots/gebench/psp3008_b7_sampler_validation_333.png"><img src="screenshots/gebench/psp3008_b7_sampler_validation_333.png" width="400" alt="GEBENCH: проверка измерителя 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b6_sampler_validation_443.png"><img src="screenshots/gebench/psp3008_b6_sampler_validation_443.png" width="400" alt="GEBENCH: проверка измерителя 443"></a></td></tr>
 <tr><td><b>GESAMPV</b></td><td align="center"><a href="screenshots/gesampv/psp3008_gesampv_b2_333.png"><img src="screenshots/gesampv/psp3008_gesampv_b2_333.png" width="400" alt="GESAMPV 333"></a></td><td align="center">—</td></tr>
@@ -100,7 +101,9 @@
   | палитра 8 бит без swizzle | 152 |
   | палитра 8 бит издалека (4 текселя на пиксель), без mip-уровней / с ними | 23 / 510 |
 
-- **Не перепривязывайте текстуры без нужды.** Каждый `sceGuTexImage` сбрасывает кеш текстур и стоит ≈ 7 мкс. Сортируйте вызовы по текстуре.
+- **Не перепривязывайте текстуры без нужды.** Каждая привязка сбрасывает кеш текстур и стоит ≈ 6,5–7 мкс, как её ни записывай. Сортируйте вызовы по текстуре.
+- **Переключайте палитры бесплатно:** держите на чипе до 32 палитр по 16 цветов и выбирайте нужную полем CSA (0,007 мкс), а не перезагружайте палитру (0,7–1,3 мкс).
+- **Mip-уровни отнимают 46% на крупных текстурах вблизи:** при нескольких привязанных уровнях каждому достаётся половина кеша текстур. Для близких объектов привязывайте один уровень или ставьте смещение LOD +0,5. Трилинейная фильтрация бесплатна.
 - **Туман стоит ~40% на поверхностях, упирающихся в заливку;** прозрачность и z-тест бесплатны.
 - **Открывайте как можно меньше файлов.** Один архив и один открытый дескриптор лучше россыпи мелких файлов.
   Читайте блоками по 64–256 КБ в буферы, выровненные по 64 байтам.

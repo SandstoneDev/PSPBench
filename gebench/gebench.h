@@ -1,12 +1,13 @@
 /*
  * GEBENCH: shared declarations.
  *
- * GEBENCH measures the PSP Graphics Engine (GE) on real hardware. It has five parts:
+ * GEBENCH measures the PSP Graphics Engine (GE) on real hardware. It has six parts:
  *   1. the main throughput table (21 tests, how many triangles per second the GE draws);
  *   2. a GE-load sampler and the suite that validates it (V0-V5);
  *   3. a GE cost model (per-draw overhead, lights, skinning, morphing, state changes, Bezier);
  *   4. big scenes: fill rate with large textures, and a GTA-like frame;
- *   5. a BMP screenshot writer.
+ *   5. texture formats: palettes, binds, mipmap and LOD details, every texel format;
+ *   6. a BMP screenshot writer.
  *
  * Files:
  *   main.c        boot, buttons, menu loop
@@ -19,6 +20,7 @@
  *   sampler.c     GE-load sampler and its validation suite
  *   costmodel.c   GE cost model
  *   bigscene.c    big scenes: large textures, mipmaps, texture switching, a GTA-like frame
+ *   texformats.c  texture formats: palette switching, bind cost, mip cache, LOD, formats
  *   report.c      on-screen tables and the log file
  *   screen.c      showing frame buffers, the SQUARE view, screenshots
  *   stallfix.c    linker wraps for a firmware stall-address quirk
@@ -31,7 +33,7 @@
 
 #include <pspkernel.h>
 
-#define BUILD_NUM 8                 /* written into every log block; bump it when the source changes */
+#define BUILD_NUM 9                 /* written into every log block; bump it when the source changes */
 #define LOG_FILE  "gebench_log.txt" /* next to the EBOOT; every run appends a block */
 
 /* ------------------------------------------------------------------ screen */
@@ -245,6 +247,55 @@ const char *big_texture_place(const BigTest *t);
 double big_best(const double *v);
 double big_median(const double *v);
 
+/* Shared by bigscene.c and texformats.c: the layer rectangle, the measurement, the VRAM pool. */
+#define BIG_AREA_X  16              /* the layer rectangle: 448x256 px, centred on the screen; */
+#define BIG_AREA_Y  8               /* 448x256 divides evenly by every cell size used (8..64 px) */
+#define BIG_AREA_W  448
+#define BIG_AREA_H  256
+#define BIG_AREA_COVERAGE (100.0f * BIG_AREA_W * BIG_AREA_H / (SCR_W * SCR_H))   /* 87.8% of the screen */
+typedef void (*BigDrawHook)(int draw, const void *ctx);
+typedef void (*BigStateFn)(const void *test, const unsigned char *tex);
+void big_base_state(int fb_8888, int depth);
+const char *big_bake_grid(int cell, int span, int tex_size, int vertical, int layers,
+	BigDrawHook before_draw, const void *ctx, BigResult *r);
+void big_measure(BigResult *r, BigStateFn apply, const void *test, const unsigned char *tex, int fb_8888,
+	int count_covered);
+void big_pool_reset(void);
+const unsigned char *big_pool_copy(const unsigned char *src, unsigned bytes);
+
+/* ------------------------------------------------------------------ texformats.c */
+typedef struct {
+	const char *id;
+	const char *desc;
+	const char *variant;    /* what this row changes, for the log */
+	int layout;             /* TL_LAYER: the FT8 setup; TL_SWITCH: the X layout (32 triangles per draw) */
+	int texture;            /* which test texture (TX_* in texformats.c) */
+	int first_level;        /* bind the texture from this mip level on (D2cpu binds level 1 as level 0) */
+	int levels;             /* mip levels bound, 0 = 1; MXL = levels - 1 */
+	int span;               /* texels per pixel, 0 = 1 */
+	int filter;             /* FILTER_* in texformats.c; 0 = bilinear (with mip-nearest if levels > 1) */
+	int lod_mode;           /* GU_TEXTURE_AUTO (0), GU_TEXTURE_CONST or GU_TEXTURE_SLOPE */
+	float lod_bias;         /* levels; auto and const modes */
+	float lod_slope;        /* slope mode */
+	int clut;               /* CLUT_* in texformats.c: which palette, where */
+	int per_draw;           /* PER_DRAW_* in texformats.c: what the list does before every draw */
+	int in_vram;            /* texture in VRAM instead of main RAM */
+	int dxt_ext;            /* DXT: set the EXT bit (bit 8 of the texture format) */
+	int blend, depth;
+	int tex_func;           /* TEXFUNC_* in texformats.c; 0 = MODULATE, RGB */
+	int may_be_stale;       /* the image may be wrong by design (no texture flush): logged as such */
+} TexTest;
+
+enum { TL_LAYER, TL_SWITCH };
+
+extern const TexTest g_tex_tests[];
+extern const int g_num_tex_tests;
+extern BigResult g_tex_results[];
+void run_tex_formats(void);
+const char *tex_texture_label(const TexTest *t);
+const char *tex_texture_place(const TexTest *t);
+const char *tex_filter_label(const TexTest *t);
+
 /* ------------------------------------------------------------------ report.c */
 void print_main_table(int rows_done, const char *status);
 void write_main_log(void);
@@ -254,6 +305,8 @@ void print_cost_model(void);
 void write_cost_log(void);
 void print_big_scenes(int rows_done, const char *status);
 void write_big_log(void);
+void print_tex_formats(int rows_done, const char *status);
+void write_tex_log(void);
 
 /* ------------------------------------------------------------------ screen.c */
 void show_text_screen(void);

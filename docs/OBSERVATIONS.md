@@ -45,11 +45,22 @@ Details: [report, big scenes](REPORT.md#big-scenes-large-textures-and-a-gta-like
 - **Mipmaps decide distant surfaces.** [M]
   - Without mipmaps, 2 / 4 / 8 texels per pixel run at 179 / 23 / 6.
   - With mipmaps they run at 349 / 510 / 510, as fast as a flat colour.
-- **At exactly 1 texel per pixel, mipmapping cost 24–47%** (206 nearest / 143 bilinear against 270). [M] Cause unknown.
+- **At exactly 1 texel per pixel, mipmapping cost 24–47%** (206 nearest / 143 bilinear against 270). [M]
+  - The cause: with more than one level bound, the texture cache is split between even and odd levels. [S]+[M]
+    Filter and level choice don't matter, and a 32×32 texture that fits the cache loses nothing.
+  - Fix: bind a single level for close objects, or use a LOD bias of +0.5 (422 Mpix/s, slightly softer).
+- **Trilinear filtering is free** compared with LINEAR_MIPMAP_NEAREST. [M]
+- **Pad non-power-of-two textures to a power of two and swizzle them:** a 480-wide linear texture ran at 63, padded to 512 and swizzled at 145. [M]
+- **All texture functions are free:** MODULATE, DECAL, REPLACE, ADD, colour doubling and texture offset. [M]
 - **Textures in VRAM help more the fatter the texel:** T8 +7%, 32-bit +50%. [M]
-- **Every `sceGuTexImage` flushes the texture cache: ≈ 7 µs per rebind**, even of the same texture. [M]
+- **Every `sceGuTexImage` flushes the texture cache: ≈ 6.5–7 µs per rebind**, even of the same texture. [M]
+  - The cost is the cache refill after the TFLUSH, not the commands. Hand-written commands and a prebuilt CALL packet cost the same, and a second TFLUSH adds nothing.
   - Switching between 8 or 64 textures costs exactly the same as rebinding one.
   - Sort by texture and skip redundant binds.
+- **Palettes:** reloading a 256-colour palette costs 1.28 µs (32-bit) or 0.72 µs (16-bit) per draw. [M]
+  - Switching between up to 32 sixteen-colour palettes already on chip (the CSA field, T4) is free (0.007 µs).
+  - The palette format does not change the fill rate.
+- **DXT is the slowest format** (DXT1 43, DXT3/5 40 Mpix/s), and slower still in VRAM (35). [M] It saves memory, not time.
 - **Blending and the depth test were free; fog cost 41%** on a textured fill-bound surface. [M]
 - **Peak flat fill is 548 Mpix/s** (512-pixel triangles), 83% of Sony's 664 M. [M]
   - It is 760 at 443.

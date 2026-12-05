@@ -188,17 +188,21 @@ static char coverage_flag(const BigResult *r)
 	return r->coverage < 0.9f * r->coverage_expected ? '!' : ' ';
 }
 
-/* One cell of the two-column table: 24 characters. */
-static void print_big_cell(int i, int rows_done)
+/* One cell of a two-column table (big scenes, texture formats): 24 characters. */
+static void print_result_cell(const char *id, const BigResult *r, int done)
 {
-	const BigResult *r = &g_big_results[i];
-	if (i >= rows_done)
+	if (!done)
 		pspDebugScreenPrintf("%-24s", "");
 	else if (r->skip_reason)
-		pspDebugScreenPrintf("%-6s skip: %-11.11s", g_big_tests[i].id, r->skip_reason);
+		pspDebugScreenPrintf("%-6s skip: %-11.11s", id, r->skip_reason);
 	else
-		pspDebugScreenPrintf("%-6s %6.1f %5.2f %3.0f%c", g_big_tests[i].id, big_best(r->mpix), big_best(r->mtris),
+		pspDebugScreenPrintf("%-6s %6.1f %5.2f %3.0f%c", id, big_best(r->mpix), big_best(r->mtris),
 			r->coverage, coverage_flag(r));
+}
+
+static void print_big_cell(int i, int rows_done)
+{
+	print_result_cell(g_big_tests[i].id, &g_big_results[i], i < rows_done);
 }
 
 /*
@@ -270,6 +274,66 @@ void write_big_log(void)
 		for (k = 0; k < RUNS; ++k) fprintf(f, ";%.3f;%.3f;%.3f", r->ms[k], r->mtris[k], r->mpix[k]);
 		fprintf(f, ";%.3f;%.3f;%.3f;%.3f;%.4f;%s\n", big_best(r->mtris), big_median(r->mtris), big_best(r->mpix),
 			big_median(r->mpix), best_ms_per_pass(r), r->skip_reason ? r->skip_reason : "-");
+	}
+	fprintf(f, "\n");
+	fclose(f);
+}
+
+/* ------------------------------------------------------------------ texture formats */
+
+/* The rows in two columns: best Mpix/s, best Mtri/s, coverage %. */
+void print_tex_formats(int rows_done, const char *status)
+{
+	int i, lines = (g_num_tex_tests + 1) / 2;
+	pspDebugScreenSetXY(0, 0);
+	pspDebugScreenSetTextColor(WHITE);
+	pspDebugScreenPrintf("GEBENCH build %d - TEXTURE FORMATS (best of %d)%s        \n", BUILD_NUM, RUNS,
+		g_keep_clocks ? " KEEP-CLK" : "");
+	pspDebugScreenPrintf("%-30s cpu loop %u us        \n", status, g_boot_loop_us);
+	pspDebugScreenPrintf("VRAM pool peak %u KB%s   ! = fewer pixels than expected   \n", g_big_vram_peak / 1024,
+		g_big_vram_overflow ? " OVERFLOW" : "");
+	pspDebugScreenPrintf("ID       Mpix  Mtri cov  | ID       Mpix  Mtri cov\n");
+	for (i = 0; i < lines; ++i) {
+		print_result_cell(g_tex_tests[i].id, &g_tex_results[i], i < rows_done);
+		pspDebugScreenPrintf(" | ");
+		if (i + lines < g_num_tex_tests)
+			print_result_cell(g_tex_tests[i + lines].id, &g_tex_results[i + lines], i + lines < rows_done);
+		else
+			pspDebugScreenPrintf("%-24s", "");
+		pspDebugScreenPrintf("\n");
+	}
+	if (rows_done >= g_num_tex_tests)   /* no blank line first: 28 lines of rows fill the screen */
+		pspDebugScreenPrintf("RIGHT again  CIRCLE main table  SELECT screenshot  HOME quit\n");
+}
+
+/* The BIG SCENES columns, plus `variant` and `correctness` at the end. */
+void write_tex_log(void)
+{
+	int i, k;
+	FILE *f = open_log();
+	if (!f) return;
+	fprintf(f, "=== GEBENCH build %d TEXTURE FORMATS ===\n", BUILD_NUM);
+	fprintf(f, "keep_clocks=%d; cpu_loop_us=%u; cpu=%d bus=%d; visible_face=%s; probe_blind=%d\n",
+		g_keep_clocks, cpu_loop_us(), scePowerGetCpuClockFrequencyInt(), scePowerGetBusClockFrequencyInt(),
+		visible_face_name(), g_probe_blind);
+	fprintf(f, "vram_pool=0x%06X-0x%06X; vram_peak_bytes=%u; vram_overflow=%d; list_peak_bytes=%u\n",
+		MESH_OFS, VRAM_END, g_big_vram_peak, g_big_vram_overflow, g_big_list_peak);
+	fprintf(f, "id;desc;texture;tex_in;filter;mips;texels_per_px;tri_px;blend;depth;fog;fb;layers_per_pass;"
+		"draws_per_pass;tris_per_pass;px_per_pass;passes;cov_pct;cov_expected_pct");
+	for (k = 0; k < RUNS; ++k) fprintf(f, ";ms_%d;mtris_%d;mpix_%d", k, k, k);
+	fprintf(f, ";best_mtris;median_mtris;best_mpix;median_mpix;best_ms_per_pass;skipped;variant;correctness\n");
+	for (i = 0; i < g_num_tex_tests; ++i) {
+		const TexTest *t = &g_tex_tests[i];
+		const BigResult *r = &g_tex_results[i];
+		fprintf(f, "%s;%s;%s;%s;%s;%d;%d;%d;%d;%d;%d;%s;%d;%d;%d;%.0f;%d;%.2f;%.2f",
+			t->id, t->desc, tex_texture_label(t), tex_texture_place(t), tex_filter_label(t),
+			t->levels > 1 ? t->levels - 1 : 0, t->span ? t->span : 1, 128, t->blend, t->depth, 0, "5650",
+			r->layers_per_pass, r->draws_per_pass, r->tris_per_pass, r->px_per_pass, r->passes, r->coverage,
+			r->coverage_expected);
+		for (k = 0; k < RUNS; ++k) fprintf(f, ";%.3f;%.3f;%.3f", r->ms[k], r->mtris[k], r->mpix[k]);
+		fprintf(f, ";%.3f;%.3f;%.3f;%.3f;%.4f;%s;%s;%s\n", big_best(r->mtris), big_median(r->mtris), big_best(r->mpix),
+			big_median(r->mpix), best_ms_per_pass(r), r->skip_reason ? r->skip_reason : "-", t->variant,
+			t->may_be_stale ? "image may be stale" : "ok");
 	}
 	fprintf(f, "\n");
 	fclose(f);

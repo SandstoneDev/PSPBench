@@ -42,6 +42,7 @@ Taken by the programs themselves on the PSP-3008 (SELECT button), not by a camer
 <tr><th></th><th>333 MHz (stock)</th><th>ARK "443"</th></tr>
 <tr><td><b>GEBENCH: main table</b></td><td align="center"><a href="screenshots/gebench/psp3008_b7_main_table_333.png"><img src="screenshots/gebench/psp3008_b7_main_table_333.png" width="400" alt="GEBENCH: main table 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b6_main_table_443.png"><img src="screenshots/gebench/psp3008_b6_main_table_443.png" width="400" alt="GEBENCH: main table 443"></a></td></tr>
 <tr><td><b>GEBENCH: big scenes</b></td><td align="center"><a href="screenshots/gebench/psp3008_b8_big_scenes_333.png"><img src="screenshots/gebench/psp3008_b8_big_scenes_333.png" width="400" alt="GEBENCH: big scenes 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b8_big_scenes_443.png"><img src="screenshots/gebench/psp3008_b8_big_scenes_443.png" width="400" alt="GEBENCH: big scenes 443"></a></td></tr>
+<tr><td><b>GEBENCH: texture formats</b></td><td align="center"><a href="screenshots/gebench/psp3008_b9_texture_formats_333.png"><img src="screenshots/gebench/psp3008_b9_texture_formats_333.png" width="400" alt="GEBENCH: texture formats 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b9_texture_formats_443.png"><img src="screenshots/gebench/psp3008_b9_texture_formats_443.png" width="400" alt="GEBENCH: texture formats 443"></a></td></tr>
 <tr><td><b>GEBENCH: GE cost model</b></td><td align="center"><a href="screenshots/gebench/psp3008_b7_ge_cost_model_333.png"><img src="screenshots/gebench/psp3008_b7_ge_cost_model_333.png" width="400" alt="GEBENCH: GE cost model 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b6_ge_cost_model_443.png"><img src="screenshots/gebench/psp3008_b6_ge_cost_model_443.png" width="400" alt="GEBENCH: GE cost model 443"></a></td></tr>
 <tr><td><b>GEBENCH: load meter check</b></td><td align="center"><a href="screenshots/gebench/psp3008_b7_sampler_validation_333.png"><img src="screenshots/gebench/psp3008_b7_sampler_validation_333.png" width="400" alt="GEBENCH: load meter check 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b6_sampler_validation_443.png"><img src="screenshots/gebench/psp3008_b6_sampler_validation_443.png" width="400" alt="GEBENCH: load meter check 443"></a></td></tr>
 <tr><td><b>GESAMPV</b></td><td align="center"><a href="screenshots/gesampv/psp3008_gesampv_b2_333.png"><img src="screenshots/gesampv/psp3008_gesampv_b2_333.png" width="400" alt="GESAMPV 333"></a></td><td align="center">—</td></tr>
@@ -100,7 +101,9 @@ The raw logs, exactly as the PSP wrote them, are in [results/](results/).
   | 8-bit CLUT, not swizzled | 152 |
   | 8-bit CLUT seen from far (4 texels per pixel), no mipmaps / with mipmaps | 23 / 510 |
 
-- **Don't rebind textures needlessly.** Every `sceGuTexImage` flushes the texture cache and costs ≈ 7 µs. Sort draws by texture.
+- **Don't rebind textures needlessly.** Every bind flushes the texture cache and costs ≈ 6.5–7 µs, however you write it. Sort draws by texture.
+- **Switch palettes for free:** keep up to 32 sixteen-colour palettes on chip and pick one with the CLUT CSA field (0.007 µs), instead of reloading a palette (0.7–1.3 µs).
+- **Mipmaps cost 46% on close-up big textures,** because binding more than one level halves the texture cache for each level. Bind one level for near objects, or use a LOD bias of +0.5. Trilinear filtering is free.
 - **Fog costs ~40% on fill-heavy surfaces;** blending and the depth test were free.
 - **Open as few files as possible.** One archive and one open handle beat many small files.
   Read in 64–256 KB blocks into 64-byte-aligned buffers.

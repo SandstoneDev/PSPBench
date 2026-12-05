@@ -40,11 +40,6 @@
 
 /* ------------------------------------------------------------------ constants */
 
-#define AREA_X  16                  /* the layer rectangle: 448x256 px, centred on the screen */
-#define AREA_Y  8
-#define AREA_W  448
-#define AREA_H  256
-
 #define TARGET_RUN_US      250000   /* each timed run ~250 ms: above the 200 ms floor, suite < 1 min */
 #define CALIBRATION_PASSES 4
 #define MAX_PASSES         4096     /* each pass is 2 words in g_timed_list (16384 words) */
@@ -158,7 +153,7 @@ static unsigned s_pool_used = 0;
  * Copies `bytes` from RAM into the pool, 64-byte aligned. Returns the VRAM address, or
  * NULL if it would not fit before VRAM_END (nothing is written then).
  */
-static const unsigned char *pool_copy(const unsigned char *src, unsigned bytes)
+const unsigned char *big_pool_copy(const unsigned char *src, unsigned bytes)
 {
 	unsigned ofs = (POOL_START + s_pool_used + 63) & ~63u;
 	unsigned char *dst = (unsigned char *)(VRAM_UNCACHED + ofs);
@@ -167,6 +162,12 @@ static const unsigned char *pool_copy(const unsigned char *src, unsigned bytes)
 	s_pool_used = ofs + bytes - POOL_START;
 	if (s_pool_used > g_big_vram_peak) g_big_vram_peak = s_pool_used;
 	return dst;
+}
+
+/* Empties the pool: each test places its own VRAM textures. */
+void big_pool_reset(void)
+{
+	s_pool_used = 0;
 }
 
 /* ------------------------------------------------------------------ the tests */
@@ -314,17 +315,26 @@ static void set_texture_state(const BigTest *t, const unsigned char *tex)
 }
 
 /*
- * Everything apply_state() does (targets, viewport, culling, depth, matrices, clear),
- * then this suite's texture, blending and fog. `tex` is the texture bound for the whole
- * pass, or NULL when the list binds its own.
+ * Everything apply_state() does for an untextured test: targets, viewport, culling with the
+ * calibrated front face, depth, identity matrices, clear. Shared with texformats.c.
  */
-static void apply_big_state(const BigTest *t, const unsigned char *tex)
+void big_base_state(int fb_8888, int depth)
 {
 	Test base;
 	memset(&base, 0, sizeof(base));
-	base.fb_8888 = t->fb_8888;
-	base.depth = t->depth;
+	base.fb_8888 = fb_8888;
+	base.depth = depth;
 	apply_state(&base, g_visible_face);
+}
+
+/*
+ * big_base_state(), then this suite's texture, blending and fog. `tex` is the texture bound for the whole
+ * pass, or NULL when the list binds its own.
+ */
+static void apply_big_state(const void *test, const unsigned char *tex)
+{
+	const BigTest *t = (const BigTest *)test;
+	big_base_state(t->fb_8888, t->depth);
 
 	sceGuStart(GU_DIRECT, g_setup_list);
 	sceGuColor(0xFFFFFFFF);   /* white: MODULATE shows the texels unchanged */
@@ -353,27 +363,48 @@ static void reset_big_state(void)
 
 /* ------------------------------------------------------------------ layer and switching passes */
 
-/* One layer of the 448x256 rectangle, horizontal strips, float UVs at t->span texels/px. */
+/*
+ * Builds the 448x256 grid in g_ram_mesh (horizontal strips, or vertical strips for the
+ * X layout) with float UVs at `span` texels per pixel of a tex_size-texel texture, and bakes
+ * `layers` copies of it into the CALL list. before_draw (may be NULL) adds commands before
+ * every draw: a texture bind, a palette change, ... Shared with texformats.c.
+ */
+const char *big_bake_grid(int cell, int span, int tex_size, int vertical, int layers,
+	BigDrawHook before_draw, const void *ctx, BigResult *r)
+{
+	int rows = BIG_AREA_H / cell, cols = BIG_AREA_W / cell;
+	unsigned need = (unsigned)(vertical ? cols * 2 * (rows + 1) : rows * 2 * (cols + 1)) * UV_VERTEX_BYTES;
+	unsigned bytes;
+	int strips, vps, layer, s, draw = 0;
+
+	if (need > RAM_MESH_BYTES) return "mesh too big";
+	bytes = build_uv_grid(g_ram_mesh, BIG_AREA_X, BIG_AREA_Y, BIG_AREA_W, BIG_AREA_H, cell, (float)span, tex_size,
+		vertical, &strips, &vps);
+	sceKernelDcacheWritebackInvalidateRange(g_ram_mesh, bytes);
+	sceGuStart(GU_CALL, s_list);
+	for (layer = 0; layer < layers; ++layer)
+		for (s = 0; s < strips; ++s, ++draw) {
+			if (before_draw) before_draw(draw, ctx);
+			sceGuDrawArray(GU_TRIANGLE_STRIP, UV_VTYPE, vps, 0, g_ram_mesh + (unsigned)s * vps * UV_VERTEX_BYTES);
+		}
+	if (!finish_list()) return "list full";
+	r->layers_per_pass = layers;
+	r->draws_per_pass = draw;
+	r->tris_per_pass = draw * (vps - 2);
+	return NULL;
+}
+
+/* One layer of the rectangle, horizontal strips. */
 static const char *bake_layers(const BigTest *t, BigResult *r)
 {
 	int tex_size = t->texture == BT_NONE ? 256 : s_tex[t->texture].size;
-	int rows = AREA_H / t->cell, cols = AREA_W / t->cell;
-	unsigned need = (unsigned)rows * 2 * (cols + 1) * UV_VERTEX_BYTES;
-	unsigned bytes;
-	int strips, vps, s;
+	return big_bake_grid(t->cell, t->span, tex_size, 0, 1, NULL, NULL, r);
+}
 
-	if (need > RAM_MESH_BYTES) return "mesh too big";
-	bytes = build_uv_grid(g_ram_mesh, AREA_X, AREA_Y, AREA_W, AREA_H, t->cell, (float)t->span, tex_size, 0,
-		&strips, &vps);
-	sceKernelDcacheWritebackInvalidateRange(g_ram_mesh, bytes);
-	sceGuStart(GU_CALL, s_list);
-	for (s = 0; s < strips; ++s)
-		sceGuDrawArray(GU_TRIANGLE_STRIP, UV_VTYPE, vps, 0, g_ram_mesh + (unsigned)s * vps * UV_VERTEX_BYTES);
-	if (!finish_list()) return "list full";
-	r->layers_per_pass = 1;
-	r->draws_per_pass = strips;
-	r->tris_per_pass = strips * (vps - 2);
-	return NULL;
+static void bind_next_set_texture(int draw, const void *ctx)
+{
+	const BigTest *t = (const BigTest *)ctx;
+	sceGuTexImage(0, SET_SIZE, SET_SIZE, SET_SIZE, s_set[draw % t->switch_textures]);
 }
 
 /*
@@ -383,26 +414,8 @@ static const char *bake_layers(const BigTest *t, BigResult *r)
  */
 static const char *bake_switch(const BigTest *t, BigResult *r)
 {
-	int rows = AREA_H / t->cell, cols = AREA_W / t->cell;
-	unsigned need = (unsigned)cols * 2 * (rows + 1) * UV_VERTEX_BYTES;
-	unsigned bytes;
-	int strips, vps, layer, s, draw = 0;
-
-	if (need > RAM_MESH_BYTES) return "mesh too big";
-	bytes = build_uv_grid(g_ram_mesh, AREA_X, AREA_Y, AREA_W, AREA_H, t->cell, 1.0f, SET_SIZE, 1, &strips, &vps);
-	sceKernelDcacheWritebackInvalidateRange(g_ram_mesh, bytes);
-	sceGuStart(GU_CALL, s_list);
-	for (layer = 0; layer < SWITCH_LAYERS; ++layer)
-		for (s = 0; s < strips; ++s, ++draw) {
-			if (t->switch_textures > 0)
-				sceGuTexImage(0, SET_SIZE, SET_SIZE, SET_SIZE, s_set[draw % t->switch_textures]);
-			sceGuDrawArray(GU_TRIANGLE_STRIP, UV_VTYPE, vps, 0, g_ram_mesh + (unsigned)s * vps * UV_VERTEX_BYTES);
-		}
-	if (!finish_list()) return "list full";
-	r->layers_per_pass = SWITCH_LAYERS;
-	r->draws_per_pass = draw;
-	r->tris_per_pass = draw * (vps - 2);
-	return NULL;
+	return big_bake_grid(t->cell, 1, SET_SIZE, 1, SWITCH_LAYERS,
+		t->switch_textures > 0 ? bind_next_set_texture : NULL, t, r);
 }
 
 /* ------------------------------------------------------------------ the GTA-like frame */
@@ -491,7 +504,7 @@ static void place_gta_textures(const BigTest *t, const unsigned char **out)
 {
 	int i, in_vram = 0, vram_full = !t->in_vram;
 	for (i = 0; i < GTA_TEXTURES; ++i) {
-		const unsigned char *v = vram_full ? NULL : pool_copy(s_set[i], s_tex[BT_SET].bytes);
+		const unsigned char *v = vram_full ? NULL : big_pool_copy(s_set[i], s_tex[BT_SET].bytes);
 		out[i] = v ? v : s_set[i];
 		if (v) ++in_vram;
 		else vram_full = 1;
@@ -574,7 +587,7 @@ static const char *prepare_big_test(const BigTest *t, BigResult *r, const unsign
 	const BigTexture *info = &s_tex[t->texture];
 
 	*pass_texture = NULL;
-	s_pool_used = 0;
+	big_pool_reset();
 	if (t->texture != BT_NONE && !info->ram) return "no RAM for the texture";
 	if (t->kind == BIG_SWITCH) {
 		*pass_texture = s_set[0];
@@ -585,7 +598,7 @@ static const char *prepare_big_test(const BigTest *t, BigResult *r, const unsign
 		return bake_gta_frame(t, gta_textures, r);
 	}
 	if (t->texture != BT_NONE) {
-		*pass_texture = t->in_vram ? pool_copy(info->ram, info->bytes) : info->ram;
+		*pass_texture = t->in_vram ? big_pool_copy(info->ram, info->bytes) : info->ram;
 		if (!*pass_texture) {
 			g_big_vram_overflow = 1;
 			return "no VRAM";
@@ -603,39 +616,53 @@ static int passes_for(SceInt64 pass_us)
 	return (int)n;
 }
 
-static void run_big_test(int i)
+/*
+ * The measurement, shared with texformats.c. The pass is already baked. apply() sets the
+ * render state and clears the target; it runs before the warm-up and before every run.
+ * Then: one warm-up pass, a CALIBRATION_PASSES-pass run to choose the passes per run, RUNS
+ * timed runs, the coverage probe, and the picture on screen for SHOW_FRAMES frames.
+ * count_covered = 1: pixels per pass = covered pixels x layers; 0: the caller already set
+ * px_per_pass (the GTA-like frame counts its triangles' pixels).
+ */
+void big_measure(BigResult *r, BigStateFn apply, const void *test, const unsigned char *tex, int fb_8888,
+	int count_covered)
 {
-	const BigTest *t = &g_big_tests[i];
-	BigResult *r = &g_big_results[i];
-	const unsigned char *tex;
 	SceInt64 us[RUNS];
-	char status[64];
 	int k;
 
-	snprintf(status, sizeof(status), "running %s (%d/%d)...", t->id, i + 1, g_num_big_tests);
-	print_big_scenes(i, status);
-	memset(r, 0, sizeof(*r));
-	r->coverage_expected = t->kind == BIG_FRAME ? 100.0f : 100.0f * AREA_W * AREA_H / (SCR_W * SCR_H);
-	r->skip_reason = prepare_big_test(t, r, &tex);
-	if (r->skip_reason) return;
-
-	apply_big_state(t, tex);
+	apply(test, tex);
 	timed_run_list(s_list, 1);   /* warm-up */
 	r->passes = passes_for(timed_run_list(s_list, CALIBRATION_PASSES) / CALIBRATION_PASSES);
 	for (k = 0; k < RUNS; ++k) {
-		apply_big_state(t, tex);
+		apply(test, tex);
 		us[k] = timed_run_list(s_list, r->passes);
 	}
 
-	r->coverage = coverage(t->fb_8888);
-	if (t->kind != BIG_FRAME)   /* covered pixels x layers; the frame counts its triangles' pixels */
+	r->coverage = coverage(fb_8888);
+	if (count_covered)
 		r->px_per_pass = r->coverage / 100.0 * SCR_W * SCR_H * r->layers_per_pass;
 	for (k = 0; k < RUNS; ++k) {
 		r->ms[k] = (double)us[k] / 1000.0;
 		r->mtris[k] = us[k] > 0 ? (double)r->tris_per_pass * r->passes / (double)us[k] : 0.0;
 		r->mpix[k] = us[k] > 0 ? r->px_per_pass * r->passes / (double)us[k] : 0.0;
 	}
-	show_render_target(t->fb_8888, SHOW_FRAMES);
+	show_render_target(fb_8888, SHOW_FRAMES);
+}
+
+static void run_big_test(int i)
+{
+	const BigTest *t = &g_big_tests[i];
+	BigResult *r = &g_big_results[i];
+	const unsigned char *tex;
+	char status[64];
+
+	snprintf(status, sizeof(status), "running %s (%d/%d)...", t->id, i + 1, g_num_big_tests);
+	print_big_scenes(i, status);
+	memset(r, 0, sizeof(*r));
+	r->coverage_expected = t->kind == BIG_FRAME ? 100.0f : BIG_AREA_COVERAGE;
+	r->skip_reason = prepare_big_test(t, r, &tex);
+	if (r->skip_reason) return;
+	big_measure(r, apply_big_state, t, tex, t->fb_8888, t->kind != BIG_FRAME);
 }
 
 /* Runs the whole suite. The caller prints and logs the results. */

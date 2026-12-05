@@ -65,20 +65,25 @@ unsigned int texture_bytes(int psm, int width, int height)
 	switch (psm) {
 	case GU_PSM_T4:
 	case GU_PSM_DXT1: return texels / 2;
-	case GU_PSM_T8:   return texels;
-	case GU_PSM_8888: return texels * 4;
-	default:          return texels * 2;     /* 5650, 5551, 4444 */
+	case GU_PSM_T8:
+	case GU_PSM_DXT3:
+	case GU_PSM_DXT5: return texels;
+	case GU_PSM_8888:
+	case GU_PSM_T32:  return texels * 4;
+	default:          return texels * 2;     /* 5650, 5551, 4444, T16 */
 	}
 }
 
 /*
  * Fills one texture level with a busy pattern (so neighbouring texels differ), linear or
  * swizzled. Every format is made so that no texel can come out black: the coverage probe
- * counts black pixels as "not drawn". T4/T8 index the shared CLUT, whose 256 colours all
- * have blue = 0x80; 5650 and 8888 texels always have some blue.
- * DXT1 is never swizzled. Its 8-byte blocks hold two colours and 2-bit indices; the PSP
+ * counts black pixels as "not drawn". T4/T8/T16/T32 index the CLUT (only the low 8 bits
+ * are used), whose colours are never black; the colour formats always have some blue.
+ * DXT is never swizzled. A DXT1 block is 8 bytes: two colours and 2-bit indices; the PSP
  * stores the indices before the colours, the PC format after. The block below reads the
  * same either way, and its first colour is the larger one, so it is opaque 4-colour DXT1.
+ * DXT3 and DXT5 blocks are 16 bytes: 8 bytes of alpha and an 8-byte colour block, in either
+ * order; two copies of the same block give non-black colours whichever half is which.
  */
 void fill_texture(unsigned char *dst, int psm, int width, int height, int swizzled, int seed)
 {
@@ -89,7 +94,7 @@ void fill_texture(unsigned char *dst, int psm, int width, int height, int swizzl
 	int x, y;
 
 	memset(dst, 0, bytes);
-	if (psm == GU_PSM_DXT1) {
+	if (psm == GU_PSM_DXT1 || psm == GU_PSM_DXT3 || psm == GU_PSM_DXT5) {
 		unsigned int o;
 		for (o = 0; o < bytes; o += 8) memcpy(dst + o, dxt1_block, 8);
 		return;
@@ -109,6 +114,20 @@ void fill_texture(unsigned char *dst, int psm, int width, int height, int swizzl
 			case GU_PSM_8888:
 				*(unsigned int *)(dst + o) = 0xFF000000u | ((0x40u + (pattern & 0x3F)) << 16) |
 					(((pattern * 5) & 0xFF) << 8) | (pattern & 0xFF);
+				break;
+			case GU_PSM_T16:
+				*(unsigned short *)(dst + o) = (unsigned short)(pattern * 257);
+				break;
+			case GU_PSM_T32:
+				*(unsigned int *)(dst + o) = pattern * 0x01010101u;
+				break;
+			case GU_PSM_4444:   /* red in the low 4 bits, then green, blue, alpha */
+				*(unsigned short *)(dst + o) = (unsigned short)(0xF000u | ((8u | (pattern & 7)) << 8) |
+					(((pattern >> 3) & 15) << 4) | (pattern & 15));
+				break;
+			case GU_PSM_5551:   /* red in the low 5 bits, then green, blue, alpha */
+				*(unsigned short *)(dst + o) = (unsigned short)(0x8000u | ((16u | (pattern & 15)) << 10) |
+					(((pattern >> 2) & 31) << 5) | (pattern & 31));
 				break;
 			default:   /* 5650: red in the low 5 bits, blue in the top 5 */
 				*(unsigned short *)(dst + o) = (unsigned short)((pattern & 31) | (((pattern >> 2) & 63) << 5) |

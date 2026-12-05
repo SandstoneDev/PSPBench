@@ -10,7 +10,9 @@ GEBENCH is a standalone PSP program (an EBOOT) that measures the PSP's Graphics 
 3. **GE cost model.** What each GE feature costs: draw calls, lights, skinning, morphing, state changes, Bezier patches.
 4. **Big scenes.** Fill rate with textures far bigger than the texture cache: texel formats, swizzling, mipmaps,
    minification, texture switching, blending, depth, fog, and a GTA-like frame.
-5. **Screenshots.** SELECT saves the screen as a BMP file, so results can be shared without photos.
+5. **Texture formats.** Palette switching, the cost of a texture bind, why mipmaps cost speed at 1:1, LOD modes,
+   and every texel format.
+6. **Screenshots.** SELECT saves the screen as a BMP file, so results can be shared without photos.
 
 **Only numbers from a real PSP count.** In the PPSSPP emulator the program runs, but every GE time comes from the
 emulator's model (it shows about 16.48 M triangles/s for every test). Hardware results are in
@@ -21,12 +23,13 @@ emulator's model (it shows about 16.48 M triangles/s for every test). Hardware r
 Install [pspdev](https://github.com/pspdev/pspdev), put its `bin` folder on your `PATH`, then run `make` in this folder.
 The result is `EBOOT.PBP`.
 
-Three smoke-test builds run a suite at boot without any button press, for checking in an emulator:
+Four smoke-test builds run a suite at boot without any button press, for checking in an emulator:
 
 ```sh
 make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_VALIDATE   # sampler validation, then a screenshot
 make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_COST       # GE cost model
 make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_BIG        # big scenes, then a screenshot
+make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_TEX        # texture formats, then a screenshot
 ```
 
 ## Run on a PSP
@@ -51,6 +54,7 @@ Hold one of these while the program starts, until the first screen appears:
 | **L** | Sampler validation only (~10 s) |
 | **DOWN** | GE cost model only (~1 min) |
 | **UP** | Big scenes only (~1 min) |
+| **RIGHT** | Texture formats only (~1 min). R + RIGHT together: texture formats with the clocks kept |
 
 On a results screen:
 
@@ -61,6 +65,7 @@ On a results screen:
 | **TRIANGLE** | Run the sampler validation |
 | **DOWN** | Run the GE cost model |
 | **UP** | Run the big scenes |
+| **RIGHT** | Run the texture formats |
 | **CIRCLE** | Back to the main table |
 | **SELECT** | Save a screenshot, `shotNNN.bmp` (480×272, 24-bit), next to the EBOOT |
 | **HOME** | Quit |
@@ -346,6 +351,146 @@ ms per frame, frames per second, Mtri/s, Mpix/s and `cov`. SELECT saves a screen
 In PPSSPP the coverage probe cannot read the frame (`probe_blind=1`), so `cov` and Mpix/s are 0 there, and the GE
 times are the emulator's model.
 
+## Texture formats
+
+Build 8's big scenes, on a PSP-3008 at 333 MHz, left open questions:
+
+- mipmaps cost 24–47% even at exactly 1:1, where only the full-size level is ever used;
+- a texture bind costs about 7 µs, and 8 or 64 different textures cost the same as rebinding one;
+- only five texel formats were measured.
+
+This suite checks leads from the GE documentation, one row per hypothesis. Run it by holding **RIGHT** at boot, or
+press **RIGHT** on a results screen. Hold **R + RIGHT** for the 443 MHz run (keeps the clocks). It takes about
+1 minute at 333 MHz (estimated from the row count). The source is [texformats.c](texformats.c).
+
+### How the rows work
+
+Every row uses the big-scene method: the 448×256 rectangle, a baked pass, passes per run chosen for about 250 ms,
+best and median of 3, Mpix/s from the coverage probe, the VRAM pool with overflow checks. Two layouts:
+
+- **FT8 layout** (most rows): one layer of 128 px triangles, 1:1, bilinear, swizzled texture in main RAM, 16-bit
+  (5650) render target, no depth, no blending. The reference row is TFmod / D0 (= big scenes' FT8).
+- **X layout** (P and B rows, as in big scenes' X tests): 128×128 textures, columns of 16 cells = 32 triangles per
+  draw, 28 draws per layer, 16 layers per pass (448 draws), so the display list can change the palette or the texture
+  before every draw.
+
+T4/T8 rows use the shared 256-colour 8888 palette in VRAM unless the row says otherwise. Raw GE commands are sent
+with `sceGuSendCommandi` (open pspsdk only). Rows whose image may be wrong by design (no texture flush after a
+change) still get a coverage check; the log marks them `image may be stale`.
+
+### The rows
+
+**1. Palette switching.** Hypothesis: the on-chip CLUT holds 256 32-bit or 512 16-bit entries; a 16-bit CLUT loads
+in half the bytes; a T4 texture can switch between 16-entry palettes by CSA (the palette-offset field of
+`sceGuClutMode`) without any reload.
+
+| ID | What it does |
+|---|---|
+| P32r | X layout, T8 128×128; a different 256-entry 8888 palette (1 KB, in RAM) loaded before every draw |
+| P16r | the same with 5650 palettes (512 bytes each) |
+| P4csa | T4 128×128; 32 palettes of 16 5650 entries (1 KB, the whole CLUT) loaded once; CSA changes before every draw |
+| P4one | the same T4 texture with one palette and no changes: the baseline of P4csa |
+| Pshare | T8 128×128 with one 8888 palette, never reloaded: the baseline of P32r/P16r |
+| PF16 | FT8 layout, T8 256×256 with a 5650 palette: fill rate with a 16-bit CLUT |
+| PF32 | the same with an 8888 palette |
+
+P32r, P16r and P4csa change the palette without a texture flush, so they are marked `image may be stale`.
+
+**2. Bind cost.** Hypothesis: libgu's `sceGuTexMode` and `sceGuTexImage` each end with a texture flush (TFLUSH),
+so a typical bind flushes twice; the flush, not the address change, is the cost.
+X layout, a different T8 128×128 texture (of 8) before every draw:
+
+| ID | Commands before every draw |
+|---|---|
+| Bonce | none: one texture, bound once (baseline) |
+| Bimg | `sceGuTexImage`: TBP0, TBW0, TSIZE0, TFLUSH (the same as big scenes' X8) |
+| Blibgu | `sceGuTexMode` + `sceGuTexImage`: TMODE, TPF, TFLUSH, TBP0, TBW0, TSIZE0, TFLUSH |
+| Braw | raw TBP0, TBW0, TSIZE0 + one TFLUSH, format and mode untouched |
+| Bcall | a CALL to a prebuilt 5-word bind packet per texture (TBP0, TBW0, TSIZE0, TFLUSH, RET) |
+| Bnofl | raw TBP0, TBW0 only, no TFLUSH: marked `image may be stale` |
+
+**3. Mipmaps at 1:1.** Hypothesis: with MXL ≥ 1 (more than one level bound) the 8 KB texture cache is split between
+even and odd levels, so level 0 gets only 4 KB. T8 256×256 in RAM unless noted:
+
+| ID | What it does | If the hypothesis holds |
+|---|---|---|
+| D0 | one level (MXL 0) | fast (the reference) |
+| D1auto | two levels (MXL 1), automatic LOD, LINEAR_MIPMAP_NEAREST | slow |
+| D1lin | MXL 1, but the non-mip LINEAR filter | still slow: the split comes from MXL, not the filter |
+| D1fix0 | MXL 1, LOD fixed at level 0 | still slow: the split comes from MXL, not the LOD |
+| D0s32 | T8 32×32 (1 KB), MXL 0 | fast |
+| D1s32 | T8 32×32 + its 16×16 level, MXL 1 | as fast as D0s32: 1 KB still fits in half the cache |
+| D2auto | 2 texels per pixel, full chain (MXL 4), automatic LOD (as big scenes' M2bm, 349 Mpix/s) | — |
+| D2cpu | 2 texels per pixel done by the CPU: the 128×128 level bound as level 0, MXL 0, at 1:1 | faster than D2auto |
+
+**4. LOD bias and modes.** T8 256×256 with the full chain (256 to 16 px, MXL 4), 1:1, LINEAR_MIPMAP_NEAREST.
+The bias is in levels (4 fraction bits); it is kept below 8 because libgu clamps it at +128/16, which wraps.
+
+| ID | LOD |
+|---|---|
+| Lb0 | automatic, bias 0 (as big scenes' M1bm) |
+| Lb025, Lb05, Lb1 | automatic, bias +0.25, +0.5, +1 |
+| Lfix1 | fixed at level 1 (`GU_TEXTURE_CONST`, bias 1) |
+| Lslope | slope mode (`GU_TEXTURE_SLOPE`), slope 1.0: with this orthographic view (w = 1) it should pick level 0 |
+| L8cut | 8 texels per pixel, our chain: 256 down to 16 px (5 levels; it stops where a row would be under 16 bytes) |
+| L8full | 8 texels per pixel, the chain as the GIM format stores it: 256 down to 2 px (8 levels, the most the GE has), each level under 16 px padded to one 128-byte swizzle tile (16 bytes × 8 rows, TBW 16). Checks whether the chain length matters for very distant surfaces |
+
+**5. Formats.** 256×256 in RAM, 1:1, bilinear, swizzled where allowed (DXT never is). The DXT data is a repeated
+block that decodes to the same non-black colours whatever the block's byte order.
+
+| ID | Texture |
+|---|---|
+| FD1 | DXT1, 32 KB (as big scenes' FDXT1) |
+| FD1x32 | DXT1 32×32, 512 bytes: fits the cache |
+| FD1V | DXT1 256×256 in VRAM |
+| FD1ext | DXT1 with the EXT bit (bit 8 of the texture format), which changes how the 565 colours expand |
+| FD3, FD5 | DXT3, DXT5: 64 KB each |
+| F4444, F5551 | 16-bit colour, 128 KB each |
+| FT16, FT32 | 16-bit and 32-bit palette indices (128 / 256 KB), 8888 palette |
+
+**6. Texture in VRAM or RAM while the frame buffer is busy.** Blending and depth test + write on, so the GE also
+reads and writes the frame buffer and the depth buffer in VRAM:
+
+| ID | Texture |
+|---|---|
+| VT8r, VT8v | T8 256×256 in RAM / in VRAM |
+| V88r, V88v | 8888 256×256 in RAM / in VRAM |
+| Vclut | T8 256×256 in RAM with its palette loaded from RAM instead of VRAM |
+
+**7. Trilinear.** T8 256×256, full chain, LINEAR_MIPMAP_LINEAR at 1, 2 and 4 texels per pixel: **Tri1, Tri2, Tri4**.
+
+**8. Width not a power of two.** Hypothesis: swizzling needs the texture width to equal the buffer width (TBW), so a
+480-wide image must be linear or padded.
+
+| ID | Texture |
+|---|---|
+| N480 | T8 480×256, linear, TBW 480, declared 512×256 (TSIZE); UVs scaled to the declared size |
+| N512 | the same image padded to 512×256 and swizzled |
+
+**9. Texture function.** T8 256×256, 1:1. One row each: **TFmod** (MODULATE, RGB: the reference), **TFdec** (DECAL),
+**TFrep** (REPLACE), **TFadd** (ADD), **TFrgba** (MODULATE with texture alpha), **TFx2** (MODULATE with colour
+doubling, bit 16 of the texture-function command), **TFso** (MODULATE with a texture offset of 0.125, 0.25).
+
+### Memory
+
+- Textures and palettes take about 1.8 MB of main RAM, made once per boot, 64-byte aligned and written back from
+  the CPU's data cache.
+- VRAM: the rows marked VRAM copy their texture into the big-scene pool (`0x155000`–`0x200000`); the largest is
+  V88v, 256 KB. Every copy is checked against the end of VRAM.
+- The bind packets of Bcall are a second level of CALL (the timed list calls the pass, the pass calls the packet);
+  the GE has two return-address registers, so two levels are supported.
+
+### Results screen and log
+
+The rows are shown in two columns: ID, best Mpix/s, best Mtri/s, `cov` (with `!` when it is below 90% of the
+expected 87.8%). SELECT saves a screenshot; RIGHT runs the suite again.
+
+The log block starts with `=== GEBENCH build N TEXTURE FORMATS ===`, then a line with `keep_clocks`, `cpu_loop_us`,
+the reported clocks, the visible winding and `probe_blind`, and a line with the VRAM pool, its peak use,
+`vram_overflow` and the largest display list. The table has the BIG SCENES columns plus two at the end:
+`variant` (what the row changes) and `correctness` (`ok` or `image may be stale`). In this block `mips` is MXL (the
+number of extra levels bound), and `filter` is `linear`, `linear_mip_nearest` or `linear_mip_linear`.
+
 ## The log file
 
 `gebench_log.txt` is plain text. Each run appends one block, which starts with one of these lines
@@ -364,10 +509,12 @@ times are the emulator's model.
   `id;desc;texture;tex_in;filter;mips;texels_per_px;tri_px;blend;depth;fog;fb;layers_per_pass;draws_per_pass;tris_per_pass;px_per_pass;passes;cov_pct;cov_expected_pct;ms_0;mtris_0;mpix_0;ms_1;mtris_1;mpix_1;ms_2;mtris_2;mpix_2;best_mtris;median_mtris;best_mpix;median_mpix;best_ms_per_pass;skipped`.
   `tri_px` is 0 for the GTA-like frame (mixed sizes); `best_ms_per_pass` is ms per layer, or ms per frame for the
   GTA-like frame; `skipped` is `-` or the reason a test did not run.
+- `=== GEBENCH build N TEXTURE FORMATS ===` (build 9 and later): the same header lines and columns as BIG SCENES,
+  plus `variant` and `correctness` at the end (see "Texture formats").
 
 `mtris` values are million triangles per second, `mpix` million pixels per second; `ms` values are the duration of
-each timed run. The main table, sampler and cost model blocks have not changed since build 6, so their logs can be
-compared across builds.
+each timed run. The main table, sampler and cost model blocks have not changed since build 6, and the BIG SCENES
+block since build 8, so their logs can be compared across builds.
 
 ## Source files
 
@@ -383,7 +530,8 @@ compared across builds.
 | [clock.c](clock.c) | Clock control and the CPU-loop clock check |
 | [sampler.c](sampler.c) | GE-load sampler and its validation suite |
 | [costmodel.c](costmodel.c) | GE cost model |
-| [bigscene.c](bigscene.c) | Big scenes: large textures, mipmaps, texture switching, the GTA-like frame |
+| [bigscene.c](bigscene.c) | Big scenes: large textures, mipmaps, texture switching, the GTA-like frame; the shared measurement |
+| [texformats.c](texformats.c) | Texture formats: palettes, bind cost, the mipmap cache, LOD modes, every texel format |
 | [report.c](report.c) | On-screen tables and the log file |
 | [screen.c](screen.c) | Frame-buffer display, the SQUARE view, screenshots |
 | [stallfix.c](stallfix.c) | Linker wraps for the firmware's stall-address quirk |

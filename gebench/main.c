@@ -12,16 +12,19 @@
  *   L          GE-load sampler validation only (~10 s)
  *   DOWN       GE cost model only (~1 min)
  *   UP         big scenes only (~1 min)
+ *   RIGHT      texture formats only (~1 min); R + RIGHT also keeps the clocks
  * On a results screen:
  *   START      run the main table again       SQUARE  view test B's picture
  *   TRIANGLE   sampler validation             DOWN    GE cost model
- *   UP         big scenes                     CIRCLE  back to the main table
- *   SELECT     screenshot (shotNNN.bmp)       HOME    quit
+ *   UP         big scenes                     RIGHT   texture formats
+ *   CIRCLE     back to the main table         SELECT  screenshot (shotNNN.bmp)
+ *   HOME       quit
  *
  * Smoke builds for the PPSSPP emulator (no buttons needed):
  *   make EXTRA_CFLAGS=-DGEBENCH_AUTO_VALIDATE   sampler validation + a screenshot at boot
  *   make EXTRA_CFLAGS=-DGEBENCH_AUTO_COST       cost model at boot
  *   make EXTRA_CFLAGS=-DGEBENCH_AUTO_BIG        big scenes + a screenshot at boot
+ *   make EXTRA_CFLAGS=-DGEBENCH_AUTO_TEX        texture formats + a screenshot at boot
  */
 #include <pspkernel.h>
 #include <pspdisplay.h>
@@ -103,6 +106,13 @@ static void run_and_show_big_scenes(void)
 	write_big_log();
 }
 
+static void run_and_show_tex_formats(void)
+{
+	run_tex_formats();
+	print_tex_formats(g_num_tex_tests, "done");
+	write_tex_log();
+}
+
 int main(void)
 {
 	SceCtrlData pad;
@@ -138,6 +148,9 @@ int main(void)
 #ifdef GEBENCH_AUTO_BIG
 	pad.Buttons |= PSP_CTRL_UP;
 #endif
+#ifdef GEBENCH_AUTO_TEX
+	pad.Buttons |= PSP_CTRL_RIGHT;
+#endif
 	if (pad.Buttons & PSP_CTRL_DOWN) {
 		run_and_show_cost_model();
 	} else if (pad.Buttons & PSP_CTRL_LTRIGGER) {
@@ -148,6 +161,11 @@ int main(void)
 	} else if (pad.Buttons & PSP_CTRL_UP) {
 		run_and_show_big_scenes();
 #ifdef GEBENCH_AUTO_BIG
+		screenshot_text_screen();
+#endif
+	} else if (pad.Buttons & PSP_CTRL_RIGHT) {
+		run_and_show_tex_formats();
+#ifdef GEBENCH_AUTO_TEX
 		screenshot_text_screen();
 #endif
 	} else {
@@ -176,6 +194,8 @@ int main(void)
 		}
 		if (pressed & PSP_CTRL_UP)
 			run_and_show_big_scenes();
+		if (pressed & PSP_CTRL_RIGHT)
+			run_and_show_tex_formats();
 		old = pad.Buttons;
 		sceDisplayWaitVblankStart();
 	}

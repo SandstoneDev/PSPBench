@@ -237,7 +237,7 @@ What this shows:
   - Without them, 4 texels per pixel is 22× slower than with them, and 8 texels per pixel 83× slower.
   - With mipmaps a distant surface fills as fast as a flat colour, because the small levels fit the cache.
 - **At exactly 1 texel per pixel, mipmapping cost 24% (nearest) to 47% (bilinear)** in this test.
-  We don't know why. [I] The GE may do extra work whenever level selection is on, even when it picks level 0.
+  The texture-format tests below show why: with more than one level bound, the cache is split between levels.
 - **Always swizzle.** The linear layout is 44% (T8) to 65% (8888) slower.
 - **Textures in VRAM help** 7% for T8 and 50% for 8888: the more bytes per texel, the more the bus matters.
 - **Rebinding a texture costs ~7 µs per draw.** Sort draws by texture and don't rebind a texture that is already bound.
@@ -249,6 +249,97 @@ What this shows:
   Dropping mipmaps alone makes the frame 31% slower.
 - Limits of this test: the frame is synthetic. Real games have bigger and more varied textures, alpha-tested foliage and
   extra passes. It shows the order of magnitude and which choices matter, not a real game's frame time.
+
+### Texture formats, palettes and binding [M]
+
+GEBENCH adds 56 more texture tests, triggered by RIGHT at boot ([gebench/README.md](../gebench/README.md#texture-formats)).
+They answer the questions the big-scene results raised. The setup is the same as above (T8 256×256 at 1 texel per pixel,
+87.8% of the screen) unless noted. The binding and palette rows use 128×128 T8 textures, 32 triangles per draw, and 448
+draws per timed pass. Coverage matched in every row. Every row scaled ×1.38–1.39 at 443.
+Screenshots: [333](../screenshots/gebench/psp3008_b9_texture_formats_333.png), [443](../screenshots/gebench/psp3008_b9_texture_formats_443.png).
+
+**Binding a texture: the cost is the cache flush, not the commands.** Extra cost per draw at 333:
+
+| How the texture is bound before every draw | µs per draw |
+|---|---|
+| `sceGuTexImage` (address, width, size + one TFLUSH) | 6.6 |
+| the same commands written by hand | 6.6 |
+| a prebuilt bind packet run with CALL | 6.6 |
+| `sceGuTexMode` + `sceGuTexImage` (two TFLUSHes) | 6.1 |
+| new address and size, **no** TFLUSH | 0.13 |
+
+- Fewer commands and pre-built packets change nothing; a second TFLUSH costs nothing either. What costs ~6.5 µs is
+  starting over with an empty texture cache.
+- Without a TFLUSH the switch is almost free, but the GE may then draw texels of the previous texture that are still in
+  the cache. We did not check the picture, so treat this as an open question, not a trick. [I]
+
+**Palettes (CLUT):**
+
+| Per draw | µs per draw |
+|---|---|
+| reload a 256-colour 32-bit palette | 1.28 |
+| reload a 256-colour 16-bit palette | 0.72 |
+| switch between 32 sixteen-colour palettes already on the chip (CSA field, T4) | **0.007** |
+
+- The palette format does not change the fill rate: T8 with a 16-bit or a 32-bit palette both fill at 270 Mpix/s.
+- A T4 texture can switch between up to 32 palettes for free.
+
+**Why mipmaps cost 46% at exactly 1 texel per pixel**, T8 256×256, Mpix/s at 333:
+
+| Setting | Mpix/s |
+|---|---|
+| one level (MXL 0) | 270 |
+| two levels, automatic level choice | 145 |
+| two levels, non-mipmap LINEAR filter | 145 |
+| two levels, level fixed to 0 | 145 |
+| 32×32 texture (fits the cache), one level / two levels | 510 / 510 |
+
+- The filter and the level choice don't matter. As soon as more than one level is bound, a texture that does not fit
+  the cache gets slower, and a texture that fits does not.
+- That matches the GE documentation: with more than one level the texture cache is split between even and odd levels,
+  so level 0 has half of it. The cause is now confirmed by measurement.
+- At 2 texels per pixel, choosing the level on the CPU and binding it alone gave exactly the same speed as automatic
+  mipmapping (350).
+
+**LOD bias:**
+- At 1 texel per pixel with mipmaps, a bias of +0.5 (or +1, a fixed level 1, or slope mode) gives **422 Mpix/s**.
+  That is +56% over no mipmaps (270) and 2.9× the unbiased mipmaps (145).
+- The price is sharpness: the GE samples the half-size level.
+- A bias of +0.25 changes nothing.
+
+**Mip chain length:**
+- Ending the chain at 16 px or continuing it to 2 px, with GIM-style padding of small levels, made no difference at
+  8 texels per pixel: both ran at 510.
+
+**More formats**, 256×256 in RAM, Mpix/s at 333:
+
+| Format | Mpix/s |
+|---|---|
+| 4444 / 5551 / 5650 (16-bit) | 89 / 83 / 89 |
+| T16 / T32 (16- and 32-bit indexed) | 89 / 49 |
+| DXT1 / DXT3 / DXT5 | 43 / 40 / 40 |
+| DXT1 in VRAM | 35 |
+| DXT1 32×32 (fits the cache) | 510 |
+
+- Speed follows bytes per texel. DXT is the slowest format here, and putting it in VRAM makes it slower still.
+- DXT saves memory, not time.
+
+**Other rows:**
+- Texture in VRAM with blending and depth test on: T8 270 → 284 (+5%), 32-bit 52 → 72 (+39%).
+- The CLUT in RAM changes nothing. Blending and depth test remained free.
+- Trilinear filtering (LINEAR_MIPMAP_LINEAR) cost exactly the same as LINEAR_MIPMAP_NEAREST at 1, 2 and 4 texels per
+  pixel: 145 / 350 / 510.
+- A 480-pixel-wide texture can only be stored linearly: 63 Mpix/s. Padded to 512 and swizzled: 145 (+129%).
+- MODULATE, DECAL, REPLACE, ADD, RGB or RGBA, colour doubling and a texture offset all cost nothing.
+
+What this changes:
+- **Bind each texture once and sort draws by texture.** Each bind costs a cache refill of ~6.5 µs, however you write it.
+- **Put several palettes on chip and switch them by CSA** instead of reloading a palette per draw.
+- **Mipmaps on big textures are only free when they are actually minified.** Close-up surfaces lose 46%. Either bind a
+  single level for near objects, or use a LOD bias of +0.5 when a slightly softer look is acceptable.
+- **Trilinear filtering is free**, so use it whenever you use mipmaps.
+- **Pad non-power-of-two textures and swizzle them.**
+- **Avoid DXT for speed.**
 
 ## 4. Measuring GE (GPU) load
 
