@@ -1,0 +1,13 @@
+# build outputs
+*.o
+*.elf
+*.prx
+PARAM.SFO
+EBOOT.PBP
+*_strip.elf
+
+# release staging
+dist/
+
+# screenshots straight from the PSP (the repo keeps PNG copies)
+shot*.bmp

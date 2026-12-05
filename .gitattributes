@@ -1,0 +1,9 @@
+*.sh text eol=lf
+Makefile text eol=lf
+*.c text
+*.h text
+*.S text
+*.md text
+*.png binary
+*.bmp binary
+*.PNG binary

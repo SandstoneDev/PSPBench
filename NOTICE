@@ -1,0 +1,17 @@
+PSPBench
+
+Benchmarks for the Sony PlayStation Portable, written and measured by SandstoneDev.
+
+Build dependencies are provided by PSPDEV and PSPSDK.
+https://github.com/pspdev/pspdev
+https://github.com/pspdev/pspsdk
+
+Related tools: SandstonePSPTools (crash catcher and profiler).
+https://github.com/SandstoneDev/SandstonePSPTools
+
+Hardware facts quoted in the documentation are cited by source (Sony's public Hot Chips 16
+presentation, the Memory Stick PRO specification summary, uOFW, PPSSPP, pspautotests, and
+others). No Sony SDK code, headers or documents are included in this repository.
+
+This project is independent of Sony Interactive Entertainment. "PlayStation", "PSP" and
+"Memory Stick" are trademarks of their respective owners.
