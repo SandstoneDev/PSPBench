@@ -34,11 +34,38 @@ All measured on a **PSP-3008** (TA-095v2, firmware 6.61 with ARK), stock 333/166
 | Opening any file on the Memory Stick | **15–18 ms** | — |
 | Fastest large memory copy | `sceDmacMemcpy`, 202–469 MB/s depending on route | — |
 
-Proof: [GEBENCH main table](screenshots/gebench/psp3008_b7_main_table_333.png) ([at 443](screenshots/gebench/psp3008_b6_main_table_443.png)),
-[GE cost model](screenshots/gebench/psp3008_b7_ge_cost_model_333.png),
-[big scenes](screenshots/gebench/psp3008_b8_big_scenes_333.png) ([at 443](screenshots/gebench/psp3008_b8_big_scenes_443.png)),
-[MSBENCH](screenshots/msbench/), [MEMBENCH](screenshots/membench/).
-The raw logs are in [results/](results/).
+## Screenshots from the PSP
+
+Taken by the programs themselves on the PSP-3008 (SELECT button), not by a camera. Click a picture to open it full size.
+
+<table>
+<tr><th></th><th>333 MHz (stock)</th><th>ARK "443"</th></tr>
+<tr><td><b>GEBENCH: main table</b></td><td align="center"><a href="screenshots/gebench/psp3008_b7_main_table_333.png"><img src="screenshots/gebench/psp3008_b7_main_table_333.png" width="400" alt="GEBENCH: main table 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b6_main_table_443.png"><img src="screenshots/gebench/psp3008_b6_main_table_443.png" width="400" alt="GEBENCH: main table 443"></a></td></tr>
+<tr><td><b>GEBENCH: big scenes</b></td><td align="center"><a href="screenshots/gebench/psp3008_b8_big_scenes_333.png"><img src="screenshots/gebench/psp3008_b8_big_scenes_333.png" width="400" alt="GEBENCH: big scenes 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b8_big_scenes_443.png"><img src="screenshots/gebench/psp3008_b8_big_scenes_443.png" width="400" alt="GEBENCH: big scenes 443"></a></td></tr>
+<tr><td><b>GEBENCH: GE cost model</b></td><td align="center"><a href="screenshots/gebench/psp3008_b7_ge_cost_model_333.png"><img src="screenshots/gebench/psp3008_b7_ge_cost_model_333.png" width="400" alt="GEBENCH: GE cost model 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b6_ge_cost_model_443.png"><img src="screenshots/gebench/psp3008_b6_ge_cost_model_443.png" width="400" alt="GEBENCH: GE cost model 443"></a></td></tr>
+<tr><td><b>GEBENCH: load meter check</b></td><td align="center"><a href="screenshots/gebench/psp3008_b7_sampler_validation_333.png"><img src="screenshots/gebench/psp3008_b7_sampler_validation_333.png" width="400" alt="GEBENCH: load meter check 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b6_sampler_validation_443.png"><img src="screenshots/gebench/psp3008_b6_sampler_validation_443.png" width="400" alt="GEBENCH: load meter check 443"></a></td></tr>
+<tr><td><b>GESAMPV</b></td><td align="center"><a href="screenshots/gesampv/psp3008_gesampv_b2_333.png"><img src="screenshots/gesampv/psp3008_gesampv_b2_333.png" width="400" alt="GESAMPV 333"></a></td><td align="center">—</td></tr>
+<tr><td><b>MSBENCH page 1</b></td><td align="center"><a href="screenshots/msbench/psp3008_msbench_b5_p1.png"><img src="screenshots/msbench/psp3008_msbench_b5_p1.png" width="400" alt="MSBENCH page 1 333"></a></td><td align="center"><a href="screenshots/msbench/psp3008_msbench_b5_443_p1.png"><img src="screenshots/msbench/psp3008_msbench_b5_443_p1.png" width="400" alt="MSBENCH page 1 443"></a></td></tr>
+<tr><td><b>MSBENCH page 2</b></td><td align="center"><a href="screenshots/msbench/psp3008_msbench_b5_p2.png"><img src="screenshots/msbench/psp3008_msbench_b5_p2.png" width="400" alt="MSBENCH page 2 333"></a></td><td align="center"><a href="screenshots/msbench/psp3008_msbench_b5_443_p2.png"><img src="screenshots/msbench/psp3008_msbench_b5_443_p2.png" width="400" alt="MSBENCH page 2 443"></a></td></tr>
+</table>
+
+<details>
+<summary><b>MEMBENCH, all 7 pages</b></summary>
+
+<table>
+<tr><th></th><th>333 MHz (stock)</th><th>ARK "443"</th></tr>
+<tr><td><b>MEMBENCH page 1</b></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_p1.png"><img src="screenshots/membench/psp3008_membench_b3_p1.png" width="400" alt="MEMBENCH page 1 333"></a></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_443_p1.png"><img src="screenshots/membench/psp3008_membench_b3_443_p1.png" width="400" alt="MEMBENCH page 1 443"></a></td></tr>
+<tr><td><b>MEMBENCH page 2</b></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_p2.png"><img src="screenshots/membench/psp3008_membench_b3_p2.png" width="400" alt="MEMBENCH page 2 333"></a></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_443_p2.png"><img src="screenshots/membench/psp3008_membench_b3_443_p2.png" width="400" alt="MEMBENCH page 2 443"></a></td></tr>
+<tr><td><b>MEMBENCH page 3</b></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_p3.png"><img src="screenshots/membench/psp3008_membench_b3_p3.png" width="400" alt="MEMBENCH page 3 333"></a></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_443_p3.png"><img src="screenshots/membench/psp3008_membench_b3_443_p3.png" width="400" alt="MEMBENCH page 3 443"></a></td></tr>
+<tr><td><b>MEMBENCH page 4</b></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_p4.png"><img src="screenshots/membench/psp3008_membench_b3_p4.png" width="400" alt="MEMBENCH page 4 333"></a></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_443_p4.png"><img src="screenshots/membench/psp3008_membench_b3_443_p4.png" width="400" alt="MEMBENCH page 4 443"></a></td></tr>
+<tr><td><b>MEMBENCH page 5</b></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_p5.png"><img src="screenshots/membench/psp3008_membench_b3_p5.png" width="400" alt="MEMBENCH page 5 333"></a></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_443_p5.png"><img src="screenshots/membench/psp3008_membench_b3_443_p5.png" width="400" alt="MEMBENCH page 5 443"></a></td></tr>
+<tr><td><b>MEMBENCH page 6</b></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_p6.png"><img src="screenshots/membench/psp3008_membench_b3_p6.png" width="400" alt="MEMBENCH page 6 333"></a></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_443_p6.png"><img src="screenshots/membench/psp3008_membench_b3_443_p6.png" width="400" alt="MEMBENCH page 6 443"></a></td></tr>
+<tr><td><b>MEMBENCH page 7</b></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_p7.png"><img src="screenshots/membench/psp3008_membench_b3_p7.png" width="400" alt="MEMBENCH page 7 333"></a></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_443_p7.png"><img src="screenshots/membench/psp3008_membench_b3_443_p7.png" width="400" alt="MEMBENCH page 7 443"></a></td></tr>
+</table>
+
+</details>
+
+The raw logs, exactly as the PSP wrote them, are in [results/](results/).
 
 ## What developers can take from this
 
