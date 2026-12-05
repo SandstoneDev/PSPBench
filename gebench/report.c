@@ -338,3 +338,102 @@ void write_tex_log(void)
 	fprintf(f, "\n");
 	fclose(f);
 }
+
+/* ------------------------------------------------------------------ port geometry */
+
+/* One cell: GE rows as the big scenes; CPU rows in us per call; flush checks with their verdict. */
+static void print_port_cell(int i, int rows_done)
+{
+	const PortTest *t = &g_port_tests[i];
+	const PortResult *pr = &g_port_results[i];
+	if (i >= rows_done || pr->r.skip_reason || (t->group != PG_CPU && !(t->group == PG_FLUSH && pr->verdict)))
+		print_result_cell(t->id, &pr->r, i < rows_done);
+	else if (t->group == PG_CPU)
+		pspDebugScreenPrintf("%-6s %8.3f us/call ", t->id, pr->derived);
+	else
+		pspDebugScreenPrintf("%-6s %-7.7s %6d px ", t->id, pr->verdict, pr->mismatch_px);
+}
+
+/* Two columns per page, PORT_ROWS_PER_PAGE rows per page; L/R turns the page (main.c). */
+void print_port_geometry(int rows_done, const char *status, int page)
+{
+	static int last_page = -1;
+	const int pages = (g_num_port_tests + PORT_ROWS_PER_PAGE - 1) / PORT_ROWS_PER_PAGE;
+	const int first = page * PORT_ROWS_PER_PAGE;
+	const int lines = PORT_ROWS_PER_PAGE / 2;
+	int i;
+
+	if (page != last_page) {
+		pspDebugScreenClear();
+		last_page = page;
+	}
+	pspDebugScreenSetXY(0, 0);
+	pspDebugScreenSetTextColor(WHITE);
+	pspDebugScreenPrintf("GEBENCH build %d - PORT GEOMETRY page %d/%d%s        \n", BUILD_NUM, page + 1, pages,
+		g_keep_clocks ? " KEEP-CLK" : "");
+	pspDebugScreenPrintf("%-30s cpu loop %u us        \n", status, g_boot_loop_us);
+	pspDebugScreenPrintf("VRAM peak %u KB%s  sprites: Mrect = Mtri/2  ! = cov low  \n", g_big_vram_peak / 1024,
+		g_big_vram_overflow ? " OVERFLOW" : "");
+	pspDebugScreenPrintf("ID       Mpix  Mtri cov  | ID       Mpix  Mtri cov\n");
+	for (i = 0; i < lines; ++i) {
+		int left = first + i, right = first + lines + i;
+		if (left < g_num_port_tests) print_port_cell(left, rows_done);
+		else pspDebugScreenPrintf("%-24s", "");
+		pspDebugScreenPrintf(" | ");
+		if (right < g_num_port_tests) print_port_cell(right, rows_done);
+		else pspDebugScreenPrintf("%-24s", "");
+		pspDebugScreenPrintf("\n");
+	}
+	if (rows_done >= g_num_port_tests)   /* no blank line first: 28 lines of rows fill the screen */
+		pspDebugScreenPrintf("LEFT again  L/R page  CIRCLE main  SELECT shot  HOME quit\n");
+}
+
+/*
+ * The BIG SCENES columns, then: variant; vertices the GE processed and distinct vertices per
+ * pass; rects per pass; CPU microseconds per call (best, median) and calls per run; the
+ * row's own figure and its unit; the flush check's mismatching pixels, A/B difference and
+ * verdict; correctness.
+ */
+void write_port_log(void)
+{
+	int i, k;
+	FILE *f = open_log();
+	if (!f) return;
+	fprintf(f, "=== GEBENCH build %d PORT GEOMETRY ===\n", BUILD_NUM);
+	fprintf(f, "keep_clocks=%d; cpu_loop_us=%u; cpu=%d bus=%d; visible_face=%s; probe_blind=%d\n",
+		g_keep_clocks, cpu_loop_us(), scePowerGetCpuClockFrequencyInt(), scePowerGetBusClockFrequencyInt(),
+		visible_face_name(), g_probe_blind);
+	fprintf(f, "vram_pool=0x%06X-0x%06X; vram_peak_bytes=%u; vram_overflow=%d; list_peak_bytes=%u\n",
+		MESH_OFS, VRAM_END, g_big_vram_peak, g_big_vram_overflow, g_big_list_peak);
+	fprintf(f, "id;desc;texture;tex_in;filter;mips;texels_per_px;tri_px;blend;depth;fog;fb;layers_per_pass;"
+		"draws_per_pass;tris_per_pass;px_per_pass;passes;cov_pct;cov_expected_pct");
+	for (k = 0; k < RUNS; ++k) fprintf(f, ";ms_%d;mtris_%d;mpix_%d", k, k, k);
+	fprintf(f, ";best_mtris;median_mtris;best_mpix;median_mpix;best_ms_per_pass;skipped;variant;verts_per_pass;"
+		"unique_verts_per_pass;rects_per_pass;cpu_us_best;cpu_us_median;cpu_calls;derived;derived_unit;"
+		"mismatch_px;ab_diff_px;verdict;correctness\n");
+	for (i = 0; i < g_num_port_tests; ++i) {
+		const PortTest *t = &g_port_tests[i];
+		const PortResult *pr = &g_port_results[i];
+		const BigResult *r = &pr->r;
+		double cpu_best = 0, cpu_median = 0;
+		if (t->group == PG_CPU) {
+			cpu_best = pr->derived;
+			cpu_median = big_median(pr->cpu_us);
+		}
+		fprintf(f, "%s;%s;%s;%s;%s;%d;%d;%d;%d;%d;%d;%s;%d;%d;%d;%.0f;%d;%.2f;%.2f",
+			t->id, t->desc, port_texture_label(t), port_texture_place(t),
+			strcmp(port_texture_place(t), "-") == 0 ? "-" : "bilinear", 0, 1, t->cell * t->cell / 2,
+			t->blend, t->depth, t->fog, t->fb_8888 ? "8888" : "5650",
+			r->layers_per_pass, r->draws_per_pass, r->tris_per_pass, r->px_per_pass, r->passes, r->coverage,
+			r->coverage_expected);
+		for (k = 0; k < RUNS; ++k) fprintf(f, ";%.3f;%.3f;%.3f", r->ms[k], r->mtris[k], r->mpix[k]);
+		fprintf(f, ";%.3f;%.3f;%.3f;%.3f;%.4f;%s", big_best(r->mtris), big_median(r->mtris), big_best(r->mpix),
+			big_median(r->mpix), best_ms_per_pass(r), r->skip_reason ? r->skip_reason : "-");
+		fprintf(f, ";%s;%d;%d;%d;%.4f;%.4f;%d;%.4f;%s;%d;%d;%s;%s\n", t->variant, pr->verts_per_pass,
+			pr->unique_verts_per_pass, pr->rects_per_pass, cpu_best, cpu_median, pr->calls, pr->derived,
+			pr->derived_unit ? pr->derived_unit : "-", pr->mismatch_px, pr->ab_diff_px,
+			pr->verdict ? pr->verdict : "-", t->may_be_stale ? "image may be stale" : "ok");
+	}
+	fprintf(f, "\n");
+	fclose(f);
+}

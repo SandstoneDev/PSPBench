@@ -46,11 +46,11 @@ static void write_s16_pos(unsigned char *p, float px, float py)
 }
 
 /*
- * One vertex of a main-table carpet. col = vertex column in the strip, strip = strip
+ * One vertex of a main-table carpet (also used by portgeom.c). col = vertex column in the strip, strip = strip
  * number, bottom = 1 for the lower edge of the strip. Texture coordinates and colours
  * vary over the carpet so the texture and colour units have real work to do.
  */
-static void write_vertex(unsigned char *p, int format, float px, float py, int col, int strip, int bottom)
+void write_format_vertex(unsigned char *p, int format, float px, float py, int col, int strip, int bottom)
 {
 	unsigned char u = (unsigned char)(col * 8);
 	unsigned char v = (unsigned char)(strip * 8 + (bottom ? 8 : 0));
@@ -102,8 +102,8 @@ unsigned int build_carpet(unsigned char *dst, int format, int cell, int *out_str
 		float y_bottom = y_top + (float)cell;
 		for (col = 0; col <= cols; ++col) {
 			float x = (float)(x0 + col * cell);
-			write_vertex(p, format, x, y_top, col, strip, 0); p += stride;
-			write_vertex(p, format, x, y_bottom, col, strip, 1); p += stride;
+			write_format_vertex(p, format, x, y_top, col, strip, 0); p += stride;
+			write_format_vertex(p, format, x, y_bottom, col, strip, 1); p += stride;
 		}
 	}
 	*out_strips = strips;

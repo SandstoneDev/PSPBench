@@ -341,6 +341,101 @@ What this changes:
 - **Pad non-power-of-two textures and swizzle them.**
 - **Avoid DXT for speed.**
 
+### Port geometry: indices, sprites, CPU cost per call [M]
+
+GEBENCH adds 97 tests aimed at people porting games ([gebench/README.md](../gebench/README.md#port-geometry)). To run
+them, hold LEFT at boot. The results fill two pages: [333 p1](../screenshots/gebench/psp3008_b10_port_geometry_333_p1.png),
+[333 p2](../screenshots/gebench/psp3008_b10_port_geometry_333_p2.png), [443 p1](../screenshots/gebench/psp3008_b10_port_geometry_443_p1.png),
+[443 p2](../screenshots/gebench/psp3008_b10_port_geometry_443_p2.png). Every timed row scaled ×1.37–1.39 at 443.
+
+**Indices: never use them.** The mesh is the same grid in every row, 2-px visible triangles, M triangles/s (M vertices/s)
+at 333:
+
+| Drawn as | 6-byte vertices in RAM | in VRAM | 10-byte SPP vertices in RAM | in VRAM |
+|---|---|---|---|---|
+| triangle strips | **32.7** (33.0) | 22.7 (22.9) | **20.5** (20.6) | 15.7 (15.9) |
+| triangle list, no indices | 11.0 (33.1) | 9.8 (29.5) | 6.9 (20.7) | 6.5 (19.6) |
+| u16 indexed strips | 5.1 (5.1) | 9.0 (9.1) | 4.9 (4.9) | 7.9 (7.9) |
+| u16 indexed list | 1.7 (5.2) | 3.5 (10.4) | 1.6 (4.9) | 3.0 (9.1) |
+| u8 indexed list | 1.8 (5.4) | 3.6 (10.8) | 1.7 (5.1) | 3.2 (9.5) |
+
+- **The GE processes every vertex it is given and reuses none.** A triangle list costs exactly 3 vertices per
+  triangle at the same vertex rate as strips (33 M vertices/s from RAM). A strip costs 1 vertex per triangle.
+- **Indices make each vertex 4–6× slower:** 5 M vertices/s with vertices in RAM, 9–11 M from VRAM, whether the indices
+  are u8 or u16. An indexed list was 19× slower than strips with the same vertices in RAM.
+- [I] An indexed fetch is a random access instead of a stream. The RAM access cost dominates, which is why indexed
+  rows are the only ones where VRAM beats RAM.
+- With 32-px triangles the gap narrows (strips 12.8, list 10.7, indexed 1.7 M/s in RAM) because pixel fill starts to
+  limit, but indices stay 6–7× slower.
+- Practical rule: convert models to non-indexed strips offline. Even a list without indices beats any indexed form.
+
+**Texture switch without TFLUSH is not a trick.** In all three checks the picture was wrong: every pixel was still
+drawn from the old texture's cached texels (114 305 of 114 305 pixels differed from the reference). Those checks
+covered a same-size texture, a different size, and new data at the cached address. The time saved (6.6 → 3.7 ms per
+448 draws) is not usable. Flush after every texture change.
+
+**Sprites (`GU_SPRITES`) for 2D, UI and particles**, M rects/s at 333, textured and blended:
+
+| Rect size | GU_SPRITES | triangle list | one strip per rect |
+|---|---|---|---|
+| 8×8 | **6.67** | 3.41 | 2.15 |
+| 16×16 | 1.99 | 2.00 | 1.55 |
+| 64×64 | 0.081 | **0.101** | 0.100 |
+
+- For small rects (particles, text glyphs) sprites are 2× a triangle list and 3× one draw per rect.
+- At 16×16 all methods hit the fill limit (~510 Mpix/s).
+- For large rects (64×64) sprites were 20% *slower* than triangles (332 vs 414 Mpix/s). [I] The rectangle rasteriser
+  fills big areas less efficiently.
+- Through mode (2D) and 3D transform gave identical results.
+
+**Alpha test, blending, stencil and fog:**
+- Alpha test, alpha blending, both together, and alpha test with depth all ran at exactly 278 Mpix/s, the same as
+  neither. Use the alpha test for cutouts (foliage, fences) freely.
+- Stencil test + write was free (458 = 458 on an 8888 target).
+- **Fog is free without a texture** (514 vs 514). The −41% measured earlier only happens on textured surfaces.
+- A 32-bit target costs 11% on untextured fill (458 vs 514).
+
+**CPU cost of building the display list** (the list is built, never sent; µs per call at 333):
+
+| Call | µs |
+|---|---|
+| `sceGuDrawArray` | 0.19 |
+| `sceGuTexImage` / `sceGuTexMode` | 0.22 / 0.17 |
+| `sceGuClutLoad` / `sceGuEnable` / `sceGuColor` | 0.09 / 0.12 / 0.18 |
+| `sceGuCallList` (a prebuilt 32-draw packet) | 0.11 |
+| `sceGumMatrixMode` + `LoadIdentity` + `Translate` + `RotateXYZ` | **18.2** (18.9 with `sceGumUpdateMatrix`) |
+| one object the libgu way: matrix + bind + draw | **19.4** |
+| one object as a CALL to a prebuilt packet | **0.12** |
+
+- **The gum matrix stack is the CPU cost.** One translate + rotate per object costs 18 µs on the CPU. That is ~160× more
+  than everything else for that object, and 1000 objects would take 18 ms of a frame.
+  [I] `sceGumRotateXYZ` in the plain libpspgum uses software sine and cosine.
+- The fix: build object matrices yourself (VFPU, or precomputed for static objects) and upload them with one
+  `sceGuSetMatrix`. Or bake static objects into packets once and `sceGuCallList` them: 0.12 µs per object.
+- Every other `sceGu*` call is cheap at 0.1–0.2 µs.
+
+**Cost model with vertices in RAM** (closing an open question). Extra ns per vertex, RAM / VRAM (VRAM from the cost
+model above):
+
+| Feature | RAM | VRAM |
+|---|---|---|
+| 1 directional light | 21 | 17 |
+| 1 point light | 100 | 87 |
+| skin 1 / 2 / 4 weights | 31 / 74 / 159 | 21 / 61 / 145 |
+| morph 2 / 4 targets | 14 / 42 | 13 / 38 |
+
+The same features cost the same order of time. Vertices in RAM stay faster overall, because the base rate is higher:
+29.6 vs 20.9 M/s with normals.
+
+**Big triangles and the near plane:**
+- A quad 20× the screen (corners past ±4096 px) drew **nothing**. The GE discards any primitive that leaves its 4096-px
+  guard band; it does not clip it.
+- A full-screen quad crossing the near plane covered 42.9% of the screen, where clipping would cover 57.1%. The GE does
+  handle the near plane, but the visible part differs from a mathematically clipped one. [I]
+- One full-screen quad filled at 470 Mpix/s; the same area as 128-px triangles filled at 515.
+- Practical rule: tessellate big ground and wall polygons, or clip them on the CPU. Otherwise they vanish near the
+  camera, as seen in a port's map: the sky shows through the road under the camera.
+
 ## 4. Measuring GE (GPU) load
 
 No hardware counter for GE load exists [S]:
@@ -473,7 +568,6 @@ build 2 on the same console reproduced within 0.35% except the VFPU loops, whose
 ## 8. Open questions
 
 - Why test A (vertices in VRAM, all culled) gives 34.3, 33.9 or 32.7 M/s on different launches.
-- The GE cost model with vertices in RAM.
 - The `GEOMETRY_CLOCK` register bit (0xBD400200): its meaning is unknown everywhere, and testing it needs kernel code.
 
 ## 9. Sources

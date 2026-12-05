@@ -23,11 +23,14 @@ int g_num_cost_rows = 0;
 
 static int s_vertex_count = 1;   /* weights (skinning) or targets (morphing) per vertex */
 
+/* The vertex writers below are shared with portgeom.c (its cost rows with vertices in RAM). */
+void cost_set_vertex_count(int n) { s_vertex_count = n; }
+
 static const ScePspFMatrix4 identity = { {1,0,0,0}, {0,1,0,0}, {0,0,1,0}, {0,0,0,1} };
 
 /* ------------------------------------------------------------------ vertex writers */
 
-static void write_pos_s16(unsigned char *v, float px, float py, int col, int strip, int bottom)
+void write_pos_s16(unsigned char *v, float px, float py, int col, int strip, int bottom)
 {
 	short *s = (short *)v;
 	(void)col; (void)strip; (void)bottom;
@@ -43,7 +46,7 @@ static void write_uv8_pos(unsigned char *v, float px, float py, int col, int str
 }
 
 /* s8 normal (0,0,127) + 1 pad byte + s16 x,y,z: 10 bytes */
-static void write_normal8_pos(unsigned char *v, float px, float py, int col, int strip, int bottom)
+void write_normal8_pos(unsigned char *v, float px, float py, int col, int strip, int bottom)
 {
 	signed char *n = (signed char *)v;
 	n[0] = 0; n[1] = 0; n[2] = 127; v[3] = 0;
@@ -51,10 +54,10 @@ static void write_normal8_pos(unsigned char *v, float px, float py, int col, int
 }
 
 /* The s16 position follows the u8 weights, aligned to 2 bytes. */
-static int skin_pos_offset(int weights) { return (weights + 1) & ~1; }
+int skin_pos_offset(int weights) { return (weights + 1) & ~1; }
 
 /* s_vertex_count u8 weights (the first = 1.0, the rest 0) + s16 x,y,z */
-static void write_skinned(unsigned char *v, float px, float py, int col, int strip, int bottom)
+void write_skinned(unsigned char *v, float px, float py, int col, int strip, int bottom)
 {
 	int k;
 	for (k = 0; k < s_vertex_count; ++k) v[k] = (k == 0) ? 128 : 0;   /* u8 weight: 128 = 1.0 */
@@ -63,7 +66,7 @@ static void write_skinned(unsigned char *v, float px, float py, int col, int str
 }
 
 /* s_vertex_count copies of s16 x,y,z (one per morph target) */
-static void write_morphed(unsigned char *v, float px, float py, int col, int strip, int bottom)
+void write_morphed(unsigned char *v, float px, float py, int col, int strip, int bottom)
 {
 	int k;
 	for (k = 0; k < s_vertex_count; ++k) write_pos_s16(v + k * 6, px, py, col, strip, bottom);

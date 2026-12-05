@@ -1,13 +1,14 @@
 /*
  * GEBENCH: shared declarations.
  *
- * GEBENCH measures the PSP Graphics Engine (GE) on real hardware. It has six parts:
+ * GEBENCH measures the PSP Graphics Engine (GE) on real hardware. It has seven parts:
  *   1. the main throughput table (21 tests, how many triangles per second the GE draws);
  *   2. a GE-load sampler and the suite that validates it (V0-V5);
  *   3. a GE cost model (per-draw overhead, lights, skinning, morphing, state changes, Bezier);
  *   4. big scenes: fill rate with large textures, and a GTA-like frame;
  *   5. texture formats: palettes, binds, mipmap and LOD details, every texel format;
- *   6. a BMP screenshot writer.
+ *   6. port geometry: indices, sprites, alpha test, CPU cost per call, guard band;
+ *   7. a BMP screenshot writer.
  *
  * Files:
  *   main.c        boot, buttons, menu loop
@@ -21,6 +22,7 @@
  *   costmodel.c   GE cost model
  *   bigscene.c    big scenes: large textures, mipmaps, texture switching, a GTA-like frame
  *   texformats.c  texture formats: palette switching, bind cost, mip cache, LOD, formats
+ *   portgeom.c    port geometry: indexed vs plain, flush correctness, sprites, CPU cost per call
  *   report.c      on-screen tables and the log file
  *   screen.c      showing frame buffers, the SQUARE view, screenshots
  *   stallfix.c    linker wraps for a firmware stall-address quirk
@@ -33,7 +35,7 @@
 
 #include <pspkernel.h>
 
-#define BUILD_NUM 9                 /* written into every log block; bump it when the source changes */
+#define BUILD_NUM 10                /* written into every log block; bump it when the source changes */
 #define LOG_FILE  "gebench_log.txt" /* next to the EBOOT; every run appends a block */
 
 /* ------------------------------------------------------------------ screen */
@@ -149,6 +151,7 @@ short screen_y_to_s16(float py);
 float screen_x_to_float(float px);
 float screen_y_to_float(float py);
 unsigned int build_carpet(unsigned char *dst, int format, int cell, int *out_strips, int *out_verts_per_strip);
+void write_format_vertex(unsigned char *p, int format, float px, float py, int col, int strip, int bottom);
 unsigned int build_custom_carpet(unsigned char *dst, int stride, VertexWriter write_vertex, int cell,
 	int max_cols, int *out_strips, int *out_verts_per_strip);
 #define UV_VERTEX_BYTES 16          /* float u,v + s16 x,y,z + 2 pad bytes (the GE pads to 4) */
@@ -260,6 +263,11 @@ const char *big_bake_grid(int cell, int span, int tex_size, int vertical, int la
 	BigDrawHook before_draw, const void *ctx, BigResult *r);
 void big_measure(BigResult *r, BigStateFn apply, const void *test, const unsigned char *tex, int fb_8888,
 	int count_covered);
+void big_measure_ex(BigResult *r, BigStateFn apply, const void *test, const unsigned char *tex, int fb_8888,
+	int count_covered, int show_frames);
+void big_list_begin(void);
+const char *big_list_end(void);
+SceInt64 big_run_list(int passes);
 void big_pool_reset(void);
 const unsigned char *big_pool_copy(const unsigned char *src, unsigned bytes);
 
@@ -296,6 +304,55 @@ const char *tex_texture_label(const TexTest *t);
 const char *tex_texture_place(const TexTest *t);
 const char *tex_filter_label(const TexTest *t);
 
+/* ------------------------------------------------------------------ portgeom.c */
+typedef struct {
+	const char *id;
+	const char *desc;
+	const char *variant;    /* what this row changes, for the log */
+	int group;              /* PG_* below */
+	int kind;               /* the group's variant: IX_*, SP_*, CPU_*, GD_*, FL_* in portgeom.c */
+	int format;             /* index rows: FMT_S16 or FMT_SPP10 */
+	int cell;               /* triangle cell / rect size in px */
+	int in_vram;            /* index rows: vertices and indices in VRAM */
+	int through;            /* sprite rows: GU_TRANSFORM_2D (screen coordinates) instead of 3D */
+	int alpha_test, blend, depth, fog, fb_8888, stencil;
+	int light_count, light_type, weights, morphs;   /* cost rows with vertices in RAM */
+	int flush;              /* flush rows: TFLUSH after the texture switch */
+	int may_be_stale;
+} PortTest;
+
+enum { PG_INDEX, PG_FLUSH, PG_SPRITE, PG_ALPHA, PG_CPU, PG_COST, PG_GUARD, PG_FILL };
+
+typedef struct {
+	BigResult r;                /* the timed rows, as the big scenes */
+	int verts_per_pass;         /* vertices the GE processes per pass: indices for indexed draws */
+	int unique_verts_per_pass;  /* distinct vertices in memory */
+	int rects_per_pass;         /* sprite rows */
+	int calls;                  /* CPU rows: calls timed per run */
+	double cpu_us[RUNS];        /* CPU rows: microseconds per call */
+	double derived;             /* the row's own figure, in derived_unit */
+	const char *derived_unit;
+	int mismatch_px;            /* flush rows: pixels that differ from the reference drawn with TFLUSH */
+	int ab_diff_px;             /* flush rows: pixels where texture A and B images differ (test sensitivity) */
+	const char *verdict;        /* flush rows: "correct", "stale" or "inconclusive" */
+} PortResult;
+
+#define PORT_ROWS_PER_PAGE 56
+extern const PortTest g_port_tests[];
+extern const int g_num_port_tests;
+extern PortResult g_port_results[];
+void run_port_geometry(void);
+const char *port_texture_label(const PortTest *t);
+const char *port_texture_place(const PortTest *t);
+
+/* costmodel.c: vertex writers shared with portgeom.c */
+void cost_set_vertex_count(int n);
+void write_pos_s16(unsigned char *v, float px, float py, int col, int strip, int bottom);
+void write_normal8_pos(unsigned char *v, float px, float py, int col, int strip, int bottom);
+void write_skinned(unsigned char *v, float px, float py, int col, int strip, int bottom);
+void write_morphed(unsigned char *v, float px, float py, int col, int strip, int bottom);
+int skin_pos_offset(int weights);
+
 /* ------------------------------------------------------------------ report.c */
 void print_main_table(int rows_done, const char *status);
 void write_main_log(void);
@@ -307,6 +364,8 @@ void print_big_scenes(int rows_done, const char *status);
 void write_big_log(void);
 void print_tex_formats(int rows_done, const char *status);
 void write_tex_log(void);
+void print_port_geometry(int rows_done, const char *status, int page);
+void write_port_log(void);
 
 /* ------------------------------------------------------------------ screen.c */
 void show_text_screen(void);

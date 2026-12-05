@@ -42,6 +42,8 @@ Taken by the programs themselves on the PSP-3008 (SELECT button), not by a camer
 <tr><th></th><th>333 MHz (stock)</th><th>ARK "443"</th></tr>
 <tr><td><b>GEBENCH: main table</b></td><td align="center"><a href="screenshots/gebench/psp3008_b7_main_table_333.png"><img src="screenshots/gebench/psp3008_b7_main_table_333.png" width="400" alt="GEBENCH: main table 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b6_main_table_443.png"><img src="screenshots/gebench/psp3008_b6_main_table_443.png" width="400" alt="GEBENCH: main table 443"></a></td></tr>
 <tr><td><b>GEBENCH: big scenes</b></td><td align="center"><a href="screenshots/gebench/psp3008_b8_big_scenes_333.png"><img src="screenshots/gebench/psp3008_b8_big_scenes_333.png" width="400" alt="GEBENCH: big scenes 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b8_big_scenes_443.png"><img src="screenshots/gebench/psp3008_b8_big_scenes_443.png" width="400" alt="GEBENCH: big scenes 443"></a></td></tr>
+<tr><td><b>GEBENCH: port geometry, p. 1</b></td><td align="center"><a href="screenshots/gebench/psp3008_b10_port_geometry_333_p1.png"><img src="screenshots/gebench/psp3008_b10_port_geometry_333_p1.png" width="400" alt="port geometry p1 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b10_port_geometry_443_p1.png"><img src="screenshots/gebench/psp3008_b10_port_geometry_443_p1.png" width="400" alt="port geometry p1 443"></a></td></tr>
+<tr><td><b>GEBENCH: port geometry, p. 2</b></td><td align="center"><a href="screenshots/gebench/psp3008_b10_port_geometry_333_p2.png"><img src="screenshots/gebench/psp3008_b10_port_geometry_333_p2.png" width="400" alt="port geometry p2 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b10_port_geometry_443_p2.png"><img src="screenshots/gebench/psp3008_b10_port_geometry_443_p2.png" width="400" alt="port geometry p2 443"></a></td></tr>
 <tr><td><b>GEBENCH: texture formats</b></td><td align="center"><a href="screenshots/gebench/psp3008_b9_texture_formats_333.png"><img src="screenshots/gebench/psp3008_b9_texture_formats_333.png" width="400" alt="GEBENCH: texture formats 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b9_texture_formats_443.png"><img src="screenshots/gebench/psp3008_b9_texture_formats_443.png" width="400" alt="GEBENCH: texture formats 443"></a></td></tr>
 <tr><td><b>GEBENCH: GE cost model</b></td><td align="center"><a href="screenshots/gebench/psp3008_b7_ge_cost_model_333.png"><img src="screenshots/gebench/psp3008_b7_ge_cost_model_333.png" width="400" alt="GEBENCH: GE cost model 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b6_ge_cost_model_443.png"><img src="screenshots/gebench/psp3008_b6_ge_cost_model_443.png" width="400" alt="GEBENCH: GE cost model 443"></a></td></tr>
 <tr><td><b>GEBENCH: load meter check</b></td><td align="center"><a href="screenshots/gebench/psp3008_b7_sampler_validation_333.png"><img src="screenshots/gebench/psp3008_b7_sampler_validation_333.png" width="400" alt="GEBENCH: load meter check 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b6_sampler_validation_443.png"><img src="screenshots/gebench/psp3008_b6_sampler_validation_443.png" width="400" alt="GEBENCH: load meter check 443"></a></td></tr>
@@ -72,7 +74,9 @@ The raw logs, exactly as the PSP wrote them, are in [results/](results/).
 
 - **Keep vertices in main RAM and textures in VRAM.** Keeping the two in *different* memories was 58% faster than the worst placement.
   Vertices in VRAM only win if your textures sit in RAM.
-- **Avoid indexed drawing.** It runs at half the speed of plain triangle strips.
+- **Never use indexed drawing.** The GE reuses no vertices and fetches indexed vertices 4–6× slower: an indexed triangle list ran 19× slower than strips (1.7 vs 32.7 M triangles/s, vertices in RAM). Convert models to non-indexed strips offline.
+- **Don't build matrices with gum per object.** `sceGumTranslate` + `sceGumRotateXYZ` cost 18 µs of CPU per object; every other `sceGu*` call costs 0.1–0.2 µs. Upload your own matrices, or bake static objects into packets and `sceGuCallList` them (0.12 µs per object).
+- **Use `GU_SPRITES` for small 2D rects** (particles, glyphs): 2–3× faster than triangles at 8×8, but 20% slower at 64×64.
 - **Every byte of a vertex costs speed.** On the same scene, the vertex sizes below drew:
 
   | vertex size | M triangles/s |
@@ -104,7 +108,8 @@ The raw logs, exactly as the PSP wrote them, are in [results/](results/).
 - **Don't rebind textures needlessly.** Every bind flushes the texture cache and costs ≈ 6.5–7 µs, however you write it. Sort draws by texture.
 - **Switch palettes for free:** keep up to 32 sixteen-colour palettes on chip and pick one with the CLUT CSA field (0.007 µs), instead of reloading a palette (0.7–1.3 µs).
 - **Mipmaps cost 46% on close-up big textures,** because binding more than one level halves the texture cache for each level. Bind one level for near objects, or use a LOD bias of +0.5. Trilinear filtering is free.
-- **Fog costs ~40% on fill-heavy surfaces;** blending and the depth test were free.
+- **Fog costs ~40% on textured fill-heavy surfaces** (free without a texture); blending, the depth test, the alpha test and the stencil test were free.
+- **Always flush after changing a texture.** Skipping TFLUSH draws the previous texture's cached texels (every pixel was wrong in our check).
 - **Open as few files as possible.** One archive and one open handle beat many small files.
   Read in 64–256 KB blocks into 64-byte-aligned buffers.
 - **Async reads only overlap with your work if the I/O priority is raised** above the working thread.

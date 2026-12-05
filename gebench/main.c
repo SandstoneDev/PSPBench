@@ -13,10 +13,12 @@
  *   DOWN       GE cost model only (~1 min)
  *   UP         big scenes only (~1 min)
  *   RIGHT      texture formats only (~1 min); R + RIGHT also keeps the clocks
+ *   LEFT       port geometry only (~1.5 min); R + LEFT also keeps the clocks
  * On a results screen:
  *   START      run the main table again       SQUARE  view test B's picture
  *   TRIANGLE   sampler validation             DOWN    GE cost model
  *   UP         big scenes                     RIGHT   texture formats
+ *   LEFT       port geometry                  L / R   next page (port geometry screen)
  *   CIRCLE     back to the main table         SELECT  screenshot (shotNNN.bmp)
  *   HOME       quit
  *
@@ -25,6 +27,7 @@
  *   make EXTRA_CFLAGS=-DGEBENCH_AUTO_COST       cost model at boot
  *   make EXTRA_CFLAGS=-DGEBENCH_AUTO_BIG        big scenes + a screenshot at boot
  *   make EXTRA_CFLAGS=-DGEBENCH_AUTO_TEX        texture formats + a screenshot at boot
+ *   make EXTRA_CFLAGS=-DGEBENCH_AUTO_GEOM       port geometry + a screenshot at boot
  */
 #include <pspkernel.h>
 #include <pspdisplay.h>
@@ -113,6 +116,25 @@ static void run_and_show_tex_formats(void)
 	write_tex_log();
 }
 
+/* The page of the port-geometry screen on show, or -1 when another screen is on show. */
+static int s_port_page = -1;
+
+static void run_and_show_port_geometry(void)
+{
+	run_port_geometry();
+	s_port_page = 0;
+	print_port_geometry(g_num_port_tests, "done", s_port_page);
+	write_port_log();
+}
+
+/* L or R on the port-geometry screen: the other page. */
+static void turn_port_page(void)
+{
+	const int pages = (g_num_port_tests + PORT_ROWS_PER_PAGE - 1) / PORT_ROWS_PER_PAGE;
+	s_port_page = (s_port_page + 1) % pages;
+	print_port_geometry(g_num_port_tests, "done", s_port_page);
+}
+
 int main(void)
 {
 	SceCtrlData pad;
@@ -151,6 +173,9 @@ int main(void)
 #ifdef GEBENCH_AUTO_TEX
 	pad.Buttons |= PSP_CTRL_RIGHT;
 #endif
+#ifdef GEBENCH_AUTO_GEOM
+	pad.Buttons |= PSP_CTRL_LEFT;
+#endif
 	if (pad.Buttons & PSP_CTRL_DOWN) {
 		run_and_show_cost_model();
 	} else if (pad.Buttons & PSP_CTRL_LTRIGGER) {
@@ -168,6 +193,11 @@ int main(void)
 #ifdef GEBENCH_AUTO_TEX
 		screenshot_text_screen();
 #endif
+	} else if (pad.Buttons & PSP_CTRL_LEFT) {
+		run_and_show_port_geometry();
+#ifdef GEBENCH_AUTO_GEOM
+		screenshot_text_screen();
+#endif
 	} else {
 		run_throughput();
 	}
@@ -176,6 +206,9 @@ int main(void)
 		unsigned int pressed;
 		sceCtrlReadBufferPositive(&pad, 1);
 		pressed = pad.Buttons & ~old;
+		if (pressed & (PSP_CTRL_START | PSP_CTRL_SQUARE | PSP_CTRL_TRIANGLE | PSP_CTRL_DOWN | PSP_CTRL_CIRCLE |
+			PSP_CTRL_UP | PSP_CTRL_RIGHT))
+			s_port_page = -1;   /* another screen comes up */
 		if (pressed & PSP_CTRL_START)
 			run_throughput();
 		if (pressed & PSP_CTRL_SQUARE) {
@@ -196,6 +229,10 @@ int main(void)
 			run_and_show_big_scenes();
 		if (pressed & PSP_CTRL_RIGHT)
 			run_and_show_tex_formats();
+		if (pressed & PSP_CTRL_LEFT)
+			run_and_show_port_geometry();
+		if ((pressed & (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER)) && s_port_page >= 0)
+			turn_port_page();
 		old = pad.Buttons;
 		sceDisplayWaitVblankStart();
 	}

@@ -18,7 +18,14 @@ Follow the links for the numbers behind each note. The full story is in the [rep
   - The GE fetches vertices and texels over the same buses, so keep the two in *different* memories.
   - [GEBENCH T1–T4](REPORT.md#results-million-triangles-per-second-m)
 - **Tiny triangles cost nothing extra.** [M] With vertices in RAM, culled, 2-pixel and 0.5-pixel triangles all run at exactly 32.72 M/s. The limit is vertex fetch, not drawing.
-- **Indexed drawing is half the speed of plain strips.** [M] Test G: 7.9 against 15.7 M/s.
+- **Never use indexed drawing.** [M] The GE reuses no vertices: a triangle list costs 3 vertices per triangle at the same 33 M vertices/s as strips.
+  - Indexed vertices are fetched 4–6× slower: 5 M/s from RAM, 9–11 M/s from VRAM, u8 or u16 alike.
+  - An indexed triangle list ran 19× slower than strips (1.7 vs 32.7 M triangles/s, vertices in RAM).
+- **The gum matrix stack is expensive on the CPU:** translate + rotate costs 18 µs per object. Every other `sceGu*` call costs 0.1–0.2 µs, and a CALL of a prebuilt object packet 0.12 µs. [M]
+- **`GU_SPRITES`** are 2–3× faster than triangles for 8×8 rects, equal at 16×16, and 20% slower at 64×64. [M]
+- **The alpha test, blending and the stencil test are free;** fog is free without a texture. [M]
+- **Primitives that leave the 4096-px guard band are discarded whole.** A quad 20× the screen drew nothing. Tessellate or clip big ground polygons. [M]
+- **Skipping TFLUSH after a texture change is not safe:** every pixel was drawn from the old texture's cached texels. [M]
 - **Vertex size is speed.** [M] 6 B → 22.7, 8 B + texture → 16.8, 10 B → 15.7, 36 B → 10.5 M triangles/s. Use `s16`/`s8` coordinates and `u8` UVs where you can.
 - **Draw calls cost ~0.2 µs each.** [M] 2 triangles per draw runs at 7 M/s, 32 per draw at 30 M/s, 240 per draw reaches the peak. Batch to ≥ 32 triangles.
 - **Lights are not free.** [M] Per vertex:

@@ -1,6 +1,6 @@
 TARGET = GEBENCH
 OBJS = main.o throughput.o gestate.o probe.o mesh.o textures.o clock.o sampler.o costmodel.o \
-       bigscene.o texformats.o report.o screen.o stallfix.o
+       bigscene.o texformats.o portgeom.o report.o screen.o stallfix.o
 
 INCDIR =
 CFLAGS = -O2 -G0 -Wall $(EXTRA_CFLAGS)
@@ -9,6 +9,7 @@ CFLAGS = -O2 -G0 -Wall $(EXTRA_CFLAGS)
 #   make EXTRA_CFLAGS=-DGEBENCH_AUTO_COST       GE cost model at boot
 #   make EXTRA_CFLAGS=-DGEBENCH_AUTO_BIG        big scenes + a screenshot at boot
 #   make EXTRA_CFLAGS=-DGEBENCH_AUTO_TEX        texture formats + a screenshot at boot
+#   make EXTRA_CFLAGS=-DGEBENCH_AUTO_GEOM       port geometry + a screenshot at boot
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti
 ASFLAGS = $(CFLAGS)
 

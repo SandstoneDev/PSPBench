@@ -12,7 +12,9 @@ GEBENCH is a standalone PSP program (an EBOOT) that measures the PSP's Graphics 
    minification, texture switching, blending, depth, fog, and a GTA-like frame.
 5. **Texture formats.** Palette switching, the cost of a texture bind, why mipmaps cost speed at 1:1, LOD modes,
    and every texel format.
-6. **Screenshots.** SELECT saves the screen as a BMP file, so results can be shared without photos.
+6. **Port geometry.** Indexed or plain drawing, whether a texture switch without a flush is safe, sprites for 2D,
+   alpha test, the CPU cost of each libgu call, the guard band and the near plane.
+7. **Screenshots.** SELECT saves the screen as a BMP file, so results can be shared without photos.
 
 **Only numbers from a real PSP count.** In the PPSSPP emulator the program runs, but every GE time comes from the
 emulator's model (it shows about 16.48 M triangles/s for every test). Hardware results are in
@@ -23,13 +25,14 @@ emulator's model (it shows about 16.48 M triangles/s for every test). Hardware r
 Install [pspdev](https://github.com/pspdev/pspdev), put its `bin` folder on your `PATH`, then run `make` in this folder.
 The result is `EBOOT.PBP`.
 
-Four smoke-test builds run a suite at boot without any button press, for checking in an emulator:
+Five smoke-test builds run a suite at boot without any button press, for checking in an emulator:
 
 ```sh
 make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_VALIDATE   # sampler validation, then a screenshot
 make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_COST       # GE cost model
 make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_BIG        # big scenes, then a screenshot
 make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_TEX        # texture formats, then a screenshot
+make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_GEOM       # port geometry, then a screenshot
 ```
 
 ## Run on a PSP
@@ -55,6 +58,7 @@ Hold one of these while the program starts, until the first screen appears:
 | **DOWN** | GE cost model only (~1 min) |
 | **UP** | Big scenes only (~1 min) |
 | **RIGHT** | Texture formats only (~1 min). R + RIGHT together: texture formats with the clocks kept |
+| **LEFT** | Port geometry only (~1.5 min). R + LEFT together: port geometry with the clocks kept |
 
 On a results screen:
 
@@ -66,6 +70,8 @@ On a results screen:
 | **DOWN** | Run the GE cost model |
 | **UP** | Run the big scenes |
 | **RIGHT** | Run the texture formats |
+| **LEFT** | Run the port geometry |
+| **L** / **R** | Turn the page of the port-geometry results |
 | **CIRCLE** | Back to the main table |
 | **SELECT** | Save a screenshot, `shotNNN.bmp` (480×272, 24-bit), next to the EBOOT |
 | **HOME** | Quit |
@@ -491,6 +497,155 @@ the reported clocks, the visible winding and `probe_blind`, and a line with the 
 `variant` (what the row changes) and `correctness` (`ok` or `image may be stale`). In this block `mips` is MXL (the
 number of extra levels bound), and `filter` is `linear`, `linear_mip_nearest` or `linear_mip_linear`.
 
+## Port geometry
+
+Questions from people porting games to the PSP: how to draw models, UI and particles, and what the CPU pays to build a
+frame. In a port the CPU is usually the limit; the GTA-like frame of the big scenes costs only 3.7 ms of GE time.
+
+Run it by holding **LEFT** at boot, or press **LEFT** on a results screen. Hold **R + LEFT** for the 443 MHz run (keeps
+the clocks). It takes about 1.5 minutes at 333 MHz (estimated from the row count). The results fill two screen pages:
+**L** or **R** turns the page; SELECT saves the page on show. The source is [portgeom.c](portgeom.c).
+
+GE rows use the big-scene method (a baked pass, passes per run chosen for about 250 ms, best and median of 3, Mpix/s
+from the coverage probe, the VRAM pool with overflow checks); the picture of each row is shown for 1/12 s only. Culling
+is on with the calibrated front face unless a group says otherwise.
+
+### 1. Indexed or not
+
+Hypothesis: the GE has no cache of transformed vertices, so every index costs a full vertex fetch and transform, and
+plain strips are the fastest way to draw a mesh. Main-table test G (u16-indexed strips, 10-byte vertices in VRAM)
+already ran at half the speed of test D (7.9 against 15.7 M triangles/s).
+
+The same visible mesh, a grid of quads (2 triangles each), one draw per row of quads, is drawn five ways:
+
+| Letter | How each row is drawn | Vertices the GE processes per quad |
+|---|---|---|
+| S | a triangle strip | 2 |
+| L | a triangle list, 3 vertices per triangle (no indices) | 6 |
+| I | a triangle list through a u16 index array | 6 indices (2 distinct vertices) |
+| B | a triangle list through a u8 index array (242 vertices per draw, so u8 is enough) | 6 indices |
+| J | a triangle strip through a u16 index array (as test G) | 2 indices |
+
+Each in 8 combinations, ID = letter + format + size + place, for example `ID-32V`:
+
+- **format** `6`: s16 position only (6 bytes per vertex), no texture (as test B); `D`: the SPP 10-byte vertex
+  (u8 uv + 5551 colour + s16 position) with the 32×32 T8 texture (as tests D and G);
+- **size** `2`: 2 px triangles, 120 × 64 quads (240×128 px, 15,360 triangles per pass, as test B); `32`: 32 px
+  triangles, 56 × 32 quads (448×256 px, 3,584 triangles);
+- **place** `R`: vertices and indices in main RAM; `V`: in VRAM.
+
+The log gives the vertices (or indices) the GE processes per pass, the distinct vertices, and Mvert/s. If indexed
+lists run at a third of the strip rate, the GE transforms every index anew.
+
+### 2. Texture switch without TFLUSH: right or stale?
+
+Build 9 found that switching textures without a texture flush costs 0.13 µs instead of 6.6 µs. Is the picture right?
+Each check draws the 448×256 rectangle with texture A (T8 64×64, 4 KB, so all of it ends up in the 8 KB texture cache),
+switches to texture B with raw commands and draws the rectangle again. It does this twice, with and without a TFLUSH
+after the switch, reads the frame back each time, and counts the pixels that differ.
+
+| ID | The switch |
+|---|---|
+| FLsame | B is another 64×64 texture at another address: new TBP0/TBW0 |
+| FLsize | B is a 32×32 texture at another address: new TBP0/TBW0 and TSIZE0 |
+| FLreus | the CPU writes B's data at A's address, and the same address is bound again |
+| FTfl | timing: X layout, 8 textures of 64×64 in turn, raw bind + TFLUSH before every draw |
+| FTnof | the same without TFLUSH: marked `image may be stale` |
+
+The screen and the log say `correct` (0 pixels differ), `stale` (some differ: the GE used cached texels of A), or
+`inconclusive` (A and B gave the same picture, so the check could not tell). The log also gives how many pixels differ
+between the A and B pictures, so the size of the check is known.
+
+### 3. Sprites for 2D, UI and particles
+
+The 448×256 rectangle tiled with rects of 8×8, 16×16 or 64×64 px, each showing the whole T8 32×32 texture (VRAM),
+bilinear, blended 50%, no culling, vertices (u16 uv + s16 position, 10 bytes) in main RAM:
+
+| Letter | Primitive | Draws |
+|---|---|---|
+| P | `GU_SPRITES`: 2 vertices per rect | one draw for all rects |
+| Q | a 2-triangle strip per rect: 4 vertices | one draw per rect |
+| L | a triangle list: 6 vertices per rect | one draw for all rects |
+
+Second letter: `t` = through mode (`GU_TRANSFORM_2D`: screen coordinates, no transform), `d` = 3D transform. Then the
+rect size: `Pt8`, `Qd64`, ... The log gives Mrect/s (million rects per second) as well as Mpix/s; on screen, Mrect/s =
+Mtri/2.
+
+### 4. Alpha test for foliage and cut-outs
+
+The FT8 setup with a T8 256×256 texture whose 4×4-texel blocks alternate between opaque and fully transparent
+palette entries (half the texels transparent), texture function MODULATE with texture alpha:
+
+| ID | |
+|---|---|
+| A0 | no alpha test, no blending: every pixel drawn |
+| AT | alpha test (alpha > 127 passes) |
+| AB | alpha blending (SRC_ALPHA, 1-SRC_ALPHA) |
+| ATB | both |
+| ATZ | alpha test + depth test and write |
+
+Mpix/s counts every pixel the triangles cover, including the rejected ones; `cov` should be about half (43.9%) for
+AT, AB, ATB and ATZ.
+
+### 5. What the CPU pays per call
+
+These rows never touch the GE: they build a list with `sceGuStart` / `sceGuFinish`, time only the CPU, and throw
+the list away. µs per call, best of 3:
+
+| ID | Calls timed |
+|---|---|
+| Udraw | `sceGuDrawArray` (4096 calls) |
+| Umat | `sceGumMatrixMode` + `sceGumLoadIdentity` + `sceGumTranslate` + `sceGumRotateXYZ` (512 groups) |
+| Umatu | the same + `sceGumUpdateMatrix`, which writes the matrix into the list |
+| Utex | `sceGuTexImage` |
+| Utmode | `sceGuTexMode` |
+| Uclut | `sceGuClutLoad` |
+| Uenab | `sceGuEnable` / `sceGuDisable`, alternating |
+| Ucolor | `sceGuColor` |
+| Ucall | `sceGuCallList` of a prebuilt packet of 32 draws |
+| Uobj | one object the libgu way: matrix (Umatu) + `sceGuTexImage` + `sceGuDrawArray` |
+| Uobjp | one object as a CALL of a prebuilt packet (matrix + bind + draw): only for objects that do not move |
+
+### 6. Cost model with vertices in RAM
+
+The b6 cost-model rows L0, L1d, L1p, S1, S2, S4, M2 and M4 had their vertices in VRAM. Here the same 2 px strips with
+vertices in main RAM: **RL0, RL1d, RL1p** (s8 normal + s16 position, no light / 1 directional / 1 point light),
+**RS0** (plain s16 position: the baseline of skinning and morphing), **RS1, RS2, RS4** (u8 weights), **RM2, RM4**
+(morph targets). The log gives the extra ns per vertex against RL0 or RS0, as the cost model does.
+
+### 7. Huge triangles and the near plane
+
+Float positions, no texture, no culling. Hypothesis: triangles whose corners lie outside the GE's 4096-pixel drawing
+space are thrown away whole, and triangles crossing the near plane are clipped.
+
+| ID | |
+|---|---|
+| GB0 | one quad (2 triangles) exactly covering the screen |
+| GBfar | a quad 20× the screen around it: corners near ±4800 px, past the 4096 guard band |
+| GBsm | the screen as 128 px triangles (30 × 17 cells) |
+| NP | a full-screen quad whose left edge is behind the near plane (z from -3 to +0.5 in clip space) |
+| NPin | the same quad with all of it in front of the near plane |
+
+`cov` tells what was drawn: 100% for GB0, GBsm and NPin; GBfar 0% if huge triangles are discarded; NP about 57% if
+the GE clips at the near plane, 0% if it discards crossing triangles, 100% if it ignores the plane.
+
+### 8. Stencil and untextured fog
+
+One untextured layer of 128 px triangles: **Y0** (5650), **Yfog** (+ fog), **Y8888** (8888 target), **Ystenc**
+(8888 + stencil test and stencil write; the stencil lives in the alpha bits of the 8888 target).
+
+### Results screen and log
+
+Two pages of rows, two columns each: ID, best Mpix/s, best Mtri/s, `cov`. CPU rows show µs per call; flush checks
+show their verdict and the pixels that differ.
+
+The log block starts with `=== GEBENCH build N PORT GEOMETRY ===`, then a line with `keep_clocks`, `cpu_loop_us`,
+the reported clocks, the visible winding and `probe_blind`, and a line with the VRAM pool, its peak use,
+`vram_overflow` and the largest display list. The table has the BIG SCENES columns, then:
+`variant;verts_per_pass;unique_verts_per_pass;rects_per_pass;cpu_us_best;cpu_us_median;cpu_calls;derived;derived_unit;mismatch_px;ab_diff_px;verdict;correctness`.
+`derived` is the row's own figure: Mvert/s (index rows), Mrect/s (sprites), µs per call (CPU), ns per vertex
+(cost rows) or the pixels that differ (flush checks).
+
 ## The log file
 
 `gebench_log.txt` is plain text. Each run appends one block, which starts with one of these lines
@@ -511,10 +666,12 @@ number of extra levels bound), and `filter` is `linear`, `linear_mip_nearest` or
   GTA-like frame; `skipped` is `-` or the reason a test did not run.
 - `=== GEBENCH build N TEXTURE FORMATS ===` (build 9 and later): the same header lines and columns as BIG SCENES,
   plus `variant` and `correctness` at the end (see "Texture formats").
+- `=== GEBENCH build N PORT GEOMETRY ===` (build 10 and later): the same header lines and BIG SCENES columns, plus
+  the columns listed under "Port geometry".
 
 `mtris` values are million triangles per second, `mpix` million pixels per second; `ms` values are the duration of
 each timed run. The main table, sampler and cost model blocks have not changed since build 6, and the BIG SCENES
-block since build 8, so their logs can be compared across builds.
+block since build 8 and the TEXTURE FORMATS block since build 9, so their logs can be compared across builds.
 
 ## Source files
 
@@ -532,6 +689,7 @@ block since build 8, so their logs can be compared across builds.
 | [costmodel.c](costmodel.c) | GE cost model |
 | [bigscene.c](bigscene.c) | Big scenes: large textures, mipmaps, texture switching, the GTA-like frame; the shared measurement |
 | [texformats.c](texformats.c) | Texture formats: palettes, bind cost, the mipmap cache, LOD modes, every texel format |
+| [portgeom.c](portgeom.c) | Port geometry: indexed vs plain, flush correctness, sprites, alpha test, CPU cost per call, guard band |
 | [report.c](report.c) | On-screen tables and the log file |
 | [screen.c](screen.c) | Frame-buffer display, the SQUARE view, screenshots |
 | [stallfix.c](stallfix.c) | Linker wraps for the firmware's stall-address quirk |

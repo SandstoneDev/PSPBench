@@ -627,6 +627,13 @@ static int passes_for(SceInt64 pass_us)
 void big_measure(BigResult *r, BigStateFn apply, const void *test, const unsigned char *tex, int fb_8888,
 	int count_covered)
 {
+	big_measure_ex(r, apply, test, tex, fb_8888, count_covered, SHOW_FRAMES);
+}
+
+/* big_measure() with the picture shown for show_frames frames (portgeom.c shows it shorter). */
+void big_measure_ex(BigResult *r, BigStateFn apply, const void *test, const unsigned char *tex, int fb_8888,
+	int count_covered, int show_frames)
+{
 	SceInt64 us[RUNS];
 	int k;
 
@@ -646,7 +653,25 @@ void big_measure(BigResult *r, BigStateFn apply, const void *test, const unsigne
 		r->mtris[k] = us[k] > 0 ? (double)r->tris_per_pass * r->passes / (double)us[k] : 0.0;
 		r->mpix[k] = us[k] > 0 ? r->px_per_pass * r->passes / (double)us[k] : 0.0;
 	}
-	show_render_target(fb_8888, SHOW_FRAMES);
+	show_render_target(fb_8888, show_frames);
+}
+
+/* Bake your own pass into the shared CALL list (portgeom.c): begin, sceGu* commands, end. */
+void big_list_begin(void)
+{
+	sceGuStart(GU_CALL, s_list);
+}
+
+/* Ends the list started by big_list_begin(). Returns "list full" if it came close to the end. */
+const char *big_list_end(void)
+{
+	return finish_list() ? NULL : "list full";
+}
+
+/* Runs the shared CALL list `passes` times; returns microseconds until the GE has finished. */
+SceInt64 big_run_list(int passes)
+{
+	return timed_run_list(s_list, passes);
 }
 
 static void run_big_test(int i)
