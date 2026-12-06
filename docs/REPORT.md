@@ -889,7 +889,7 @@ Screenshots (the stability page of each run): [333](../screenshots/powerbench/ps
 [443 stress](../screenshots/powerbench/psp3008_powerbench_b1_443_stress_stability.png),
 [plugin](../screenshots/powerbench/psp3008_powerbench_b1_dr01_stability.png),
 [the warning](../screenshots/powerbench/psp3008_powerbench_b1_ark_override_warning.png) (the battery values on that
-page are not valid, see below).
+page are blanked out, see below).
 
 **Battery figures are withheld.** POWERBENCH also logs the battery current, voltage, capacity and temperature, but the
 test console's battery is a third-party pack: it reports a capacity of 1790 mAh that is not real and a constant

@@ -895,7 +895,7 @@ WARNING: CPU measured 451.4 MHz, but requested 333 MHz - ARK's clock setting ove
 [443 stress](../screenshots/powerbench/psp3008_powerbench_b1_443_stress_stability.png),
 [плагин](../screenshots/powerbench/psp3008_powerbench_b1_dr01_stability.png),
 [предупреждение](../screenshots/powerbench/psp3008_powerbench_b1_ark_override_warning.png) (значения батареи на этой
-странице недостоверны, см. ниже).
+странице закрыты, см. ниже).
 
 **Цифры батареи не публикуются.** POWERBENCH пишет в лог ещё и ток, напряжение, ёмкость и температуру батареи, но в
 тестовой консоли стоит неоригинальная батарея: она сообщает ненастоящую ёмкость 1790 мА·ч и постоянную температуру
