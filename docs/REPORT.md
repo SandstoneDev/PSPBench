@@ -939,8 +939,10 @@ the PSP-3008 / Tachyon 0x82 only, and other models may differ.
 
 1. **No current directory under ARK.** A program launched from the XMB has no kernel working directory, so relative paths
    fail with `0x8002032C` (SCE_KERNEL_ERROR_NOCWD). Call `sceIoChdir` on the folder from `argv[0]` [M].
-2. **`PSP_HEAP_SIZE_KB(-1)`** gives the heap all memory but 1 KB. In our engine this broke file reading
-   (`fgets` returned nothing, `fread` hung). Leave a few MB outside the heap [M].
+2. **A heap that takes (almost) all memory breaks stdio.** In our engine (built with an older pspsdk, where
+   `PSP_HEAP_SIZE_KB(-1)` meant "all but 1 KB") file reading broke (`fgets` returned nothing, `fread` hung) [M].
+   Leave a few MB outside the heap. On modern pspsdk any negative size means "all but `PSP_HEAP_THRESHOLD_SIZE_KB`"
+   (default 512 KB), so set the reserve with `PSP_HEAP_THRESHOLD_SIZE_KB(4096)`.
 3. **ARK locks the CPU clock.** The default `always, cpuclock:333, on` turns every clock-setting call into a no-op
    that returns 0 (MEBENCH asked for 222 and for 333/166/166 and still measured 330 MHz).
    Under overclock the getters keep reporting 333. Hold SELECT at boot to skip ARK's settings [M]+[S].

@@ -197,7 +197,7 @@ Details: [report, big scenes](REPORT.md#big-scenes-large-textures-and-a-gta-like
 - **A program started from the XMB has no kernel current directory under ARK.** [M]
   - Relative paths fail with `0x8002032C`.
   - Call `sceIoChdir` on the folder of `argv[0]` first.
-- **`PSP_HEAP_SIZE_KB(-1)` leaves only 1 KB outside the heap.** [M] In our engine this broke stdio file reading. Leave a few MB free.
+- **Leave a few MB outside the heap.** [M] A heap of almost all memory broke stdio file reading in our engine (older pspsdk: `PSP_HEAP_SIZE_KB(-1)` = all but 1 KB). On modern pspsdk any negative size leaves only `PSP_HEAP_THRESHOLD_SIZE_KB` (default 512 KB): set it, e.g. `PSP_HEAP_THRESHOLD_SIZE_KB(4096)`.
 - **newlib stdio was unreliable in one engine build** (`ftell` returned junk, `SEEK_CUR` misbehaved). [M] `sceIoOpen`/`sceIoRead`/`sceIoLseek` were reliable.
 - **ARK settings:**
   - Settings with the `game` prefix apply only to games, while the XMB keeps its own (e.g. `vsh, cpuclock:333`).
