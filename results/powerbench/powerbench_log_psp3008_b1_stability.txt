@@ -1,0 +1,140 @@
+# POWERBENCH b1, PSP-3008: stability and clock lines only.
+# Battery columns (current, mAh, voltage, temperature, hours) are removed: the test battery is a third-party
+# pack that reports a false capacity and a constant temperature, so those values are not valid.
+
+=== POWERBENCH build 1 normal ===
+boot clock measured 454.1 MHz (getters 333/166)
+fw=0x06060110 ge_thread=1 mem_ok=1 mem_block=16777216 bytes (max free 19974912) iters int=200000 fpu=100000 vfpu=60000 ge: 16 sprites/frame, crc scene 400 tris every 8 frames
+REF boot clock #1: int=0x0A47056C (41.6 ms) fpu=0x43BDA13D (25.4 ms) vfpu=0x248CD36A (6.7 ms) ge_crc=0xF08E3CF6 (21.8 ms)
+REF boot clock #2: int=0x0A47056C (41.5 ms) fpu=0x43BDA13D (25.4 ms) vfpu=0x248CD36A (6.6 ms) ge_crc=0xF08E3CF6 (21.7 ms)
+clock request 333/333/166 -> rc 0x00000000; getters 333/166; MEASURED 451.4 MHz
+WARNING: CPU measured 451.4 MHz, but requested 333 MHz - ARK's clock setting overrides the request? Set ARK's CPU clock to default for this run.
+REF run clock #1: int=0x0A47056C (41.5 ms) fpu=0x43BDA13D (25.4 ms) vfpu=0x248CD36A (6.6 ms) ge_crc=0xF08E3CF6 (21.6 ms)
+--- P0 idle: 180 s ---
+P0 clock_after_MHz=454.0
+P0 errors: int=0/0 fpu=0/0 vfpu=0/0 ge=0/0 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P0 const misses: int=0 fpu=0; ge_frames_total=0 ge_short_frames=0 mem_passes=0
+--- P1 CPU: 180 s ---
+P1 clock_after_MHz=451.4
+P1 errors: int=0/2438 fpu=0/2438 vfpu=0/2438 ge=0/0 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P1 const misses: int=0 fpu=0; ge_frames_total=0 ge_short_frames=0 mem_passes=0
+--- P2 GE: 180 s ---
+P2 clock_after_MHz=453.9
+P2 errors: int=0/0 fpu=0/0 vfpu=0/0 ge=0/2487 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P2 const misses: int=0 fpu=0; ge_frames_total=19890 ge_short_frames=0 mem_passes=0
+--- P3 full: 180 s ---
+P3 clock_after_MHz=453.7
+P3 errors: int=0/1704 fpu=0/1703 vfpu=0/1704 ge=0/2487 mem=0/848 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P3 const misses: int=0 fpu=0; ge_frames_total=39781 ge_short_frames=0 mem_passes=53
+==== DONE: total errors 0; clock at the end 454.0 MHz; stop reason: none; log writes 6 (max 92.6 ms) ====
+=== POWERBENCH build 1 normal ===
+boot clock measured 220.2 MHz (getters 222/111)
+fw=0x06060110 ge_thread=1 mem_ok=1 mem_block=16777216 bytes (max free 19974912) iters int=200000 fpu=100000 vfpu=60000 ge: 16 sprites/frame, crc scene 400 tris every 8 frames
+REF boot clock #1: int=0x0A47056C (85.6 ms) fpu=0x43BDA13D (52.3 ms) vfpu=0x248CD36A (13.7 ms) ge_crc=0xF08E3CF6 (45.8 ms)
+REF boot clock #2: int=0x0A47056C (85.6 ms) fpu=0x43BDA13D (52.3 ms) vfpu=0x248CD36A (13.7 ms) ge_crc=0xF08E3CF6 (45.8 ms)
+clock request 333/333/166 -> rc 0x00000000; getters 333/166; MEASURED 330.4 MHz
+REF run clock #1: int=0x0A47056C (57.0 ms) fpu=0x43BDA13D (34.8 ms) vfpu=0x248CD36A (9.1 ms) ge_crc=0xF08E3CF6 (29.9 ms)
+--- P0 idle: 180 s ---
+P0 clock_after_MHz=330.5
+P0 errors: int=0/0 fpu=0/0 vfpu=0/0 ge=0/0 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P0 const misses: int=0 fpu=0; ge_frames_total=0 ge_short_frames=0 mem_passes=0
+--- P1 CPU: 180 s ---
+P1 clock_after_MHz=330.4
+P1 errors: int=0/1775 fpu=0/1775 vfpu=0/1774 ge=0/0 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P1 const misses: int=0 fpu=0; ge_frames_total=0 ge_short_frames=0 mem_passes=0
+--- P2 GE: 180 s ---
+P2 clock_after_MHz=330.4
+P2 errors: int=0/0 fpu=0/0 vfpu=0/0 ge=0/1788 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P2 const misses: int=0 fpu=0; ge_frames_total=14300 ge_short_frames=0 mem_passes=0
+--- P3 full: 180 s ---
+P3 clock_after_MHz=330.3
+P3 errors: int=0/1237 fpu=0/1237 vfpu=0/1236 ge=0/1788 mem=0/612 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P3 const misses: int=0 fpu=0; ge_frames_total=28602 ge_short_frames=0 mem_passes=38
+==== DONE: total errors 0; clock at the end 330.3 MHz; stop reason: none; log writes 6 (max 18.8 ms) ====
+=== POWERBENCH build 1 normal ===
+boot clock measured 220.2 MHz (getters 222/111)
+fw=0x06060110 ge_thread=1 mem_ok=1 mem_block=16777216 bytes (max free 19974912) iters int=200000 fpu=100000 vfpu=60000 ge: 16 sprites/frame, crc scene 400 tris every 8 frames
+REF boot clock #1: int=0x0A47056C (85.6 ms) fpu=0x43BDA13D (52.3 ms) vfpu=0x248CD36A (13.7 ms) ge_crc=0xF08E3CF6 (45.8 ms)
+REF boot clock #2: int=0x0A47056C (85.6 ms) fpu=0x43BDA13D (52.3 ms) vfpu=0x248CD36A (13.7 ms) ge_crc=0xF08E3CF6 (45.8 ms)
+clock request 222/222/111 -> rc 0x00000000; getters 222/111; MEASURED 219.5 MHz
+REF run clock #1: int=0x0A47056C (85.6 ms) fpu=0x43BDA13D (52.4 ms) vfpu=0x248CD36A (13.6 ms) ge_crc=0xF08E3CF6 (45.8 ms)
+--- P0 idle: 180 s ---
+P0 clock_after_MHz=219.9
+P0 errors: int=0/0 fpu=0/0 vfpu=0/0 ge=0/0 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P0 const misses: int=0 fpu=0; ge_frames_total=0 ge_short_frames=0 mem_passes=0
+--- P1 CPU: 180 s ---
+P1 clock_after_MHz=220.2
+P1 errors: int=0/1178 fpu=0/1178 vfpu=0/1177 ge=0/0 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P1 const misses: int=0 fpu=0; ge_frames_total=0 ge_short_frames=0 mem_passes=0
+--- P2 GE: 180 s ---
+P2 clock_after_MHz=220.2
+P2 errors: int=0/0 fpu=0/0 vfpu=0/0 ge=0/1156 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P2 const misses: int=0 fpu=0; ge_frames_total=9242 ge_short_frames=0 mem_passes=0
+--- P3 full: 180 s ---
+P3 clock_after_MHz=220.0
+P3 errors: int=0/813 fpu=0/813 vfpu=0/813 ge=0/1157 mem=0/400 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P3 const misses: int=0 fpu=0; ge_frames_total=18491 ge_short_frames=0 mem_passes=25
+==== DONE: total errors 0; clock at the end 219.6 MHz; stop reason: none; log writes 6 (max 25.2 ms) ====
+=== POWERBENCH build 1 normal ===
+boot clock measured 454.1 MHz (getters 333/166)
+fw=0x06060110 ge_thread=1 mem_ok=1 mem_block=16777216 bytes (max free 19974912) iters int=200000 fpu=100000 vfpu=60000 ge: 16 sprites/frame, crc scene 400 tris every 8 frames
+REF boot clock #1: int=0x0A47056C (41.6 ms) fpu=0x43BDA13D (25.4 ms) vfpu=0x248CD36A (6.7 ms) ge_crc=0xF08E3CF6 (21.7 ms)
+REF boot clock #2: int=0x0A47056C (41.5 ms) fpu=0x43BDA13D (25.4 ms) vfpu=0x248CD36A (6.6 ms) ge_crc=0xF08E3CF6 (21.7 ms)
+clock request as booted (R held) -> rc 0x00000000; getters 333/166; MEASURED 451.3 MHz
+WARNING: CPU measured 451.3 MHz, but the getter says 333 MHz - the clock ARK set (R held: expected for the ARK "443" run)
+REF run clock #1: int=0x0A47056C (41.5 ms) fpu=0x43BDA13D (25.4 ms) vfpu=0x248CD36A (6.6 ms) ge_crc=0xF08E3CF6 (21.7 ms)
+--- P0 idle: 180 s ---
+P0 clock_after_MHz=453.9
+P0 errors: int=0/0 fpu=0/0 vfpu=0/0 ge=0/0 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P0 const misses: int=0 fpu=0; ge_frames_total=0 ge_short_frames=0 mem_passes=0
+--- P1 CPU: 180 s ---
+P1 clock_after_MHz=451.4
+P1 errors: int=0/2438 fpu=0/2438 vfpu=0/2438 ge=0/0 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P1 const misses: int=0 fpu=0; ge_frames_total=0 ge_short_frames=0 mem_passes=0
+--- P2 GE: 180 s ---
+P2 clock_after_MHz=454.1
+P2 errors: int=0/0 fpu=0/0 vfpu=0/0 ge=0/2487 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P2 const misses: int=0 fpu=0; ge_frames_total=19891 ge_short_frames=0 mem_passes=0
+--- P3 full: 180 s ---
+P3 clock_after_MHz=451.4
+P3 errors: int=0/1704 fpu=0/1704 vfpu=0/1704 ge=0/2487 mem=0/848 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P3 const misses: int=0 fpu=0; ge_frames_total=39782 ge_short_frames=0 mem_passes=53
+==== DONE: total errors 0; clock at the end 454.0 MHz; stop reason: none; log writes 6 (max 14.8 ms) ====
+=== POWERBENCH build 1 STRESS ===
+boot clock measured 454.1 MHz (getters 333/166)
+fw=0x06060110 ge_thread=1 mem_ok=1 mem_block=16777216 bytes (max free 19974912) iters int=200000 fpu=100000 vfpu=60000 ge: 16 sprites/frame, crc scene 400 tris every 8 frames
+REF boot clock #1: int=0x0A47056C (41.6 ms) fpu=0x43BDA13D (25.4 ms) vfpu=0x248CD36A (6.7 ms) ge_crc=0xF08E3CF6 (21.7 ms)
+REF boot clock #2: int=0x0A47056C (41.5 ms) fpu=0x43BDA13D (25.4 ms) vfpu=0x248CD36A (6.6 ms) ge_crc=0xF08E3CF6 (21.7 ms)
+clock request as booted (R held) -> rc 0x00000000; getters 333/166; MEASURED 451.3 MHz
+WARNING: CPU measured 451.3 MHz, but the getter says 333 MHz - the clock ARK set (R held: expected for the ARK "443" run)
+REF run clock #1: int=0x0A47056C (41.5 ms) fpu=0x43BDA13D (25.4 ms) vfpu=0x248CD36A (6.6 ms) ge_crc=0xF08E3CF6 (21.7 ms)
+--- STRESS full load: 900 s ---
+STRESS clock_after_MHz=451.4
+STRESS errors: int=0/8480 fpu=0/8480 vfpu=0/8480 ge=0/12391 mem=0/4240 (errors/repeats; ge = frames, mem = bad words/MB verified)
+STRESS const misses: int=0 fpu=0; ge_frames_total=98974 ge_short_frames=0 mem_passes=265
+==== DONE: total errors 0; clock at the end 451.4 MHz; stop reason: none; log writes 18 (max 15.6 ms) ====
+=== POWERBENCH build 1 normal ===
+boot clock measured 454.0 MHz (getters 333/166)
+fw=0x06060110 ge_thread=1 mem_ok=1 mem_block=16777216 bytes (max free 19974912) iters int=200000 fpu=100000 vfpu=60000 ge: 16 sprites/frame, crc scene 400 tris every 8 frames
+REF boot clock #1: int=0x0A47056C (41.6 ms) fpu=0x43BDA13D (25.4 ms) vfpu=0x248CD36A (6.7 ms) ge_crc=0xF08E3CF6 (21.7 ms)
+REF boot clock #2: int=0x0A47056C (41.5 ms) fpu=0x43BDA13D (25.4 ms) vfpu=0x248CD36A (6.6 ms) ge_crc=0xF08E3CF6 (21.7 ms)
+clock request as booted (R held) -> rc 0x00000000; getters 333/166; MEASURED 451.3 MHz
+WARNING: CPU measured 451.3 MHz, but the getter says 333 MHz - the clock ARK set (R held: expected for the ARK "443" run)
+REF run clock #1: int=0x0A47056C (41.5 ms) fpu=0x43BDA13D (25.4 ms) vfpu=0x248CD36A (6.6 ms) ge_crc=0xF08E3CF6 (21.7 ms)
+--- P0 idle: 180 s ---
+P0 clock_after_MHz=366.4
+P0 errors: int=0/0 fpu=0/0 vfpu=0/0 ge=0/0 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P0 const misses: int=0 fpu=0; ge_frames_total=0 ge_short_frames=0 mem_passes=0
+--- P1 CPU: 180 s ---
+P1 clock_after_MHz=366.3
+P1 errors: int=0/1970 fpu=0/1970 vfpu=0/1969 ge=0/0 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P1 const misses: int=0 fpu=0; ge_frames_total=0 ge_short_frames=0 mem_passes=0
+--- P2 GE: 180 s ---
+P2 clock_after_MHz=366.5
+P2 errors: int=0/0 fpu=0/0 vfpu=0/0 ge=0/1995 mem=0/0 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P2 const misses: int=0 fpu=0; ge_frames_total=15960 ge_short_frames=0 mem_passes=0
+--- P3 full: 180 s ---
+P3 clock_after_MHz=366.4
+P3 errors: int=0/1372 fpu=0/1373 vfpu=0/1372 ge=0/1996 mem=0/684 (errors/repeats; ge = frames, mem = bad words/MB verified)
+P3 const misses: int=0 fpu=0; ge_frames_total=31921 ge_short_frames=0 mem_passes=42
+==== DONE: total errors 0; clock at the end 366.3 MHz; stop reason: none; log writes 6 (max 21.3 ms) ====

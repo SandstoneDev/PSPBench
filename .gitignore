@@ -11,3 +11,23 @@ dist/
 
 # screenshots straight from the PSP (the repo keeps PNG copies)
 shot*.bmp
+
+# MEBENCH: emulator smoke build, build-check report, python caches of the build tools
+EBOOT_smoke.PBP
+mebench/me_check.txt
+__pycache__/
+
+# MEBENCH: the raw screenshot set (the repo keeps the named copies in screenshots/mebench/)
+results/mebench/shots_b9/
+
+# raw 443 screenshots copied from the card (the repo keeps the named copies in screenshots/)
+results/gebench/shot*.png
+*.PBP.keep
+
+# POWERBENCH: the raw screenshot set (the repo keeps the named stability pages in screenshots/powerbench/;
+# the other pages show battery values that are not valid, see the report)
+results/powerbench/shots_b1/
+
+# parked, not part of the release
+discbench/
+results/powerbench/*_raw.txt

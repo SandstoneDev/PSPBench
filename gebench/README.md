@@ -14,7 +14,14 @@ GEBENCH is a standalone PSP program (an EBOOT) that measures the PSP's Graphics 
    and every texel format.
 6. **Port geometry.** Indexed or plain drawing, whether a texture switch without a flush is safe, sprites for 2D,
    alpha test, the CPU cost of each libgu call, the guard band and the near plane.
-7. **Screenshots.** SELECT saves the screen as a BMP file, so results can be shared without photos.
+7. **Vertex formats.** What 8-bit, 16-bit and float positions cost, then each vertex component one at a time (UV,
+   colour, normal, weights), vertices in VRAM or main RAM, through mode, and a precision page that shows what s8
+   and s16 positions do to a mesh.
+8. **Offload: CPU vs VFPU vs GE.** The same vertex work (transform, skinning, lighting, morphing, a skinned and lit
+   "character") done by the CPU's FPU, by the VFPU and by the GE, timed on both sides: what moving it to the GE
+   frees on the CPU, in µs per 1000 vertices. Plus what rebuilding a mesh's GE data every frame costs against
+   calling a prebuilt list.
+9. **Screenshots.** SELECT saves the screen as a BMP file, so results can be shared without photos.
 
 **Only numbers from a real PSP count.** In the PPSSPP emulator the program runs, but every GE time comes from the
 emulator's model (it shows about 16.48 M triangles/s for every test). Hardware results are in
@@ -25,7 +32,7 @@ emulator's model (it shows about 16.48 M triangles/s for every test). Hardware r
 Install [pspdev](https://github.com/pspdev/pspdev), put its `bin` folder on your `PATH`, then run `make` in this folder.
 The result is `EBOOT.PBP`.
 
-Five smoke-test builds run a suite at boot without any button press, for checking in an emulator:
+Seven smoke-test builds run a suite at boot without any button press, for checking in an emulator:
 
 ```sh
 make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_VALIDATE   # sampler validation, then a screenshot
@@ -33,6 +40,8 @@ make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_COST       # GE cost model
 make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_BIG        # big scenes, then a screenshot
 make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_TEX        # texture formats, then a screenshot
 make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_GEOM       # port geometry, then a screenshot
+make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_VTX        # vertex formats, then a screenshot of each page
+make clean; make EXTRA_CFLAGS=-DGEBENCH_AUTO_OFFLOAD    # offload, then a screenshot of each page
 ```
 
 ## Run on a PSP
@@ -59,6 +68,8 @@ Hold one of these while the program starts, until the first screen appears:
 | **UP** | Big scenes only (~1 min) |
 | **RIGHT** | Texture formats only (~1 min). R + RIGHT together: texture formats with the clocks kept |
 | **LEFT** | Port geometry only (~1.5 min). R + LEFT together: port geometry with the clocks kept |
+| **CROSS** | Vertex formats only (~1 min). R + CROSS together: vertex formats with the clocks kept |
+| **TRIANGLE** | Offload: CPU vs VFPU vs GE only (~1 min). R + TRIANGLE together: offload with the clocks kept. TRIANGLE is checked first, so L + TRIANGLE also starts the offload suite |
 
 On a results screen:
 
@@ -67,11 +78,13 @@ On a results screen:
 | **START** | Run the main table again |
 | **SQUARE** | Show test B's picture; SQUARE again goes back (SELECT there saves the picture) |
 | **TRIANGLE** | Run the sampler validation |
+| **L + TRIANGLE** | Hold L, press TRIANGLE: run the offload suite (every button already has a job on this screen) |
 | **DOWN** | Run the GE cost model |
 | **UP** | Run the big scenes |
 | **RIGHT** | Run the texture formats |
 | **LEFT** | Run the port geometry |
-| **L** / **R** | Turn the page of the port-geometry results |
+| **CROSS** | Run the vertex formats |
+| **L** / **R** | Turn the page of the port-geometry, vertex-format or offload results |
 | **CIRCLE** | Back to the main table |
 | **SELECT** | Save a screenshot, `shotNNN.bmp` (480×272, 24-bit), next to the EBOOT |
 | **HOME** | Quit |
@@ -646,6 +659,198 @@ the reported clocks, the visible winding and `probe_blind`, and a line with the 
 `derived` is the row's own figure: Mvert/s (index rows), Mrect/s (sprites), µs per call (CPU), ns per vertex
 (cost rows) or the pixels that differ (flush checks).
 
+## Vertex formats
+
+The main table compares whole vertex layouts: s16 position only (6 bytes: 34.3 M triangles/s all culled, 22.7
+visible on a PSP-3008 at 333 MHz), u8 uv + s16 position with a texture (16.8), the SPP 10-byte vertex (15.7) and the
+float 36-byte vertex with a texture (10.5). Position width, UVs, colour, normals and the texture all change at once.
+This suite changes one thing at a time on one mesh, to show what 8-bit, 16-bit and float geometry costs.
+
+Run it by holding **CROSS** at boot, or press **CROSS** on a results screen. Hold **R + CROSS** for an ARK "443" run
+(keeps the clocks; on a PSP-3008 that profile measured 454 MHz). It takes about 1 minute at 333 MHz (estimated from the row count). The results fill two pages:
+the table, then the precision picture; **L** or **R** turns the page, SELECT saves the page on show. The source is
+[vtxformats.c](vtxformats.c).
+
+### How the rows work
+
+- **The mesh** is the carpet of main-table rows A and B: 64 strips of 120 cells of 2 px, 15,360 triangles in a
+  240×128 px rectangle. Every format draws exactly the same triangles: positions are stored as whole pixels from the
+  carpet centre, and the model matrix scales them back ("scale in the matrix"). In transform mode the GE reads an s8
+  position as value/128 and an s16 position as value/32768, so the matrix scales by 128, 32768 or 1 (float).
+  The carpet is shifted by a quarter pixel so that no edge lies on a pixel sample point.
+- **Vertex size.** The GE stores the components in the order weights, UV, colour, normal, position. Each component
+  starts at a multiple of its own element size (1, 2 or 4 bytes; 4 for an 8888 colour), and the vertex size is
+  rounded up to the largest element size. So an s8 position alone is 3 bytes, but f32 UV + s16 position is 16 bytes
+  (8 + 6, rounded up to 4), and an 8888 colour + s16 position is 12. The program computes the size from the vertex
+  type (`vtx_layout`), writes every component at the computed offset, and logs the size in `stride`. Each strip
+  starts on a 16-byte boundary.
+- **The check that the layout is right** is the picture. Before the rows, an s16 carpet is drawn once in 3D and once
+  in through mode, and the drawn pixels are kept. Every visible row must cover the same pixels (`mask_mismatch_px`;
+  the verdict is `ok` up to 1% of the reference), and every all-culled row must draw no pixel. A wrong stride or
+  offset draws garbage and fails. On screen a failed row has a `!`.
+- **State**, the same for every row, as row B: no texture (except the Ut rows), no lighting, no blending, no depth
+  test, 5650 target, culling on with the calibrated front face. Normals are read but not used (lighting is off; the
+  cost model measures lights). The W rows skin with identity bone matrices and the first weight at 1.0 (u8 128).
+- **Texture.** Off, so that only the vertex fetch and transform change. Without a texture the GE may read the UVs
+  and never use them, so the Ut rows repeat the UV rows with a T4 32×32 texture on (512 bytes, swizzled, in VRAM,
+  nearest): it stays in the 8 KB texture cache, so they add the cost of texturing each pixel and no memory traffic.
+- **Timing**: the big-scene method (a baked pass, passes per run chosen for about 250 ms, one warm-up, best and
+  median of 3, up to `sceGuSync`). Mvert/s = Mtri/s × vertices / triangles of a pass; MB/s = Mvert/s × the vertex
+  size (the bytes the GE steps through; it may read whole bus words).
+
+### The rows
+
+| ID | Vertex | Bytes | What it shows |
+|---|---|---|---|
+| **P8c, P16c, Pfc** | s8 / s16 / f32 position | 3 / 6 / 12 | all culled: vertex fetch + transform only (P16c = row A) |
+| **P8, P16, Pf** | the same | 3 / 6 / 12 | visible 2 px triangles (P16 = row B) |
+| **P8cR … PfR** | the same six rows | 3 / 6 / 12 | vertices in main RAM (P16cR = row AR, P16R = row BR) |
+| **U8, U16, Uf** | u8 / u16 / f32 UV + s16 position | 8 / 10 / 16 | one component: UV |
+| **C565, C551, C444, C888** | 5650 / 5551 / 4444 / 8888 colour + s16 position | 8 / 8 / 8 / 12 | one component: colour |
+| **N8, N16, Nf** | s8 / s16 / f32 normal + s16 position | 10 / 12 / 20 | one component: normal |
+| **W1, W4** | 1 / 4 u8 weights + s16 position | 8 / 10 | skinning (identity bones) |
+| **F8, F16, Ff** | UV + normal + position, all 8-bit / 16-bit / float | 8 / 16 / 32 | a "full" vertex in each width (colour has no 8/16/float choice and is measured alone) |
+| **U8c … Ffc** | the 15 rows above | | all culled |
+| **Ut0, Ut8, Ut16, Utf** | s16 position, no UV / u8 / u16 / f32 UV | 6 / 8 / 10 / 16 | the T4 texture on |
+| **Dt16, Dtf** | s16 / f32 position, through mode | 6 / 12 | 2 px triangle strips in screen coordinates (no transform, no culling) |
+| **Ds16, Dsf** | s16 / f32 position, through mode | 6 / 12 | `GU_SPRITES` of 2×2 px, the same pixels |
+
+The cost of a component is the difference to P16 (visible) or P16c (all culled). Comparing the culled and the visible
+row of the same vertex separates the vertex work from the triangle setup and pixels.
+
+### The precision page
+
+Small formats are faster only if their precision is enough. The second page draws one terrain three times, side by
+side: s8, s16 and f32 positions (with an 8888 colour, so 8, 12 and 16 bytes per vertex). The terrain is two tiles of
+50×50 m (32×32 cells each, gentle hills), seen from 20 m above, with the seam between the tiles down the middle.
+
+- **Quantization**: each tile is quantized inside its own box, as a game chunk would be. The box holds the tile plus
+  a margin (other objects of the chunk), so the boxes of the two tiles do not line up at the seam. Per axis:
+  `q = round((v - centre) / half × 127)` for s8 (`× 32767` for s16), so the box maps to -127…+127 and nothing is
+  clamped; the GE reads q as q/128 (q/32768), so the model matrix scales by `half × 128/127` (`× 32768/32767`) and
+  translates by the centre. f32 keeps the world position with an identity matrix, so the seam vertices of the two
+  tiles are the same floats.
+- **Cracks**: a crack pixel is a background pixel in the s8 or s16 panel where the f32 panel shows terrain. The
+  tiles quantize the seam vertices to different values, so the edges of the two tiles no longer meet.
+- **Error table**: max and mean 3D distance between the exact position and the stored one, for spheres of 2 m (a
+  prop), 50 m (a building chunk) and 400 m (an area), each in its own box, and for the terrain as drawn. s8 and s16
+  in mm, f32 in µm. The s8 step is 1/254 of the box size, s16 1/65534.
+- The GE also cuts every float vertex input and every matrix entry to a 24-bit float (15-bit mantissa) before the
+  transform, so f32 positions are not exact on the GE either; this page does not measure that beyond the picture.
+
+### Results screen and log
+
+Page 1: two columns of rows: ID, bytes per vertex, best Mtri/s, MB/s, `cov`, and `!` when the picture check failed.
+Page 2: the three panels, the error table and the crack count.
+
+The log gets two blocks. `=== GEBENCH build N VERTEX FORMATS ===` has the same header lines and BIG SCENES columns as
+the port geometry, then
+`variant;vtype;stride;verts_per_pass;best_mverts;median_mverts;best_mbytes;median_mbytes;all_culled;verts_in;transform;drawn_px;reference_px;mask_mismatch_px;verdict`.
+`vtype` is the GE vertex type in hex; `drawn_px` counts every pixel of the last frame; for an all-culled row
+`reference_px` is 0 and `mask_mismatch_px` = `drawn_px`. `=== GEBENCH build N VERTEX
+PRECISION ===` has two lines on the method and the boxes, then
+`object;size_m;verts;s8_step_mm;s8_max_mm;s8_mean_mm;s16_step_mm;s16_max_mm;s16_mean_mm;f32_max_mm;f32_mean_mm`
+for each object, and `seam_test;panel_px;s8_crack_px;s16_crack_px;f32_crack_px;valid`.
+
+## Offload: CPU vs VFPU vs GE
+
+Real PSP ports are CPU-bound: in the ports measured so far the GE is busy for only 7–18% of the frame, while the main
+CPU transforms, skins and lights vertices itself, or converts meshes into the GE's format every frame. This suite
+answers the port developer's question: **how much CPU time does moving that vertex work to the GE (or to the VFPU)
+free, per 1000 vertices, and what does the GE pay for it?** It also measures what rebuilding a mesh's GE data every
+frame costs against calling a prebuilt list.
+
+Run it by holding **TRIANGLE** at boot, or on a results screen hold **L** and press **TRIANGLE** (TRIANGLE alone
+still runs the sampler validation). Hold **R + TRIANGLE** at boot for an ARK "443" run (keeps the clocks). It takes
+about 1 minute (estimated from the row count). The results fill two pages; **L** or **R** turns the page, SELECT
+saves the page on show. The source is [offload.c](offload.c).
+
+### How the rows work
+
+- **Three methods** for each workload, rows `<id>c`, `<id>v`, `<id>g`:
+  - **c, CPU (scalar FPU):** plain C. The CPU reads the source vertices, does all the math (the transform includes
+    the perspective divide and the viewport), writes finished vertices to a buffer in RAM (float screen x, y,
+    depth; plus an 8888 colour when lit), writes the data cache back (`sceKernelDcacheWritebackRange`), and the GE
+    draws them in **through mode** (`GU_TRANSFORM_2D`): no transform, no lighting, the least GE work there is.
+  - **v, VFPU:** the same math in VFPU inline assembly, one asm block per batch that loops over the vertices
+    (`vtfm4`, `vtfm3`, `vdot`, `vrcp`, `vrsq`), the same output buffer. Before it is timed its output is compared
+    with the scalar output (x, y within 0.05 px, colours within 2 of 255); `vfpu_err_px` is logged.
+  - **g, GE:** the CPU only writes the command list; the GE reads the source vertices and does the work:
+    `GU_TRANSFORM_3D` with the projection, view and world matrices, `GU_WEIGHTS(n)` + `sceGuBoneMatrix`,
+    `sceGuLight*`, `GU_VERTICES(n)` + `sceGuMorphWeight`.
+- **The mesh**: a height field of 40 strips × 64 cells (5200 vertices, 5120 triangles of about 4.7 px), seen in
+  perspective (~25,000 pixels). Each workload's vertex holds what that workload needs, so the GE rows can be compared
+  with the cost model's L, S and M rows (1 µs per 1000 vertices = 1 ns per vertex): s16 position; + s8 normal when
+  lit; + u8 weights when skinned; n s16 positions when morphed. Vertices and outputs are in main RAM. Culling is off
+  (through mode has none), no depth test, no texture, 5650 target.
+- **CPU µs per 1000 vertices**: the main CPU's time to produce what the GE needs for one frame: the vertex math, the
+  output writes, the cache writeback, and the command list (40 draws). For the GE rows it is only the command list,
+  **including the per-frame uploads** (3 `sceGuSetMatrix`, n `sceGuBoneMatrix`, the lights, the morph weights).
+  Computing the bone matrices themselves is left out of every method (a port does that on the CPU in any case). One
+  warm-up frame, then 3 runs of 8 frames; the median is shown, the parts are logged (`vertex_us`, `writeback_us`,
+  `list_us`). The timer is `sceKernelGetSystemTimeWide`, as in every suite.
+- **GE µs per 1000 vertices**: the GE's time to draw the frame, timed as the vertex formats: the frame's list baked
+  once, passes per run chosen for about 250 ms, one warm-up, 3 runs up to `sceGuSync`, median.
+- **total** = CPU + GE (here they run one after the other); **freed** = CPU of the scalar row − CPU of this row.
+  In a real frame the CPU and the GE overlap, so the GE time only matters once it is the longer of the two.
+- **The picture check**: each workload is first drawn once by the GE, and its pixels are kept. Every row must cover
+  the same pixels (`mask_mismatch_px` up to 1% of the reference; the through-mode rows differ on a few dozen edge
+  pixels). Colours are compared too: `colour_diff_px` counts pixels whose 5650 colour differs by more than ~6%; for
+  the lit rows this checks the CPU lighting against the GE's. On screen `!` = mask or VFPU check failed, `c` =
+  colours differ on more than 5% of the pixels.
+- **What the CPU rows do not do**: they transform every submitted vertex, as the GE does; strips repeat each inner
+  row of the mesh (5200 submitted, 2665 distinct). A port that transforms the distinct vertices once and draws
+  indexed does about half the vertex work, but then pays the GE's indexed-draw cost (port geometry, I rows).
+- **The VFPU loops are not software-pipelined**: one vertex at a time, so each vertex waits for its own latencies
+  (vtfm4 10 cycles, vdot 7, vrcp 7). They show what a straightforward VFPU port of the scalar code gives, not the
+  best a hand-scheduled loop could do. The s16/s8/u8 inputs are 1- or 2-byte aligned, which `lv.s` cannot load, so
+  they go through GPRs (`lh`/`lb`/`lbu` + `mtv`) and `vi2f` scales them as the GE does (s16 / 32768, s8 and u8 /
+  128). Outputs leave with `sv.s` into the cached buffer.
+
+### The rows
+
+| ID | Workload | Source vertex (bytes) | CPU / VFPU output (bytes) |
+|---|---|---|---|
+| **Tc, Tv, Tg** | transform: model-view-projection | s16 position (6) | float x, y, z (12) |
+| **S1, S2, S4, S8** + c/v/g | skinning, 1 / 2 / 4 / 8 u8 weights per vertex (the GE has one bone matrix per weight; every vertex uses all n) | u8 weights + s16 position (8 / 8 / 10 / 14) | float x, y, z (12) |
+| **L1** + c/v/g | lighting: 1 directional light + ambient, per-vertex colour | s8 normal + s16 position (10) | 8888 colour + float x, y, z (16) |
+| **L4** + c/v/g | lighting: 1 directional + 3 point lights (attenuation 1 / (1 + 3 d²)) | s8 normal + s16 position (10) | 8888 colour + float x, y, z (16) |
+| **M2, M4** + c/v/g | morphing, 2 / 4 targets (weights 0.6/0.4 and 0.4/0.3/0.2/0.1) | 2 / 4 s16 positions (12 / 24) | float x, y, z (12) |
+| **Xc, Xv, Xg** | "the character": 4-weight skinning of position and normal + 1 directional light + transform | u8 weights + s8 normal + s16 position (14) | 8888 colour + float x, y, z (16) |
+
+### Rebuild or cache
+
+The rows **R64r / R64p, R256r / R256p, R1024r / R1024p** time the CPU only, per mesh of K = 64, 256 or 1024 vertices.
+A frame is 8192 vertices: 128, 32 or 8 different meshes, each drawn as strips of 64 vertices (one draw each), each
+with one of 8 model matrices.
+
+- **r, rebuild:** every frame the CPU converts each mesh from a float source (position, normal, UV: 32 bytes per
+  vertex, as a port keeps it) to the GE format (s16 position, s8 normal, u16 UV: 14 bytes), writes the cache back,
+  and writes `sceGuSetMatrix` + the draws into the list: a port's per-frame "instance" step.
+- **p, call list:** the same meshes converted once into vertex buffers and a command sub-list each; every frame the
+  CPU writes `sceGuSetMatrix` + one `sceGuCallList`.
+
+The screen shows µs per mesh and, on the p row, the ratio r / p. The log has `freed_us` = r − p per mesh. The check:
+the data the rebuild rows convert must equal the prebuilt buffers byte for byte (`data differs` otherwise). The
+source meshes (256 KB) do not fit the 16 KB data cache, so every frame reads them from RAM, as a port with many
+meshes would.
+
+### Results screen and log
+
+Page 1: transform, skinning, lighting. Page 2: morphing, the character, rebuild or cache. Each row: ID, workload and
+method, CPU, GE, total, freed (µs per 1000 vertices), and the check flag.
+
+The log block `=== GEBENCH build N OFFLOAD ===` has the keep-clocks line of the other blocks, a line with the units
+and the mesh, then the BIG SCENES columns (the GE timing of the vertex rows; zero for the rebuild rows), then
+`variant;method;count;vtype_in;stride_in;vtype_out;stride_out;verts;meshes;draws;frames;cpu_us_0;cpu_us_1;cpu_us_2;cpu_us;vertex_us;writeback_us;list_us;ge_us_0;ge_us_1;ge_us_2;ge_us;total_us;freed_us;ratio;vfpu_err_px;vfpu_err_colour;drawn_px;reference_px;mask_mismatch_px;colour_diff_px;verdict`.
+`count` is the bones, point lights, morph targets or vertices per mesh; `vtype_out` is what the GE draws (the
+through-mode output for the c and v rows); `verts` is per frame (rebuild rows: per mesh); `cpu_us` and the GE
+columns are µs per 1000 vertices (rebuild rows: µs per mesh). In PPSSPP's software renderer every check passes (VFPU
+within 0.0002 px of the scalar path, masks within 0.15%, lit colours equal to the GE's); its timings are not results.
+
+Results from a PSP-3008 at 333 and ARK "443" (all 36 rows passed on the console too):
+[report, offload](../docs/REPORT.md#offload-cpu-vs-vfpu-vs-ge-m).
+
 ## The log file
 
 `gebench_log.txt` is plain text. Each run appends one block, which starts with one of these lines
@@ -668,10 +873,14 @@ the reported clocks, the visible winding and `probe_blind`, and a line with the 
   plus `variant` and `correctness` at the end (see "Texture formats").
 - `=== GEBENCH build N PORT GEOMETRY ===` (build 10 and later): the same header lines and BIG SCENES columns, plus
   the columns listed under "Port geometry".
+- `=== GEBENCH build N VERTEX FORMATS ===` and `=== GEBENCH build N VERTEX PRECISION ===` (build 11 and later): see
+  "Vertex formats".
+- `=== GEBENCH build N OFFLOAD ===` (build 12 and later): see "Offload: CPU vs VFPU vs GE".
 
 `mtris` values are million triangles per second, `mpix` million pixels per second; `ms` values are the duration of
 each timed run. The main table, sampler and cost model blocks have not changed since build 6, and the BIG SCENES
-block since build 8 and the TEXTURE FORMATS block since build 9, so their logs can be compared across builds.
+block since build 8, the TEXTURE FORMATS block since build 9, the PORT GEOMETRY block since build 10 and the VERTEX FORMATS
+and VERTEX PRECISION blocks since build 11, so their logs can be compared across builds.
 
 ## Source files
 
@@ -690,6 +899,8 @@ block since build 8 and the TEXTURE FORMATS block since build 9, so their logs c
 | [bigscene.c](bigscene.c) | Big scenes: large textures, mipmaps, texture switching, the GTA-like frame; the shared measurement |
 | [texformats.c](texformats.c) | Texture formats: palettes, bind cost, the mipmap cache, LOD modes, every texel format |
 | [portgeom.c](portgeom.c) | Port geometry: indexed vs plain, flush correctness, sprites, alpha test, CPU cost per call, guard band |
+| [vtxformats.c](vtxformats.c) | Vertex formats: s8/s16/f32 positions, one component at a time, RAM, through mode, the precision page |
+| [offload.c](offload.c) | Offload: the same vertex work on the CPU's FPU, the VFPU (inline assembly) and the GE; rebuild vs cached list |
 | [report.c](report.c) | On-screen tables and the log file |
 | [screen.c](screen.c) | Frame-buffer display, the SQUARE view, screenshots |
 | [stallfix.c](stallfix.c) | Linker wraps for the firmware's stall-address quirk |

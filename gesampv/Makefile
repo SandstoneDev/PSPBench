@@ -13,7 +13,9 @@ LDFLAGS = -Wl,--wrap=sceGeListUpdateStallAddr -Wl,--wrap=sceGeListEnQueue -Wl,--
 LIBS = -lpspgum -lpspgu -lpspdisplay -lpspge -lpsppower -lpspctrl -lm
 
 EXTRA_TARGETS = EBOOT.PBP
-PSP_EBOOT_TITLE = GESAMPV - GE load sampler validation
+# the XMB title carries the build number (read from main.c), so the run on the PSP is never ambiguous
+BUILD_NUM_SRC := $(shell sed -n 's/^\#define BUILD_NUM \([0-9]*\).*/\1/p' main.c)
+PSP_EBOOT_TITLE = GESAMPV b$(BUILD_NUM_SRC) - GE load sampler validation
 PSP_EBOOT_ICON = ICON0.PNG
 PSP_EBOOT_PIC1 = PIC1.PNG
 

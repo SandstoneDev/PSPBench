@@ -39,7 +39,8 @@ Answer: **yes, it is real.**
 - Geometry: 34.3 M/s, 98% of Sony's 35M.
 - Visible triangles: 32.7 M/s, the 33M figure.
 - Bezier tessellation: 96% of 58K patches/s.
-- With ARK's CPU overclock to 443 MHz the GE speeds up as well: 44.8 M/s *visible* triangles (vertices in RAM).
+- With ARK's "443" overclock profile (measured: 453–454 MHz) the GE speeds up as well: 44.8 M/s *visible* triangles
+  (vertices in RAM).
 
 ## 2. Test setup
 
@@ -48,8 +49,8 @@ Answer: **yes, it is real.**
 | Console | PSP-3008, motherboard TA-095v2 (09g), firmware 6.61 (shipped with 6.35), region EU |
 | Custom firmware | ARK. Its active settings file is `PSP/SAVEDATA/ARK_01234/SETTINGS.TXT`: `cpuclock:333`, `mscache:16k` |
 | Memory card | KIOXIA microSDXC 64 GB, UHS-I U1, in an unbranded microSD → Memory Stick PRO Duo adapter (marking OS-0003MS). FAT32, 32 KiB clusters |
-| Clocks | 333/166 MHz, confirmed with a fixed 5-cycle loop: 30 238 µs per 2M iterations ≈ 331 MHz. ARK "443": 22 066 µs ≈ 453 MHz |
-| Toolchain | pspdev, user mode only. No kernel code |
+| Clocks | 333/166 MHz, confirmed with a fixed 5-cycle loop: 30 238 µs per 2M iterations ≈ 331 MHz. ARK "443": 22 066 µs ≈ 453 MHz; MEBENCH's instruction chains measured 454.0 MHz on both cores |
+| Toolchain | pspdev. GEBENCH, MSBENCH, MEMBENCH, GESAMPV and POWERBENCH run in user mode only. MEBENCH calls kernel mode through ARK's kubridge (section 7) |
 
 ## 3. GEBENCH: Graphics Engine throughput
 
@@ -436,6 +437,179 @@ The same features cost the same order of time. Vertices in RAM stay faster overa
 - Practical rule: tessellate big ground and wall polygons, or clip them on the CPU. Otherwise they vanish near the
   camera, as seen in a port's map: the sky shows through the road under the camera.
 
+### Vertex formats: 8-bit, 16-bit and float [M]
+
+GEBENCH build 11 adds 50 tests that change one vertex component at a time on one mesh. To run them, hold CROSS at boot
+([gebench/README.md](../gebench/README.md#vertex-formats)). The mesh is the carpet of rows A and B: 15 360 triangles of
+2 px in 64 strips, with the same pixels in every row. Measured on the PSP-3008 at 333 MHz (`cpu_loop_us` 30 290).
+The results fill two pages: [table](../screenshots/gebench/psp3008_b11_vertex_formats_333.png),
+[precision](../screenshots/gebench/psp3008_b11_vertex_precision_333.png); at ARK "443":
+[table](../screenshots/gebench/psp3008_b11_vertex_formats_443.png), [precision](../screenshots/gebench/psp3008_b11_vertex_precision_443.png).
+
+Rates are million **vertices** per second unless a row says otherwise (with these strips, M triangles/s ≈ M vertices/s × 0.99).
+
+**Position only:**
+
+| Position | Bytes | all culled, VRAM | visible 2 px, VRAM | all culled, RAM | visible 2 px, RAM |
+|---|---|---|---|---|---|
+| s8 | 3 | 33.0 | 20.2 | 20.0 | 20.0 |
+| s16 | 6 | 33.0 | 22.9 | 33.0 | **33.0** |
+| f32 | 12 | 31.1 | 21.4 | 29.4 | 29.2 |
+
+- The geometry stage alone takes about 33.0 M vertices/s for s8 and s16 positions and 31.1 for float.
+- **From main RAM, s16 vertices draw visible triangles as fast as culled ones (33.0)**, faster than from VRAM (22.9).
+  [I] Vertex fetch from VRAM competes with the frame-buffer writes, which also go to VRAM. This repeats rows B and BR
+  of the main table.
+- **A bare s8 position (a 3-byte vertex) is slow from RAM:** 20.0 even when every triangle is culled. Inside an
+  8-byte vertex, s8 costs nothing (row F8 below). [I] The 3-byte stride is the problem, not the s8 type.
+
+**One component added to an s16 position**, vertices in VRAM. The change is measured against the s16 position alone:
+
+| Added | Bytes | visible | change | all culled | change |
+|---|---|---|---|---|---|
+| nothing (s16 position) | 6 | 22.9 | | 33.0 | |
+| u8 UV | 8 | 22.9 | 0 | 33.0 | 0 |
+| u16 UV | 10 | 21.0 | −8.5% | 31.2 | −5.5% |
+| f32 UV | 16 | 18.5 | −19% | 26.0 | −21% |
+| 5650 / 5551 / 4444 colour | 8 | 22.9 | 0 | 33.0 | 0 |
+| 8888 colour | 12 | 21.4 | −6.4% | 31.1 | −5.7% |
+| s8 normal | 10 | 21.0 | −8.5% | 31.2 | −5.5% |
+| s16 normal | 12 | 21.4 | −6.4% | 31.1 | −5.7% |
+| f32 normal | 20 | 16.1 | −30% | 22.3 | −32% |
+| 1 u8 skinning weight | 8 | 15.5 | −32% | 16.1 | −51% |
+| 4 u8 skinning weights | 10 | 5.3 | −77% | 5.3 | −84% |
+
+- The "all culled" columns show the vertex work alone (fetch and transform). The "visible" columns add triangle
+  setup and pixels.
+- Apart from the weights, the cost follows the vertex size, not the component type: every 8-byte layout ran at 22.9,
+  12 bytes at 21.4, 10 bytes at 21.0, 16 at 18.5, 20 at 16.1. [I] 10 bytes is slower than 12, perhaps because it is not
+  a multiple of 4.
+- Skinning weights are transform work: one weight costs 51% even when every triangle is culled (identity bone
+  matrices, lighting off).
+
+**Full vertices** (UV + normal + position, all in one width), vertices in VRAM:
+
+| Width | Bytes | visible, M triangles/s | all culled, M vertices/s |
+|---|---|---|---|
+| 8-bit: u8 UV, s8 normal, s8 position | 8 | **22.7** | 33.0 |
+| 16-bit | 16 | 18.4 | 26.0 |
+| float | 32 | 11.8 | 15.7 |
+
+**With a texture** (T4 32×32, which stays in the texture cache), s16 position, visible, M triangles/s:
+no UV 17.4, u8 UV 16.8, u16 UV 15.8, f32 UV 15.3.
+
+**Through mode (2D)**, vertices in VRAM, the same pixels:
+- triangle strips: s16 22.8, f32 21.6 M triangles/s;
+- `GU_SPRITES` of 2×2 px: s16 26.6, f32 24.5 M vertices/s (13.3 and 12.2 M sprites/s).
+
+**The vertex size rule holds on hardware.** Each component starts at a multiple of its own element size, and the
+vertex size is rounded up to the largest element: an s8 position alone is 3 bytes, f32 UV + s16 position 16 bytes,
+8888 colour + s16 position 12, s8 normal + s16 position 10. In all 50 rows the drawn pixels matched the reference
+exactly (all-culled rows drew none), so every computed layout was right.
+
+**Precision** (second page). Each object is quantized inside its own box, as a game chunk would be. Step and largest
+3D error:
+
+| Object | s8 step / max error | s16 step / max error | f32 max error |
+|---|---|---|---|
+| 2 m prop | 7.9 mm / 5.8 mm | 0.03 mm / 0.02 mm | 0.04 µm |
+| 50 m chunk | 197 mm / 145 mm | 0.76 mm / 0.59 mm | 1.0 µm |
+| 400 m area | 1575 mm / 1156 mm | 6.1 mm / 4.7 mm | 8.3 µm |
+| terrain, two 50 m tiles | 339 mm / 193 mm | 1.3 mm / 0.73 mm | 0.12 µm |
+
+- The s8 step is 1/254 of the box, the s16 step 1/65534.
+- **Seams crack with s8.** Two terrain tiles, each in its own box, drawn next to each other: the s8 panel showed
+  293 crack pixels along the seam (of 28 160 terrain pixels); s16 and f32 showed none.
+- The GE also cuts float inputs to a 24-bit float before the transform [S]; this page does not measure that.
+
+**At ARK "443"** (`cpu_loop_us` 22 064 against 30 290, ×1.373) every row scaled ×1.37–1.395, all 50 picture checks
+matched again, and the precision page was identical. M vertices/s:
+
+| Row | 333 | ARK "443" |
+|---|---|---|
+| s16 position, all culled, VRAM | 33.0 | 45.2 |
+| s16 position, visible, VRAM | 22.9 | 31.8 |
+| **s16 position, visible, RAM** | **33.0** | **45.2** |
+| f32 position, visible, RAM | 29.2 | 40.7 |
+| s8 position, visible, RAM | 20.0 | 27.8 |
+| s16 + f32 normal, visible | 16.1 | 22.4 |
+| s16 + 4 skinning weights, visible | 5.3 | 7.3 |
+| full float vertex, visible (M triangles/s) | 11.8 | 16.4 |
+
+The cost of each component stayed within one point of the 333 figures (for example u16 UV −8.4%, f32 normal −29%,
+four weights −77%).
+
+What this means:
+- **Positions: s16, with the vertices in main RAM.** That reaches 33.0 M vertices/s for visible triangles.
+- **UV: u8 (free) or u16 (−8.5%).** Avoid f32 UV.
+- **Colour: 16-bit is free;** 8888 costs 6%.
+- **Avoid float normals (−30%) and extra skinning weights** (one weight −32%, four −77%).
+- **s8 positions only for small objects, inside a larger vertex.** Never as a bare 3-byte vertex from RAM, and never
+  where two chunks must meet.
+
+### Offload: CPU vs VFPU vs GE [M]
+
+Ports are usually CPU-bound: the main CPU transforms, skins and lights vertices itself, or rebuilds the GE data of its
+meshes every frame, while the GE waits. GEBENCH build 12 does the same vertex work three ways and times both chips
+([gebench/README.md](../gebench/README.md#offload-cpu-vs-vfpu-vs-ge)). To run it, hold TRIANGLE at boot (R + TRIANGLE
+keeps the clocks).
+
+- **CPU (scalar):** plain C on the FPU. The CPU writes finished screen-space vertices, writes the cache back, and the
+  GE draws them in through mode, the least GE work there is.
+- **VFPU:** the same math in VFPU assembly, one vertex at a time (not software-pipelined), into the same buffer.
+- **GE:** the CPU only writes the command list and the per-frame uploads (matrices, bone matrices, lights, morph
+  weights); the GE reads the source vertices and does the work itself.
+
+The mesh is a height field of 5200 vertices (5120 triangles of about 4.7 px), vertices and outputs in main RAM.
+Numbers are **µs per 1000 vertices** at 333 (`cpu_loop_us` 30 236), the median of 3 runs. "GE" is the GE's time to
+draw the frame; for the CPU and VFPU rows it is 36 µs (46 with a colour) of through-mode drawing.
+Screenshots: [333 p1](../screenshots/gebench/psp3008_b12_offload_333_p1.png),
+[333 p2](../screenshots/gebench/psp3008_b12_offload_333_p2.png), [443 p1](../screenshots/gebench/psp3008_b12_offload_443_p1.png),
+[443 p2](../screenshots/gebench/psp3008_b12_offload_443_p2.png).
+
+| Workload | CPU scalar | CPU VFPU | GE method: CPU | GE method: GE time |
+|---|---|---|---|---|
+| transform (model-view-projection) | 428 | 229 | 1.9 | 32 |
+| skinning, 1 / 2 / 4 / 8 bones per vertex | 626 / 796 / 1143 / 1838 | 326 / 405 / 569 / 899 | 2.1 / 2.1 / 2.3 / 2.7 | 62 / 104 / 188 / 357 |
+| lighting, 1 directional light | 1074 | 427 | 2.2 | 55 |
+| lighting, 1 directional + 3 point lights | 2570 | 1018 | 2.5 | 272 |
+| morphing, 2 / 4 targets | 633 / 880 | 357 / 505 | 2.0 / 2.0 | 46 / 73 |
+| **"character": 4-bone skinning of position and normal + 1 directional light + transform** | **1978** | **844** | **2.6** | **261** |
+
+**Rebuild or cache.** CPU µs per mesh, when a port converts each mesh from its float format to the GE format every
+frame ("rebuild"), against converting it once and calling a prebuilt list with `sceGuCallList`:
+
+| Mesh | rebuild every frame | prebuilt list | ratio |
+|---|---|---|---|
+| 64 vertices | 28.4 | 0.63 | ×45 |
+| 256 vertices | 110 | 0.67 | ×165 |
+| 1024 vertices | 434 | 0.81 | ×534 |
+
+**Checks.** All 36 rows passed. The GE rows drew exactly the reference pixels; the CPU and VFPU rows (through mode)
+differed on 24–36 edge pixels out of 23 600–27 000 (≤ 0.15%; the limit is 1%), with no colour differences, so the CPU
+lighting matched the GE's. The VFPU output matched the scalar output within 0.0002 px. The rebuilt data matched the
+prebuilt buffers byte for byte.
+
+**At ARK "443"** (`cpu_loop_us` 22 064, both 454 MHz runs) every row was ×1.37–1.38 faster, CPU and GE alike: the
+character costs 1442 / 614 / 1.9 + 190 µs, and rebuilding a 1024-vertex mesh 315 µs against 0.59.
+
+What this means:
+- **The VFPU halves the CPU cost** (×1.7–2.5), even with straightforward loops that are not hand-scheduled.
+- **Giving the work to the GE removes nearly all of the CPU cost:** 1.9–2.7 µs per 1000 vertices remain, the command
+  list and the uploads.
+- **The GE itself is much faster at it:** its time is 5–19× less than the scalar CPU's and 2.5–8× less than the
+  VFPU's. Its cost grows with the work (8 bones 357 µs, 3 point lights 272 µs), so the GE time matters once it is the
+  longer side of the frame.
+- [I] An example: 10 000 character vertices per frame cost 19.8 ms of scalar CPU, 8.4 ms of VFPU, or 0.03 ms of CPU
+  plus 2.6 ms of GE. At 30 fps the scalar path alone takes 59% of the frame.
+- **Cache meshes as prebuilt GE lists.** Rebuilding costs 0.42 µs per vertex every frame; a prebuilt list costs under
+  1 µs per mesh, whatever its size.
+- **Bone limit.** The GE holds 8 bone matrices (`sceGuBoneMatrix` 0–7) [S]. A RenderWare-style skin with more than
+  8 bones has to be split into groups of triangles that use at most 8 bones each, with that group's matrices
+  uploaded before its draw. [I]
+- In a real frame the CPU and the GE run in parallel, so moving work to the GE frees the CPU at almost no cost to
+  the frame as long as the GE stays the shorter side.
+
 ## 4. Measuring GE (GPU) load
 
 No hardware counter for GE load exists [S]:
@@ -554,23 +728,240 @@ build 2 on the same console reproduced within 0.35% except the VFPU loops, whose
   same PLL. Contention ratios and the fastest method for every size do not change.
   Screenshots: [443](../screenshots/membench/psp3008_membench_b3_443_p1.png).
 
-## 7. Traps we hit (useful for anyone writing PSP homebrew)
+## 7. MEBENCH: the Media Engine [M]
+
+The Media Engine (ME) is the PSP's second MIPS core. The firmware uses it for audio and video; games rarely get to use
+it. MEBENCH takes it over and measures it. Full tables: [mebench/RESULTS.md](../mebench/RESULTS.md).
+Builds 5 and 9 ran 9 times on the PSP-3008 (fw 6.61 ARK), and every run finished without a fault. The kernel and ME
+code are the same in both builds; build 9 fixes the bandwidth rows, which build 5 printed as 0.0.
+
+**MEBENCH uses kernel mode** through ARK's kubridge. Read its [safety notes](../mebench/README.md#safety-read-this-before-running-it)
+before you run it.
+
+How the ME clock is measured: the same chains of dependent instructions (addu, add.s, mul.s, mult+mflo; 64 and 128 ops)
+run on both cores. The main CPU samples the ME's progress counter against its 1 MHz timer. The difference between the
+128-op and the 64-op chain removes the loop overhead.
+
+**The ME runs at the PLL clock**, MHz:
+
+| Setting | 0xBC200000 (CPU divider) | main CPU measured | **ME core** | ME / main CPU | getter says |
+|---|---|---|---|---|---|
+| 333/333/166 | 0x01FF01FF | 330.3 | **331.35** | 1.003 | 333 |
+| 222/222/111 | 0x01FF01FF | 220.1 | **220.89** | 1.004 | 222 |
+| 333/166/166 | 0x00FE01FF | 163.6 | **331.34** | 2.025 | 165 |
+| ARK fixed "133" | 0x016501FF | 131.3 | **189.35** | 1.443 | 132 |
+| ARK "443" (builds 5 / 9) | 0x01FF01FF | 454.0 | **454.06 / 454.07** | 1.000 | 333 |
+
+- With the main CPU divided to half (0xBC200000 = 0x00FE01FF, 254/511), the ME stayed at 331.3 MHz. That divider
+  applies to the main CPU only.
+- ARK's fixed "133" profile is not a 133 MHz PLL. The PLL is at its ≈189 MHz setting, the main CPU is divided to
+  131.3 MHz, and the ME runs at the full 189.4.
+- **ARK's "443" profile runs both cores at 454 MHz,** while `scePowerGetCpuClockFrequencyInt` still reports 333.
+  454 / 331 = 1.37 is the factor every PSPBench test shows at "443".
+- The ME's CP0 Count runs at the core clock (Count / core = 1.0000–1.0001 in every row). MEBENCH writes it to 0 at
+  start: in our earlier ME work it did not count after a reset until it was written (not re-tested here).
+- Latencies are the same on both cores: addu 1 cycle, add.s and mul.s 5, mult+mflo 4.
+- Sony's Hot Chips 16 slides (2004) give the ME clock only as "1-333MHz" [S]. We found no published statement of how
+  it relates to the PLL, and no ME eDRAM clock. crazyc reported "ME = PLL" on the ps2dev forums in 2007 [S].
+
+**ME memory latency** (pointer chase, one load per 64-byte line), ns per load:
+
+| Setting (PLL, MHz) | L1 | DDR miss | in PLL cycles | uncached load |
+|---|---|---|---|---|
+| 333 (331.4) | 15.1 | 213.6 | 70.8 | 166.9 |
+| 222 (220.9) | 22.6 | 322.4 | 71.2 | 254.0 |
+| 333/166/166 (331.4) | 15.1 | 213.9 | 70.9 | 166.6 |
+| ARK "133" (189.4) | 26.4 | 373.8 | 70.8 | 286.1 |
+| ARK "443" (454.1) | 11.0 | 156.2 | 70.9 | 121.0 |
+
+- An ME DDR miss is ≈71 PLL cycles at every setting. The main CPU's divider changes nothing. The main CPU's own miss
+  is 218 ns at 333 (MEMBENCH), the same as the ME's.
+
+**ME bandwidth**, 1 MB buffer, MiB/s:
+
+| Setting | read, cached | read, uncached | write, cached + writeback | write, uncached | copy |
+|---|---|---|---|---|---|
+| 333 | **206.8** | 31.9 | 151.3 | **201.6** | 92.4 |
+| 222 | 136.2 | 20.7 | 99.3 | 128.4 | 61.5 |
+| 333/166/166 | 206.9 | 32.0 | 151.4 | 201.8 | 92.4 |
+| ARK "133" | 119.2 | 18.7 | 85.9 | 111.7 | 53.2 |
+| ARK "443" | 286.6 | 44.4 | 208.5 | 279.3 | 128.5 |
+
+- Bandwidth follows the PLL: ×1.38–1.39 at "443", against a PLL ratio of 1.37.
+- Uncached stores (202) are faster than cached stores plus a writeback (151). Stream output with uncached stores.
+- Never read uncached in bulk (32).
+
+**Start, stop and handoff** at 333, µs:
+
+| | µs |
+|---|---|
+| start: kernel call (stub copy, cache flush, release) | 146–148 |
+| release → first heartbeat from the ME | 361–362 |
+| stop: exit request → ME parked | 5 |
+| an empty `kuKernelCall` | 124 |
+| command issued → acknowledged | 3.1 |
+| ping-pong round trip, both cores spinning on uncached words | **0.35** |
+| main CPU polls with `sceKernelDelayThread(1)` or `(100)` between polls | 221 |
+| ME publishes 4 KB, main CPU verifies it (cached + writeback / uncached stores) | 73 / 69 |
+
+- Starting the ME costs about 0.5 ms. Do it once per session.
+- A main CPU that sleeps with `sceKernelDelayThread` between polls sees ~220 µs whatever delay it asks for
+  (215–243 µs median in every run). `sceKernelDelayThread(0)` is bimodal: 215–219 µs median in the 333 and "443"
+  runs, but 7 µs median (p99 still ~240) in the three other build-9 runs. This bench does not show why.
+
+**Coherency: the ME does not snoop the main CPU's cache.** Identical in all 9 runs:
+
+| Probe | rule broken | rule followed |
+|---|---|---|
+| the ME reads a buffer the main CPU rewrote | 1024 of 1024 words stale (no invalidate) | 0 (hit-invalidate first) |
+| the main CPU and the ME write different words of one 64-byte line | 64 of 64 main-CPU words lost | 0 (separate lines) |
+
+The rules: the consumer invalidates before reading; the producer writes back or stores uncached; one writer per
+64-byte line.
+
+**Cache operations** at 333, µs, clean / dirty lines:
+
+| Operation | main CPU (`sceKernelDcache*`) | ME (`cache` instruction) |
+|---|---|---|
+| write back 64 B | 0.47 / 0.56 | 0.056 / 0.092 |
+| write back 16 KB | 4.49 / 13.97 | 5.44 / 14.07 |
+| invalidate 16 KB | 4.61 / 4.59 | 5.44 / 5.45 |
+| write back + invalidate the whole 16 KB D-cache | 3.95 / 31.48 | 3.53 / 31.78 |
+
+- On both cores a whole-cache flush costs ~3.5–4 µs when the lines are clean and ~32 µs when they are dirty.
+- With the main CPU at 164 MHz (333/166/166), its clean flush doubled (6.95 µs) but its dirty flush stayed at 32.1.
+  [I] Writing lines back is memory time, which follows the PLL; the rest is CPU time.
+- The ME's own cache ops cost the same number of PLL cycles at every setting.
+
+**ARK's fixed CPU clock silently overrides `scePowerSetClockFrequency`.** Build 5 asked for 222/222/111 and for
+333/166/166 while ARK's CPU clock was fixed at 333. The call returned 0, and both cores still ran at 330–331 MHz.
+Build 9 measures the CPU and prints a red warning when it differs from the request by more than 3%. At "443" the
+warning fires as well, because the getter says 333 while the CPU runs at 454.
+
+What this means for ports [I]:
+- The ME is a second core at the same clock as the main CPU (in games the CPU runs at the PLL), with the same latencies
+  and the same DDR latency and bandwidth. The gain is a parallel core, not a faster one.
+- Hand work over by spinning on uncached words (0.35 µs). A sleeping main CPU adds ~220 µs: plan one wait per frame,
+  not one per job.
+- Read input through the cache after an invalidate (207 MiB/s), write output with uncached stores (202 MiB/s), and
+  never read uncached in bulk (32 MiB/s).
+- Not measured yet: contention between the ME, the main CPU and the GE for the DDR, and GE lists built on the ME.
+
+## 8. Clocks: stability at each clock, and how the PLL sets it
+
+### POWERBENCH: stability at 222, 333 and 454 MHz [M]
+
+POWERBENCH is a user-mode program that runs checksummed workloads at one clock per launch and counts every result that
+differs from its reference ([powerbench/README.md](../powerbench/README.md)):
+
+- **int, fpu:** integer and FPU loops; the references are constants computed on the host from the same source.
+- **vfpu:** a VFPU loop; the reference is the run's first result.
+- **ge:** a 256×256 scene of 400 blended, textured triangles; the CRC of every checked frame must match the first.
+- **mem:** a 16 MB pattern, written and verified through the cache and through the uncached alias.
+
+Each normal run has four phases of 180 s (idle, CPU, GE, all together); the stress run keeps everything busy for
+15 minutes. The real CPU clock is measured with a timed `addu` chain, before and after every phase.
+
+| Run | CPU measured, MHz | int / fpu / vfpu repeats | GE CRC frames | memory verified | errors |
+|---|---|---|---|---|---|
+| 333/333/166 | 330.3–330.5 | 3013–3015 each | 3579 | 612 MB | **0** |
+| 222/222/111 | 219.5–220.2 | 1993–1994 each | 2316 | 400 MB | **0** |
+| ARK "443" | 451.3–454.1 | 4145 each | 4977 | 848 MB | **0** |
+| ARK "443", 15-minute STRESS (all loads at once) | 451.4–454.3 | 8480 each | 12 391 | 4240 MB | **0** |
+| an experimental overclock plugin (below) | 366.3–366.5 during the phases | 3344–3346 each | 3994 | 684 MB | **0** |
+
+The counts of the normal runs include the three reference repeats taken at launch; the stress counts are the stress
+phase alone. In the stress run the clock stayed at 451.4–454.3 MHz in all 31 readings, 30 s apart.
+
+**One more example of ARK overriding the request.** The first 333 run was started while ARK's CPU clock was still set
+to "443". `scePowerSetClockFrequency(333, 333, 166)` returned 0 and the getters said 333/166, but the CPU measured
+451.4 MHz, and POWERBENCH printed:
+
+```
+WARNING: CPU measured 451.4 MHz, but requested 333 MHz - ARK's clock setting overrides the request? Set ARK's CPU clock to default for this run.
+```
+
+That run also finished with 0 errors; it is not in the table, and the 333 row above is the repeat with ARK's clock at
+its default.
+Screenshots (the stability page of each run): [333](../screenshots/powerbench/psp3008_powerbench_b1_333_stability.png),
+[222](../screenshots/powerbench/psp3008_powerbench_b1_222_stability.png),
+[443](../screenshots/powerbench/psp3008_powerbench_b1_443_stability.png),
+[443 stress](../screenshots/powerbench/psp3008_powerbench_b1_443_stress_stability.png),
+[plugin](../screenshots/powerbench/psp3008_powerbench_b1_dr01_stability.png),
+[the warning](../screenshots/powerbench/psp3008_powerbench_b1_ark_override_warning.png) (the battery values on that
+page are not valid, see below).
+
+**Battery figures are withheld.** POWERBENCH also logs the battery current, voltage, capacity and temperature, but the
+test console's battery is a third-party pack: it reports a capacity of 1790 mAh that is not real and a constant
+temperature (20 °C), and `scePowerGetBatteryElec` returned the same value (−224) in every sample of every run. No
+current, mAh or hours figure from these runs is published. They will be, after a run on an original Sony battery.
+The log in [results/powerbench/](../results/powerbench/) keeps the stability and clock lines; the battery columns are removed.
+
+What this shows [I]:
+- On this PSP-3008, every workload computed correctly at 222, 333 and 454 MHz, including 15 minutes of CPU, VFPU,
+  GE and memory load together at 454. One console is not a guarantee for all consoles.
+- A full engine on the same console once shut down at "443" while the benchmarks were stable
+  ([observations](OBSERVATIONS.md#overclock-ark-443)). Test the whole program at the clock you ship for, not only a
+  benchmark.
+
+### An experimental third-party overclock plugin [M]
+
+A community member's experimental overclock plugin, [febblin/PsPOverclock](https://github.com/febblin/PsPOverclock)
+(the experimental build "DR01"), was run under POWERBENCH on the same PSP-3008 (Tachyon 0x82). It is not part of
+PSPBench and is not redistributed here.
+
+- **Measured clock:** 366.3–366.5 MHz from the end of the first phase on; 0 errors in all four phases. At launch the
+  CPU still measured 454 MHz; the plugin's clock took effect within the first phase.
+- **What it writes**, read from its code by disassembly: PLL index 4 (0xBC100068) and 0xBC1000FC = 0x01221300.
+- Because the getters report 333, POWERBENCH printed its yellow note ("measured 451 MHz, getter says 333") from the
+  launch measurement; the per-phase clock column shows the 366 MHz.
+
+### The PLL registers [I]+[M]
+
+What we can say about how the PSP sets its clocks. **The multiplier formula is our inference from third-party
+overclock code; it matches our measurements.** The values depend on the Tachyon revision: everything below is for
+the PSP-3008 / Tachyon 0x82 only, and other models may differ.
+
+- **0xBC100068 is the PLL index.** MEBENCH read it as 5 at 333 and at ARK "443" (the 333 class), 3 at 222 and 2 in
+  ARK's "133" profile (a PLL of 189 MHz). [M]
+- **0xBC1000FC fine-tunes the PLL:** multiplier = (bits[15:8] + 1) / (bits[7:0] + 1). At 333 it reads 0x01221100,
+  18/1. [M]+[I]
+  - ARK "443" writes 0x01224902: 74/3 = 24.67, ×1.3704 against 333. MEBENCH measured the ME at 454.07 MHz against
+    331.35 MHz, also ×1.3704.
+  - The DR01 plugin writes 0x01221300: 20/1, ×1.111, which would give ≈368 MHz from 331.35. We measured 366.4 MHz
+    (−0.5%). It also selects index 4, whose own base we have not measured, so the gap is not explained.
+- **The Media Engine runs at the PLL clock** (section 7). The CPU divider 0xBC200000 (`numerator << 16 | 511`; the
+  main CPU runs at PLL × numerator / 511) slows only the main CPU. [M]
+- Only ARK's "443" and the plugin's 366 MHz were run here. Nothing in PSPBench writes these registers; MEBENCH only
+  reads them.
+
+## 9. Traps we hit (useful for anyone writing PSP homebrew)
 
 1. **No current directory under ARK.** A program launched from the XMB has no kernel working directory, so relative paths
    fail with `0x8002032C` (SCE_KERNEL_ERROR_NOCWD). Call `sceIoChdir` on the folder from `argv[0]` [M].
 2. **`PSP_HEAP_SIZE_KB(-1)`** gives the heap all memory but 1 KB. In our engine this broke file reading
    (`fgets` returned nothing, `fread` hung). Leave a few MB outside the heap [M].
-3. **ARK locks the CPU clock.** The default `always, cpuclock:333, on` turns every clock-setting call into a no-op.
+3. **ARK locks the CPU clock.** The default `always, cpuclock:333, on` turns every clock-setting call into a no-op
+   that returns 0 (MEBENCH asked for 222 and for 333/166/166 and still measured 330 MHz).
    Under overclock the getters keep reporting 333. Hold SELECT at boot to skip ARK's settings [M]+[S].
+   POWERBENCH hit it again: a 333 request with ARK still at "443" returned 0 and ran at 451 MHz (section 8).
 4. **PPSSPP hides crashes.** It ignores bad memory accesses: an engine ran 600 frames there and crashed at once on the PSP [M].
 5. **The stall-address quirk:** see section 4 [M]+[S].
+6. **ARK's profile names are not the clocks.** "443" ran both cores at 454 MHz; the fixed "133" profile ran the PLL at
+   ≈189 MHz and the main CPU at 131 MHz (section 7) [M].
 
-## 8. Open questions
+## 10. Open questions
 
 - Why test A (vertices in VRAM, all culled) gives 34.3, 33.9 or 32.7 M/s on different launches.
 - The `GEOMETRY_CLOCK` register bit (0xBD400200): its meaning is unknown everywhere, and testing it needs kernel code.
+- The ME measures 331.35 MHz at "333" (−0.5%): is the PLL or the 1 MHz timer off?
+- 0xBC200008 read 0x01FF01FF (1:1) in every MEBENCH run. It may be the ME's own clock ratio; nothing here varied it.
+- Why `sceKernelDelayThread(0)` took 219 µs in some runs and 7 µs in others.
+- How the ME, the main CPU and the GE slow each other down on the DDR (MEBENCH phase 2).
+- The battery current at each clock and load: POWERBENCH logs it, but needs a run on an original Sony battery (section 8).
+- The base clock of PLL index 4, and so why the DR01 plugin's 20/1 setting measured 366.4 MHz and not ≈368.
 
-## 9. Sources
+## 11. Sources
 
 - Hot Chips 16 PSP presentation (Sony, 2004): https://old.hotchips.org/wp-content/uploads/hc_archives/hc16/3_Tue/8_HC16_Sess8_Pres1_bw.pdf
 - PC Watch, PSP spec report (2003): https://pc.watch.impress.co.jp/docs/2003/0804/kaigai009.htm
@@ -580,3 +971,5 @@ build 2 on the same console reproduced within 0.35% except the VFPU loops, whose
 - PPSSPP GE documentation: https://www.ppsspp.org/docs/psp-hardware/gpu/
 - pspautotests: https://github.com/hrydgard/pspautotests
 - ARK custom firmware: https://github.com/PSP-Arkfive/ARK-5
+- febblin, PsPOverclock (experimental overclock plugin; build DR01 was run in section 8): https://github.com/febblin/PsPOverclock
+- crazyc, "scePowerSetClockFrequency" (ps2dev forums, 2007, archived): https://web.archive.org/web/20090914080845/http://forums.ps2dev.org/viewtopic.php?t=7937

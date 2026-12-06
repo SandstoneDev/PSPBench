@@ -27,6 +27,14 @@ Follow the links for the numbers behind each note. The full story is in the [rep
 - **Primitives that leave the 4096-px guard band are discarded whole.** A quad 20× the screen drew nothing. Tessellate or clip big ground polygons. [M]
 - **Skipping TFLUSH after a texture change is not safe:** every pixel was drawn from the old texture's cached texels. [M]
 - **Vertex size is speed.** [M] 6 B → 22.7, 8 B + texture → 16.8, 10 B → 15.7, 36 B → 10.5 M triangles/s. Use `s16`/`s8` coordinates and `u8` UVs where you can.
+- **Vertex formats, one component at a time** (GEBENCH b11, 333; [report](REPORT.md#vertex-formats-8-bit-16-bit-and-float-m)). [M]
+  - s16 positions with the vertices in main RAM draw visible 2-px triangles at 33.0 M vertices/s, the same as culled ones. From VRAM: 22.9.
+  - Free: u8 UV, 16-bit colour (5650/5551/4444). u16 UV and s8 normals cost 8.5%, 8888 colour and s16 normals 6.4%.
+  - Expensive: f32 UV −19%, f32 normals −30%, one skinning weight −32%, four weights −77% (5.3 M vertices/s).
+  - Full vertices (UV + normal + position): 8-bit 22.7, 16-bit 18.4, float 11.8 M triangles/s.
+  - A bare s8 position (3-byte vertex) runs at only 20.0 from RAM, even all culled. Inside an 8-byte vertex s8 is free.
+- **The vertex size rule is right on hardware.** [M] Each component is aligned to its own element size and the vertex is padded to the largest one: s8 position alone 3 B, f32 UV + s16 position 16 B, 8888 colour + s16 position 12 B. All 50 layouts drew the reference pixels exactly.
+- **s8 positions crack chunk seams.** [M] The s8 step is 1/254 of the box (2 m prop: 7.9 mm step, 5.8 mm max error; 50 m chunk: 197 mm / 145 mm). Two 50 m terrain tiles in their own boxes showed 293 crack pixels with s8 and none with s16 (0.59 mm max error on 50 m). Use s8 only for small objects.
 - **Draw calls cost ~0.2 µs each.** [M] 2 triangles per draw runs at 7 M/s, 32 per draw at 30 M/s, 240 per draw reaches the peak. Batch to ≥ 32 triangles.
 - **Lights are not free.** [M] Per vertex:
   - a directional light costs 17 ns;
@@ -37,6 +45,12 @@ Follow the links for the numbers behind each note. The full story is in the [rep
   - Keep skin weights ≤ 2.
   - Sort draws by CLUT.
 - **A 32-bit frame buffer is cheap.** [M] With depth test it cost 2.5% on tiny triangles, and on a textured fill-bound surface it cost 2%.
+- **Give vertex work to the GE, not the CPU** (GEBENCH b12, 333; [report](REPORT.md#offload-cpu-vs-vfpu-vs-ge-m)). [M] µs per 1000 vertices, scalar CPU / VFPU / CPU left when the GE does it + the GE's own time:
+  - transform 428 / 229 / 1.9 + 32; 4-bone skinning 1143 / 569 / 2.3 + 188; 8 bones 1838 / 899 / 2.7 + 357;
+  - a skinned, lit "character" (4 bones, position and normal, 1 directional light): 1978 / 844 / 2.6 + 261.
+  - The VFPU halves the CPU cost; the GE removes nearly all of it, and its own time is 5–19× less than the scalar CPU's.
+  - Rebuilding a mesh's GE data every frame costs 0.42 µs per vertex (434 µs for 1024 vertices); calling a prebuilt list costs under 1 µs per mesh.
+  - The GE holds 8 bone matrices [S]: split skins with more bones into triangle groups of ≤ 8 bones. [I]
 - **Bezier patches are fast.** [M] 16×16 tessellation gives 55.7 K patches/s (28.5 M triangles/s), 96% of Sony's 58 K.
 - **Check every VRAM region's size yourself.** [M]+[I] A mesh written past the end of VRAM did not crash, because VRAM is mirrored. The extra bytes silently land at the start of VRAM, on top of whatever is there.
 
@@ -117,6 +131,13 @@ Details: [report, big scenes](REPORT.md#big-scenes-large-textures-and-a-gta-like
   - The DMAC is the polite way into VRAM: the GE keeps ~75–79% of its speed.
 - **With vertices in RAM, the GE wins the bus:** it keeps full speed, while CPU RAM work drops to 27–46% of its solo speed. [M]
   - Plan CPU-heavy memory work for when the GE is idle, or accept the cost.
+- **The Media Engine does not snoop the main CPU's cache.** [M] ([MEBENCH](../mebench/RESULTS.md))
+  - Reading without an invalidate: 1024 of 1024 words were stale.
+  - Both cores writing different words of one 64-byte line: 64 of 64 main-CPU words were lost.
+  - Following the rules gave 0 in all 9 runs: the consumer invalidates before reading, the producer writes back or stores uncached, one writer per 64-byte line.
+- **The ME's memory is the main CPU's memory.** [M] At 333: L1 15.1 ns, DDR miss 213.6 ns (≈71 PLL cycles at every clock), uncached load 167 ns. Read cached 207 MiB/s, uncached 32; write uncached 202, cached + writeback 151; copy 92.
+  - Stream ME output with uncached stores; read input through the cache after an invalidate.
+- **Hand work to the ME by spinning, not sleeping.** [M] A ping-pong on uncached words is 0.35 µs round trip. A main CPU that polls with `sceKernelDelayThread` waits ~220 µs whatever the delay. Starting the ME costs ~0.5 ms (kernel call 146–148 µs + 362 µs to the first heartbeat); parking it 5 µs.
 
 ## Memory Stick
 
@@ -144,7 +165,8 @@ Details: [report, big scenes](REPORT.md#big-scenes-large-textures-and-a-gta-like
 ## Overclock (ARK "443")
 
 - **Everything scales together, about ×1.37.** [M]
-  - The CPU runs at ≈ 453 MHz real; stock is ≈ 331.
+  - The CPU runs at ≈ 453–454 MHz real (453 by the CPU loop, 454.0 by MEBENCH's chains); stock is ≈ 331. ARK calls it "443".
+  - The Media Engine runs at 454 MHz too: it follows the PLL. 454 / 331 = 1.37.
   - The GE runs at ≈ 228–230 MHz: ×1.37–1.39 in every test, with the same coverage.
   - Memory copies scale ×1.36–1.40.
   - Memory latency stays 72 CPU cycles.
@@ -152,7 +174,16 @@ Details: [report, big scenes](REPORT.md#big-scenes-large-textures-and-a-gta-like
 - **What is cheap and what is expensive does not change**, only the clock does. [M]
 - **It is the player's setting.** [I]
   - An engine should run at 333 and treat 443 as a bonus.
-  - On our console a full engine shut down at 443 while all four benchmarks were stable. Test your whole app at 443, not just a benchmark.
+  - On our console a full engine shut down at 443 while the benchmarks were stable. Test your whole app at 443, not just a benchmark.
+- **The Media Engine clock is the PLL, not the main CPU clock.** [M] At 333/166/166 the main CPU ran at 163.6 MHz and the ME at 331.3: the divider 0xBC200000 = 0x00FE01FF divides only the main CPU.
+- **Stable at 222, 333 and 454 MHz on our PSP-3008.** [M] POWERBENCH found 0 errors in every run, including 15 minutes of CPU, VFPU, GE and memory load together at "443" (8480 repeats of each CPU loop, 12 391 GE CRC frames, 4240 MB of memory verified), with the clock at 451–454 MHz throughout. ([report §8](REPORT.md#8-clocks-stability-at-each-clock-and-how-the-pll-sets-it))
+- **Battery figures need an original battery.** [M] On our console's third-party battery, the capacity (1790 mAh) is not real, the temperature never changes and `scePowerGetBatteryElec` returned a constant. We publish no current or battery-life figures until a run on a Sony battery.
+- **An experimental overclock plugin ran at 366 MHz.** [M] [febblin/PsPOverclock](https://github.com/febblin/PsPOverclock), build "DR01": 366.3–366.5 MHz measured, 0 errors. By disassembly it sets PLL index 4 and 0xBC1000FC = 0x01221300.
+- **The PLL registers** (PSP-3008, Tachyon 0x82 only; other models may differ). [I]+[M]
+  - 0xBC100068 is the PLL index: 5 at 333 and "443", 3 at 222, 2 in ARK's "133" (PLL 189 MHz).
+  - 0xBC1000FC: multiplier = (bits[15:8] + 1) / (bits[7:0] + 1). 333 is 0x01221100 = 18/1. ARK "443" writes 0x01224902 = 74/3, ×1.3704; we measured ×1.3704 (454.07 vs 331.35 MHz). The plugin's 0x01221300 = 20/1 would be ≈368 MHz; we measured 366.4.
+  - This formula is inferred from third-party overclock code; it matches our measurements.
+  - The CPU divider 0xBC200000 (`numerator << 16 | 511`) slows only the main CPU; the ME stays at the PLL clock.
 
 ## ARK and firmware traps
 
@@ -160,6 +191,9 @@ Details: [report, big scenes](REPORT.md#big-scenes-large-textures-and-a-gta-like
   - `always, cpuclock:333, on` turns every `scePowerSet*Clock*` call into a no-op that returns 0.
   - Under overclock, the clock getters still say 333.
   - Measure the real clock with a fixed CPU loop (see [gebench/clock.c](../gebench/clock.c)).
+  - MEBENCH asked for 222/222/111 and 333/166/166 under a fixed 333: rc 0, and the clock did not change.
+- **ARK's profile names are not the clocks.** [M] "443" is 454 MHz on both cores. The fixed "133" profile is a PLL of ≈189 MHz with the main CPU divided to 131.3 MHz; the ME runs at 189.4.
+- **A kubridge `kuKernelCall` is not cheap:** 124 µs for an empty function at 333. [M]
 - **A program started from the XMB has no kernel current directory under ARK.** [M]
   - Relative paths fail with `0x8002032C`.
   - Call `sceIoChdir` on the folder of `argv[0]` first.

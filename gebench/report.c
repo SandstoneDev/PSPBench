@@ -437,3 +437,246 @@ void write_port_log(void)
 	fprintf(f, "\n");
 	fclose(f);
 }
+
+/* ------------------------------------------------------------------ vertex formats */
+
+/* One cell: ID, bytes per vertex, best Mtri/s, MB/s of vertex data, coverage, '!' if the picture check failed. */
+static void print_vtx_cell(int i, int rows_done)
+{
+	const VtxTest *t = &g_vtx_tests[i];
+	const VtxResult *vr = &g_vtx_results[i];
+	if (i >= rows_done)
+		pspDebugScreenPrintf("%-25s", "");
+	else if (vr->r.skip_reason)
+		pspDebugScreenPrintf("%-5s skip: %-13.13s", t->id, vr->r.skip_reason);
+	else
+		pspDebugScreenPrintf("%-5s %2d %5.2f %5.0f %3.0f%c", t->id, vr->stride, big_best(vr->r.mtris), vr->mbytes,
+			vr->r.coverage, (vr->verdict && strcmp(vr->verdict, "ok") == 0) ? ' ' : '!');
+}
+
+/* A table page: two columns, VTX_ROWS_PER_PAGE rows per page. The last page is the precision page. */
+void print_vtx_formats(int rows_done, const char *status, int page)
+{
+	const int first = page * VTX_ROWS_PER_PAGE, lines = VTX_ROWS_PER_PAGE / 2;
+	int i;
+	pspDebugScreenSetXY(0, 0);
+	pspDebugScreenSetTextColor(WHITE);
+	pspDebugScreenPrintf("GEBENCH build %d - VERTEX FORMATS page %d/%d%s        \n", BUILD_NUM, page + 1, vtx_pages(),
+		g_keep_clocks ? " KEEP-CLK" : "");
+	pspDebugScreenPrintf("%-30s cpu loop %u us        \n", status, g_boot_loop_us);
+	pspDebugScreenPrintf("B = bytes/vertex  MB/s = vertex data  ! = check failed \n");
+	pspDebugScreenPrintf("%-25s | %-25s\n", "ID     B  Mtri  MB/s cov", "ID     B  Mtri  MB/s cov");
+	for (i = 0; i < lines; ++i) {
+		int left = first + i, right = first + lines + i;
+		if (left < g_num_vtx_tests) print_vtx_cell(left, rows_done);
+		else pspDebugScreenPrintf("%-25s", "");
+		pspDebugScreenPrintf(" | ");
+		if (right < g_num_vtx_tests) print_vtx_cell(right, rows_done);
+		else pspDebugScreenPrintf("%-25s", "");
+		pspDebugScreenPrintf("\n");
+	}
+	if (rows_done >= g_num_vtx_tests)   /* no blank line first: 28 lines of rows fill the screen */
+		pspDebugScreenPrintf("CROSS again  L/R page  CIRCLE main  SELECT shot  HOME quit\n");
+}
+
+/*
+ * The text of the precision page; the picture (text lines 2-23) is already on the text screen.
+ * Errors: s8 and s16 in mm, f32 in micrometres.
+ */
+void print_vtx_precision(int page)
+{
+	const PrecisionResult *p = &g_vtx_precision;
+	int i;
+	pspDebugScreenSetTextColor(WHITE);
+	pspDebugScreenSetXY(0, 0);
+	pspDebugScreenPrintf("GEBENCH build %d - VERTEX PRECISION page %d/%d%s\n", BUILD_NUM, page + 1, vtx_pages(),
+		g_keep_clocks ? " KEEP-CLK" : "");
+	pspDebugScreenPrintf("%-20s%-20s%-19s\n", "s8 position (8 B)", "s16 position (12 B)", "f32 position (16 B)");
+	pspDebugScreenSetXY(0, 24);
+	pspDebugScreenPrintf("2 tiles of 50 m, own boxes; the GE cuts f32 to float24\n");
+	pspDebugScreenPrintf("%-11s%7s%7s %9s%6s %9s%6s\n", "error", "s8 max", "mean", "s16 max", "mean", "f32 max", "mean");
+	pspDebugScreenPrintf("%-11s%7s%7s %9s%6s %9s%6s\n", "", "mm", "mm", "mm", "mm", "um", "um");
+	for (i = 0; i < NUM_PRECISION_ROWS; ++i) {
+		const PrecisionRow *r = &p->rows[i];
+		pspDebugScreenPrintf("%-11.11s%7.1f%7.1f %9.3f%6.3f %9.2f%6.2f\n", r->object, r->max_mm[0], r->mean_mm[0],
+			r->max_mm[1], r->mean_mm[1], r->max_mm[2] * 1000.0, r->mean_mm[2] * 1000.0);
+	}
+	pspDebugScreenPrintf("seam cracks, px: s8 %d  s16 %d  f32 %d (of %d)   \n", p->crack_px[0], p->crack_px[1],
+		p->crack_px[2], p->panel_px);
+	pspDebugScreenPrintf("CROSS again  L/R page  CIRCLE main  SELECT shot  HOME quit\n");
+}
+
+/*
+ * Two blocks. VERTEX FORMATS: the BIG SCENES columns, then variant; vertex type; stride; vertices
+ * per pass; Mvert/s and MB/s (best, median); all_culled; where the vertices are; the transform;
+ * drawn, reference and mismatching pixels; verdict. VERTEX PRECISION: the error table and the
+ * crack count of the precision page.
+ */
+void write_vtx_log(void)
+{
+	const PrecisionResult *p = &g_vtx_precision;
+	int i, k;
+	FILE *f = open_log();
+	if (!f) return;
+	fprintf(f, "=== GEBENCH build %d VERTEX FORMATS ===\n", BUILD_NUM);
+	fprintf(f, "keep_clocks=%d; cpu_loop_us=%u; cpu=%d bus=%d; visible_face=%s; probe_blind=%d\n",
+		g_keep_clocks, cpu_loop_us(), scePowerGetCpuClockFrequencyInt(), scePowerGetBusClockFrequencyInt(),
+		visible_face_name(), g_probe_blind);
+	fprintf(f, "vram_pool=0x%06X-0x%06X; vram_peak_bytes=%u; vram_overflow=%d; list_peak_bytes=%u\n",
+		MESH_OFS, VRAM_END, g_big_vram_peak, g_big_vram_overflow, g_big_list_peak);
+	fprintf(f, "id;desc;texture;tex_in;filter;mips;texels_per_px;tri_px;blend;depth;fog;fb;layers_per_pass;"
+		"draws_per_pass;tris_per_pass;px_per_pass;passes;cov_pct;cov_expected_pct");
+	for (k = 0; k < RUNS; ++k) fprintf(f, ";ms_%d;mtris_%d;mpix_%d", k, k, k);
+	fprintf(f, ";best_mtris;median_mtris;best_mpix;median_mpix;best_ms_per_pass;skipped;variant;vtype;stride;"
+		"verts_per_pass;best_mverts;median_mverts;best_mbytes;median_mbytes;all_culled;verts_in;transform;"
+		"drawn_px;reference_px;mask_mismatch_px;verdict\n");
+	for (i = 0; i < g_num_vtx_tests; ++i) {
+		const VtxTest *t = &g_vtx_tests[i];
+		const VtxResult *vr = &g_vtx_results[i];
+		const BigResult *r = &vr->r;
+		double per_tri = r->tris_per_pass ? (double)vr->verts_per_pass / r->tris_per_pass : 0.0;
+		double median_mverts = big_median(r->mtris) * per_tri;
+		fprintf(f, "%s;%s;%s;%s;%s;%d;%d;%d;%d;%d;%d;%s;%d;%d;%d;%.0f;%d;%.2f;%.2f",
+			t->id, t->desc, vtx_texture_label(t), t->textured ? "VRAM" : "-", t->textured ? "nearest" : "-", 0, 1,
+			2, 0, 0, 0, "5650", r->layers_per_pass, r->draws_per_pass, r->tris_per_pass, r->px_per_pass, r->passes,
+			r->coverage, r->coverage_expected);
+		for (k = 0; k < RUNS; ++k) fprintf(f, ";%.3f;%.3f;%.3f", r->ms[k], r->mtris[k], r->mpix[k]);
+		fprintf(f, ";%.3f;%.3f;%.3f;%.3f;%.4f;%s", big_best(r->mtris), big_median(r->mtris), big_best(r->mpix),
+			big_median(r->mpix), best_ms_per_pass(r), r->skip_reason ? r->skip_reason : "-");
+		fprintf(f, ";%s;0x%06X;%d;%d;%.3f;%.3f;%.1f;%.1f;%d;%s;%s;%d;%d;%d;%s\n", t->variant, (unsigned)t->vtype,
+			vr->stride, vr->verts_per_pass, vr->mverts, median_mverts, vr->mbytes, median_mverts * vr->stride,
+			t->all_culled, t->in_ram ? "RAM" : "VRAM", (t->vtype & GU_TRANSFORM_2D) ? "2D" : "3D",
+			vr->drawn_px, vr->reference_px, vr->mask_mismatch_px, vr->verdict ? vr->verdict : "-");
+	}
+	fprintf(f, "\n");
+
+	fprintf(f, "=== GEBENCH build %d VERTEX PRECISION ===\n", BUILD_NUM);
+	fprintf(f, "method: scale in the model matrix, per axis; s8 q=round((v-centre)/half*127), read by the GE as "
+		"q/128, matrix scale half*128/127; s16 q=round((v-centre)/half*32767), read as q/32768, matrix scale "
+		"half*32768/32767; f32 = the position as a float, identity matrix; error = |exact - stored| in 3D\n");
+	fprintf(f, "objects: UV spheres (%s) in the box [-d/2,d/2]^3; terrain = the two 50 m tiles of the picture, "
+		"each in its own box (A x -6..52 y -5..9 z -2..51; B x 44..130 y -7..6 z -3..50)\n",
+		"25 rings x 48 segments");
+	fprintf(f, "object;size_m;verts;s8_step_mm;s8_max_mm;s8_mean_mm;s16_step_mm;s16_max_mm;s16_mean_mm;"
+		"f32_max_mm;f32_mean_mm\n");
+	for (i = 0; i < NUM_PRECISION_ROWS; ++i) {
+		const PrecisionRow *r = &p->rows[i];
+		fprintf(f, "%s;%.0f;%d;%.4f;%.4f;%.4f;%.6f;%.6f;%.6f;%.8f;%.8f\n", r->object ? r->object : "-", r->size_m,
+			r->verts, r->step_mm[0], r->max_mm[0], r->mean_mm[0], r->step_mm[1], r->max_mm[1], r->mean_mm[1],
+			r->max_mm[2], r->mean_mm[2]);
+	}
+	fprintf(f, "seam_test;panel_px;s8_crack_px;s16_crack_px;f32_crack_px;valid\n");
+	fprintf(f, "terrain seam;%d;%d;%d;%d;%d\n", p->panel_px, p->crack_px[0], p->crack_px[1], p->crack_px[2], p->valid);
+	fprintf(f, "\n");
+	fclose(f);
+}
+
+/* ------------------------------------------------------------------ offload */
+
+/* '!' = mask or VFPU check failed, 'c' = colours differ on more than 5% of the pixels, ' ' = ok. */
+static char off_flag(const OffResult *o)
+{
+	if (!o->verdict || strcmp(o->verdict, "ok") != 0) return '!';
+	if (o->reference_px > 0 && o->colour_diff_px * 20 > o->reference_px) return 'c';
+	return ' ';
+}
+
+static void print_off_row(int i, int rows_done)
+{
+	const OffTest *t = &g_off_tests[i];
+	const OffResult *o = &g_off_results[i];
+	if (i >= rows_done)
+		pspDebugScreenPrintf("%-6s\n", t->id);
+	else if (o->r.skip_reason)
+		pspDebugScreenPrintf("%-6s %-15.15s skip: %-20.20s\n", t->id, t->desc, o->r.skip_reason);
+	else if (t->workload == OW_REBUILD && t->method == OM_CACHED)
+		pspDebugScreenPrintf("%-6s %-15.15s %9.2f      x%6.2f%c\n", t->id, t->desc, o->cpu, o->ratio, off_flag(o));
+	else if (t->workload == OW_REBUILD)
+		pspDebugScreenPrintf("%-6s %-15.15s %9.2f             %c\n", t->id, t->desc, o->cpu, off_flag(o));
+	else
+		pspDebugScreenPrintf("%-6s %-15.15s %7.1f %6.1f %7.1f %7.1f%c\n", t->id, t->desc, o->cpu, o->ge, o->total,
+			o->freed, off_flag(o));
+}
+
+/* One row per line; page 1 transform, skinning and lighting, page 2 morphing, the character and the rebuild rows. */
+void print_offload(int rows_done, const char *status, int page)
+{
+	static int last_page = -1;
+	int i, prev_workload = -1;
+	if (page != last_page) {
+		pspDebugScreenClear();
+		last_page = page;
+	}
+	pspDebugScreenSetXY(0, 0);
+	pspDebugScreenSetTextColor(WHITE);
+	pspDebugScreenPrintf("GEBENCH build %d - OFFLOAD page %d/2%s        \n", BUILD_NUM, page + 1,
+		g_keep_clocks ? " KEEP-CLK" : "");
+	pspDebugScreenPrintf("%-30s cpu loop %u us        \n", status, g_boot_loop_us);
+	pspDebugScreenPrintf("us per 1000 vertices, median of 3  ! check failed  c colour\n");
+	pspDebugScreenPrintf("%-6s %-15s %7s %6s %7s %7s\n", "ID", "workload", "CPU", "GE", "total", "freed");
+	for (i = 0; i < g_num_off_tests; ++i) {
+		const OffTest *t = &g_off_tests[i];
+		if (off_page_of(i) != page) continue;
+		if (t->workload == OW_REBUILD && prev_workload != OW_REBUILD)
+			pspDebugScreenPrintf("\n%-6s %-15s %9s %12s\n", "ID", "us per mesh", "CPU", "ratio");
+		else if (prev_workload >= 0 && t->workload != prev_workload)
+			pspDebugScreenPrintf("\n");
+		prev_workload = t->workload;
+		print_off_row(i, rows_done);
+	}
+	if (rows_done >= g_num_off_tests)
+		pspDebugScreenPrintf("\nL+TRIANGLE again  L/R page  CIRCLE main  SELECT shot\n");
+}
+
+/*
+ * The BIG SCENES columns (the GE timing of the vertex rows), then: variant; method; count; the source
+ * and output vertex types and sizes; vertices, meshes and draws per frame; CPU frames per run; CPU
+ * per run and median with its parts (vertex math, cache writeback, command list); GE per run and
+ * median; total; freed; ratio; the VFPU check; the picture check; verdict.
+ */
+void write_off_log(void)
+{
+	int i, k;
+	FILE *f = open_log();
+	if (!f) return;
+	fprintf(f, "=== GEBENCH build %d OFFLOAD ===\n", BUILD_NUM);
+	fprintf(f, "keep_clocks=%d; cpu_loop_us=%u; cpu=%d bus=%d; visible_face=%s; probe_blind=%d\n",
+		g_keep_clocks, cpu_loop_us(), scePowerGetCpuClockFrequencyInt(), scePowerGetBusClockFrequencyInt(),
+		visible_face_name(), g_probe_blind);
+	fprintf(f, "units: us per 1000 vertices (rebuild rows: us per mesh); median of %d runs; vertex rows: 40 strips "
+		"x 130 = 5200 vertices, 5120 triangles, culling off, vertices and outputs in RAM; rebuild rows: 8192 "
+		"vertices per frame, strips of 64; list_peak_bytes=%u\n", RUNS, g_big_list_peak);
+	fprintf(f, "id;desc;texture;tex_in;filter;mips;texels_per_px;tri_px;blend;depth;fog;fb;layers_per_pass;"
+		"draws_per_pass;tris_per_pass;px_per_pass;passes;cov_pct;cov_expected_pct");
+	for (k = 0; k < RUNS; ++k) fprintf(f, ";ms_%d;mtris_%d;mpix_%d", k, k, k);
+	fprintf(f, ";best_mtris;median_mtris;best_mpix;median_mpix;best_ms_per_pass;skipped;variant;method;count;"
+		"vtype_in;stride_in;vtype_out;stride_out;verts;meshes;draws;frames");
+	for (k = 0; k < RUNS; ++k) fprintf(f, ";cpu_us_%d", k);
+	fprintf(f, ";cpu_us;vertex_us;writeback_us;list_us");
+	for (k = 0; k < RUNS; ++k) fprintf(f, ";ge_us_%d", k);
+	fprintf(f, ";ge_us;total_us;freed_us;ratio;vfpu_err_px;vfpu_err_colour;drawn_px;reference_px;"
+		"mask_mismatch_px;colour_diff_px;verdict\n");
+	for (i = 0; i < g_num_off_tests; ++i) {
+		const OffTest *t = &g_off_tests[i];
+		const OffResult *o = &g_off_results[i];
+		const BigResult *r = &o->r;
+		fprintf(f, "%s;%s;%s;%s;%s;%d;%d;%d;%d;%d;%d;%s;%d;%d;%d;%.0f;%d;%.2f;%.2f",
+			t->id, t->desc, "none", "-", "-", 0, 1, 0, 0, 0, 0, "5650", r->layers_per_pass, r->draws_per_pass,
+			r->tris_per_pass, r->px_per_pass, r->passes, r->coverage, r->coverage_expected);
+		for (k = 0; k < RUNS; ++k) fprintf(f, ";%.3f;%.3f;%.3f", r->ms[k], r->mtris[k], r->mpix[k]);
+		fprintf(f, ";%.3f;%.3f;%.3f;%.3f;%.4f;%s", big_best(r->mtris), big_median(r->mtris), big_best(r->mpix),
+			big_median(r->mpix), best_ms_per_pass(r), r->skip_reason ? r->skip_reason : "-");
+		fprintf(f, ";%s;%s;%d;0x%06X;%d;0x%06X;%d;%d;%d;%d;%d", t->variant, off_method_name(t->method), t->count,
+			(unsigned)o->vtype_in, o->stride_in, (unsigned)o->vtype_out, o->stride_out, o->verts, o->meshes, o->draws,
+			o->frames);
+		for (k = 0; k < RUNS; ++k) fprintf(f, ";%.3f", o->cpu_us[k]);
+		fprintf(f, ";%.3f;%.3f;%.3f;%.3f", o->cpu, big_median(o->vertex_us), big_median(o->wb_us),
+			big_median(o->list_us));
+		for (k = 0; k < RUNS; ++k) fprintf(f, ";%.3f", o->ge_us[k]);
+		fprintf(f, ";%.3f;%.3f;%.3f;%.3f;%.4f;%d;%d;%d;%d;%d;%s\n", o->ge, o->total, o->freed, o->ratio,
+			o->vfpu_err_px, o->vfpu_err_colour, o->drawn_px, o->reference_px, o->mask_mismatch_px, o->colour_diff_px,
+			o->verdict ? o->verdict : "-");
+	}
+	fprintf(f, "\n");
+	fclose(f);
+}

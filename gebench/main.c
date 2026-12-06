@@ -14,11 +14,14 @@
  *   UP         big scenes only (~1 min)
  *   RIGHT      texture formats only (~1 min); R + RIGHT also keeps the clocks
  *   LEFT       port geometry only (~1.5 min); R + LEFT also keeps the clocks
+ *   CROSS      vertex formats only (~1 min); R + CROSS also keeps the clocks
+ *   TRIANGLE   offload: CPU vs VFPU vs GE only (~1 min); R + TRIANGLE also keeps the clocks
  * On a results screen:
  *   START      run the main table again       SQUARE  view test B's picture
  *   TRIANGLE   sampler validation             DOWN    GE cost model
  *   UP         big scenes                     RIGHT   texture formats
- *   LEFT       port geometry                  L / R   next page (port geometry screen)
+ *   LEFT       port geometry                  L / R   next page (port geometry, vertex formats, offload)
+ *   CROSS      vertex formats                 L + TRIANGLE  offload (hold L, press TRIANGLE)
  *   CIRCLE     back to the main table         SELECT  screenshot (shotNNN.bmp)
  *   HOME       quit
  *
@@ -28,6 +31,8 @@
  *   make EXTRA_CFLAGS=-DGEBENCH_AUTO_BIG        big scenes + a screenshot at boot
  *   make EXTRA_CFLAGS=-DGEBENCH_AUTO_TEX        texture formats + a screenshot at boot
  *   make EXTRA_CFLAGS=-DGEBENCH_AUTO_GEOM       port geometry + a screenshot at boot
+ *   make EXTRA_CFLAGS=-DGEBENCH_AUTO_VTX        vertex formats + screenshots of both pages at boot
+ *   make EXTRA_CFLAGS=-DGEBENCH_AUTO_OFFLOAD    offload + screenshots of both pages at boot
  */
 #include <pspkernel.h>
 #include <pspdisplay.h>
@@ -127,6 +132,42 @@ static void run_and_show_port_geometry(void)
 	write_port_log();
 }
 
+/* The page of the vertex-format screen on show, or -1 when another screen is on show. */
+static int s_vtx_page = -1;
+
+static void run_and_show_vtx_formats(void)
+{
+	run_vtx_formats();
+	s_vtx_page = 0;
+	show_vtx_page(s_vtx_page);
+	write_vtx_log();
+}
+
+/* L or R on the vertex-format screen: the next page (the last one is the precision picture). */
+static void turn_vtx_page(void)
+{
+	s_vtx_page = (s_vtx_page + 1) % vtx_pages();
+	show_vtx_page(s_vtx_page);
+}
+
+/* The page of the offload screen on show, or -1 when another screen is on show. */
+static int s_off_page = -1;
+
+static void run_and_show_offload(void)
+{
+	run_offload();
+	s_off_page = 0;
+	print_offload(g_num_off_tests, "done", s_off_page);
+	write_off_log();
+}
+
+/* L or R on the offload screen: the other page. */
+static void turn_off_page(void)
+{
+	s_off_page = (s_off_page + 1) % 2;
+	print_offload(g_num_off_tests, "done", s_off_page);
+}
+
 /* L or R on the port-geometry screen: the other page. */
 static void turn_port_page(void)
 {
@@ -176,7 +217,20 @@ int main(void)
 #ifdef GEBENCH_AUTO_GEOM
 	pad.Buttons |= PSP_CTRL_LEFT;
 #endif
-	if (pad.Buttons & PSP_CTRL_DOWN) {
+#ifdef GEBENCH_AUTO_VTX
+	pad.Buttons |= PSP_CTRL_CROSS;
+#endif
+#ifdef GEBENCH_AUTO_OFFLOAD
+	pad.Buttons |= PSP_CTRL_TRIANGLE;
+#endif
+	if (pad.Buttons & PSP_CTRL_TRIANGLE) {   /* first, so that L + TRIANGLE also starts it, as on a results screen */
+		run_and_show_offload();
+#ifdef GEBENCH_AUTO_OFFLOAD
+		screenshot_text_screen();    /* page 1 */
+		turn_off_page();             /* page 2 */
+		screenshot_text_screen();
+#endif
+	} else if (pad.Buttons & PSP_CTRL_DOWN) {
 		run_and_show_cost_model();
 	} else if (pad.Buttons & PSP_CTRL_LTRIGGER) {
 		run_and_show_validation();   /* skips the 2.5 min main table */
@@ -198,25 +252,43 @@ int main(void)
 #ifdef GEBENCH_AUTO_GEOM
 		screenshot_text_screen();
 #endif
+	} else if (pad.Buttons & PSP_CTRL_CROSS) {
+		run_and_show_vtx_formats();
+#ifdef GEBENCH_AUTO_VTX
+		screenshot_text_screen();    /* the table */
+		turn_vtx_page();             /* the precision page */
+		screenshot_text_screen();
+#endif
 	} else {
 		run_throughput();
 	}
 
 	while (!g_exit) {
 		unsigned int pressed;
+		int was_precision_page;
 		sceCtrlReadBufferPositive(&pad, 1);
 		pressed = pad.Buttons & ~old;
+		was_precision_page = s_vtx_page == vtx_pages() - 1;   /* its picture fills most of the text screen */
 		if (pressed & (PSP_CTRL_START | PSP_CTRL_SQUARE | PSP_CTRL_TRIANGLE | PSP_CTRL_DOWN | PSP_CTRL_CIRCLE |
-			PSP_CTRL_UP | PSP_CTRL_RIGHT))
+			PSP_CTRL_UP | PSP_CTRL_RIGHT | PSP_CTRL_CROSS))
 			s_port_page = -1;   /* another screen comes up */
+		if (pressed & (PSP_CTRL_START | PSP_CTRL_SQUARE | PSP_CTRL_TRIANGLE | PSP_CTRL_DOWN | PSP_CTRL_CIRCLE |
+			PSP_CTRL_UP | PSP_CTRL_RIGHT | PSP_CTRL_LEFT))
+			s_vtx_page = -1;
+		if (pressed & (PSP_CTRL_START | PSP_CTRL_SQUARE | PSP_CTRL_TRIANGLE | PSP_CTRL_DOWN | PSP_CTRL_CIRCLE |
+			PSP_CTRL_UP | PSP_CTRL_RIGHT | PSP_CTRL_LEFT | PSP_CTRL_CROSS))
+			s_off_page = -1;
 		if (pressed & PSP_CTRL_START)
 			run_throughput();
 		if (pressed & PSP_CTRL_SQUARE) {
 			view_test_b();
+			if (was_precision_page) pspDebugScreenClear();
 			print_main_table(g_num_tests, "done");
 		}
-		if (pressed & PSP_CTRL_TRIANGLE)
-			run_and_show_validation();
+		if (pressed & PSP_CTRL_TRIANGLE) {   /* L held: offload, otherwise the sampler validation */
+			if (pad.Buttons & PSP_CTRL_LTRIGGER) run_and_show_offload();
+			else run_and_show_validation();
+		}
 		if (pressed & PSP_CTRL_SELECT)
 			screenshot_text_screen();
 		if (pressed & PSP_CTRL_DOWN)
@@ -231,8 +303,14 @@ int main(void)
 			run_and_show_tex_formats();
 		if (pressed & PSP_CTRL_LEFT)
 			run_and_show_port_geometry();
+		if (pressed & PSP_CTRL_CROSS)
+			run_and_show_vtx_formats();
 		if ((pressed & (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER)) && s_port_page >= 0)
 			turn_port_page();
+		if ((pressed & (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER)) && s_vtx_page >= 0)
+			turn_vtx_page();
+		if ((pressed & (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER)) && s_off_page >= 0 && !(pressed & PSP_CTRL_TRIANGLE))
+			turn_off_page();   /* not when L and TRIANGLE came in the same frame: the new results start on page 1 */
 		old = pad.Buttons;
 		sceDisplayWaitVblankStart();
 	}

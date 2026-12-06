@@ -3,8 +3,10 @@
 **English** · [Русский](README.ru.md)
 
 Benchmarks for the Sony PSP, measured on a real console: how fast the graphics chip draws, how fast
-the Memory Stick reads, and how fast memory copies. Every number in this repository comes from
-hardware, and screenshots taken on the PSP back it up. None comes from an emulator.
+the Memory Stick reads, how fast memory copies, how the second CPU, the Media Engine, behaves, and whether the
+console computes correctly at each clock.
+Every number in this repository comes from hardware, and screenshots taken on the PSP back it up.
+None comes from an emulator.
 
 <table>
 <tr>
@@ -12,11 +14,14 @@ hardware, and screenshots taken on the PSP back it up. None comes from an emulat
 <td align="center"><a href="msbench/"><img src="docs/images/msbench_icon.png" width="144" alt="MSBENCH"></a><br><b>MSBENCH</b><br>Memory Stick:<br>open, read, seek, write</td>
 <td align="center"><a href="membench/"><img src="docs/images/membench_icon.png" width="144" alt="MEMBENCH"></a><br><b>MEMBENCH</b><br>Memory:<br>copy methods, bus contention</td>
 <td align="center"><a href="gesampv/"><img src="docs/images/gesampv_icon.png" width="144" alt="GESAMPV"></a><br><b>GESAMPV</b><br>GE load meter check:<br>how busy is the GPU, really</td>
+<td align="center"><a href="mebench/"><img src="docs/images/mebench_icon.png" width="144" alt="MEBENCH"></a><br><b>MEBENCH</b><br>Media Engine:<br>clock, memory, handoff, coherency</td>
+<td align="center"><a href="powerbench/"><img src="docs/images/powerbench_icon.png" width="144" alt="POWERBENCH"></a><br><b>POWERBENCH</b><br>Stability at each clock:<br>CPU, VFPU, GE, memory checks</td>
 </tr>
 </table>
 
 **Download:** [latest release](https://github.com/SandstoneDev/PSPBench/releases/latest).
-It is one archive. Unzip it to the root of the Memory Stick, and the four programs appear in the XMB under *Game*.
+It is one archive. Unzip it to the root of the Memory Stick, and the six programs appear in the XMB under *Game*.
+MEBENCH uses kernel mode and needs one extra file to touch the Media Engine: read its [safety notes](mebench/README.md#safety-read-this-before-running-it) first.
 
 ## Headline results
 
@@ -26,13 +31,17 @@ All measured on a **PSP-3008** (TA-095v2, firmware 6.61 with ARK), stock 333/166
 |---|---|---|
 | Triangles per second, geometry stage only (all triangles culled) | **34.3 M/s** | "Geometry 35M polygons/sec" (Hot Chips 2004) |
 | **Visible** triangles per second (2-pixel triangles, vertices in main RAM) | **32.7 M/s** | "T&L max 33M polygons/sec" (2003) |
-| Same, CPU overclocked to 443 MHz in ARK (the GE speeds up ×1.37) | **44.8 M/s** | — |
+| Same, with ARK's "443" overclock profile (measured 454 MHz; the GE speeds up ×1.37) | **44.8 M/s** | — |
 | Bezier surface tessellation, 16×16 per patch | **55.7 K patches/s** (= 28.5 M triangles/s) | "58K patches/sec" (Hot Chips 2004) |
 | Pixel fill, flat colour (512-pixel triangles) | **548 M pixels/s** (760 at 443) | "664M pixels/sec" (2003) |
 | GE time of a GTA-like frame (30 k triangles, 40 mipmapped textures, overdraw 2.5) | **3.7 ms** (2.7 ms at 443) | — |
 | Memory Stick sequential read | **16.2 MiB/s** (18.6 at 443 = 99% of the Memory Stick PRO bus maximum, 19.7 MB/s) | — |
 | Opening any file on the Memory Stick | **15–18 ms** | — |
 | Fastest large memory copy | `sceDmacMemcpy`, 202–469 MB/s depending on route | — |
+| Vertices per second by format (visible 2-pixel triangles) | s16 positions in main RAM: **33.0 M/s**; float normals −30%, 4 skinning weights −77% | — |
+| Media Engine (second CPU) clock | **the PLL clock:** 331.4 MHz at 333, still 331.3 when the main CPU is divided to 164 MHz; 454 MHz at ARK "443" | "1-333MHz" (Hot Chips 2004, a range only) |
+| CPU cost of a skinned, lit character, per 1000 vertices (4 bones, 1 light) | scalar CPU **1978 µs**, VFPU 844 µs, done by the GE: **2.6 µs** of CPU + 261 µs of GE time | — |
+| Stability (int, FPU, VFPU, GE and memory checks) | **0 errors** at 222, 333 and 454 MHz, including 15 minutes of full load at ARK "443" | — |
 
 ## Screenshots from the PSP
 
@@ -45,11 +54,45 @@ Taken by the programs themselves on the PSP-3008 (SELECT button), not by a camer
 <tr><td><b>GEBENCH: port geometry, p. 1</b></td><td align="center"><a href="screenshots/gebench/psp3008_b10_port_geometry_333_p1.png"><img src="screenshots/gebench/psp3008_b10_port_geometry_333_p1.png" width="400" alt="port geometry p1 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b10_port_geometry_443_p1.png"><img src="screenshots/gebench/psp3008_b10_port_geometry_443_p1.png" width="400" alt="port geometry p1 443"></a></td></tr>
 <tr><td><b>GEBENCH: port geometry, p. 2</b></td><td align="center"><a href="screenshots/gebench/psp3008_b10_port_geometry_333_p2.png"><img src="screenshots/gebench/psp3008_b10_port_geometry_333_p2.png" width="400" alt="port geometry p2 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b10_port_geometry_443_p2.png"><img src="screenshots/gebench/psp3008_b10_port_geometry_443_p2.png" width="400" alt="port geometry p2 443"></a></td></tr>
 <tr><td><b>GEBENCH: texture formats</b></td><td align="center"><a href="screenshots/gebench/psp3008_b9_texture_formats_333.png"><img src="screenshots/gebench/psp3008_b9_texture_formats_333.png" width="400" alt="GEBENCH: texture formats 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b9_texture_formats_443.png"><img src="screenshots/gebench/psp3008_b9_texture_formats_443.png" width="400" alt="GEBENCH: texture formats 443"></a></td></tr>
+<tr><td><b>GEBENCH: vertex formats</b></td><td align="center"><a href="screenshots/gebench/psp3008_b11_vertex_formats_333.png"><img src="screenshots/gebench/psp3008_b11_vertex_formats_333.png" width="400" alt="GEBENCH: vertex formats 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b11_vertex_formats_443.png"><img src="screenshots/gebench/psp3008_b11_vertex_formats_443.png" width="400" alt="GEBENCH: vertex formats 443"></a></td></tr>
+<tr><td><b>GEBENCH: offload, p. 1</b></td><td align="center"><a href="screenshots/gebench/psp3008_b12_offload_333_p1.png"><img src="screenshots/gebench/psp3008_b12_offload_333_p1.png" width="400" alt="GEBENCH: offload p1 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b12_offload_443_p1.png"><img src="screenshots/gebench/psp3008_b12_offload_443_p1.png" width="400" alt="GEBENCH: offload p1 443"></a></td></tr>
+<tr><td><b>GEBENCH: offload, p. 2</b></td><td align="center"><a href="screenshots/gebench/psp3008_b12_offload_333_p2.png"><img src="screenshots/gebench/psp3008_b12_offload_333_p2.png" width="400" alt="GEBENCH: offload p2 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b12_offload_443_p2.png"><img src="screenshots/gebench/psp3008_b12_offload_443_p2.png" width="400" alt="GEBENCH: offload p2 443"></a></td></tr>
+<tr><td><b>GEBENCH: vertex precision</b></td><td align="center"><a href="screenshots/gebench/psp3008_b11_vertex_precision_333.png"><img src="screenshots/gebench/psp3008_b11_vertex_precision_333.png" width="400" alt="GEBENCH: vertex precision 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b11_vertex_precision_443.png"><img src="screenshots/gebench/psp3008_b11_vertex_precision_443.png" width="400" alt="GEBENCH: vertex precision 443"></a></td></tr>
 <tr><td><b>GEBENCH: GE cost model</b></td><td align="center"><a href="screenshots/gebench/psp3008_b7_ge_cost_model_333.png"><img src="screenshots/gebench/psp3008_b7_ge_cost_model_333.png" width="400" alt="GEBENCH: GE cost model 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b6_ge_cost_model_443.png"><img src="screenshots/gebench/psp3008_b6_ge_cost_model_443.png" width="400" alt="GEBENCH: GE cost model 443"></a></td></tr>
 <tr><td><b>GEBENCH: load meter check</b></td><td align="center"><a href="screenshots/gebench/psp3008_b7_sampler_validation_333.png"><img src="screenshots/gebench/psp3008_b7_sampler_validation_333.png" width="400" alt="GEBENCH: load meter check 333"></a></td><td align="center"><a href="screenshots/gebench/psp3008_b6_sampler_validation_443.png"><img src="screenshots/gebench/psp3008_b6_sampler_validation_443.png" width="400" alt="GEBENCH: load meter check 443"></a></td></tr>
 <tr><td><b>GESAMPV</b></td><td align="center"><a href="screenshots/gesampv/psp3008_gesampv_b2_333.png"><img src="screenshots/gesampv/psp3008_gesampv_b2_333.png" width="400" alt="GESAMPV 333"></a></td><td align="center">—</td></tr>
 <tr><td><b>MSBENCH page 1</b></td><td align="center"><a href="screenshots/msbench/psp3008_msbench_b5_p1.png"><img src="screenshots/msbench/psp3008_msbench_b5_p1.png" width="400" alt="MSBENCH page 1 333"></a></td><td align="center"><a href="screenshots/msbench/psp3008_msbench_b5_443_p1.png"><img src="screenshots/msbench/psp3008_msbench_b5_443_p1.png" width="400" alt="MSBENCH page 1 443"></a></td></tr>
 <tr><td><b>MSBENCH page 2</b></td><td align="center"><a href="screenshots/msbench/psp3008_msbench_b5_p2.png"><img src="screenshots/msbench/psp3008_msbench_b5_p2.png" width="400" alt="MSBENCH page 2 333"></a></td><td align="center"><a href="screenshots/msbench/psp3008_msbench_b5_443_p2.png"><img src="screenshots/msbench/psp3008_msbench_b5_443_p2.png" width="400" alt="MSBENCH page 2 443"></a></td></tr>
+<tr><td><b>POWERBENCH: stability</b></td><td align="center"><a href="screenshots/powerbench/psp3008_powerbench_b1_333_stability.png"><img src="screenshots/powerbench/psp3008_powerbench_b1_333_stability.png" width="400" alt="POWERBENCH: stability 333"></a></td><td align="center"><a href="screenshots/powerbench/psp3008_powerbench_b1_443_stability.png"><img src="screenshots/powerbench/psp3008_powerbench_b1_443_stability.png" width="400" alt="POWERBENCH: stability 443"></a></td></tr>
+<tr><td><b>MEBENCH: summary</b></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_333_p1.png"><img src="screenshots/mebench/psp3008_mebench_b9_333_p1.png" width="400" alt="MEBENCH: summary 333"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_443_p1.png"><img src="screenshots/mebench/psp3008_mebench_b9_443_p1.png" width="400" alt="MEBENCH: summary 443"></a></td></tr>
+</table>
+
+MEBENCH at other clocks (the Media Engine follows the PLL; the main CPU follows its divider):
+
+<table>
+<tr><th></th><th>222/222/111</th><th>333/166/166</th><th>ARK "133"</th></tr>
+<tr><td><b>MEBENCH: summary</b></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_222_p1.png"><img src="screenshots/mebench/psp3008_mebench_b9_222_p1.png" width="300" alt="MEBENCH: summary 222/222/111"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_333-166_p1.png"><img src="screenshots/mebench/psp3008_mebench_b9_333-166_p1.png" width="300" alt="MEBENCH: summary 333/166/166"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_ark133_p1.png"><img src="screenshots/mebench/psp3008_mebench_b9_ark133_p1.png" width="300" alt="MEBENCH: summary ARK 133"></a></td></tr>
+</table>
+
+<details>
+<summary><b>MEBENCH, pages 2–5 (four clock settings)</b></summary>
+
+<table>
+<tr><th></th><th>222/222/111</th><th>333/166/166</th><th>ARK "133"</th><th>ARK "443"</th></tr>
+<tr><td><b>T1: ME clock</b></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_222_p2.png"><img src="screenshots/mebench/psp3008_mebench_b9_222_p2.png" width="300" alt="MEBENCH p2 222/222/111"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_333-166_p2.png"><img src="screenshots/mebench/psp3008_mebench_b9_333-166_p2.png" width="300" alt="MEBENCH p2 333/166/166"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_ark133_p2.png"><img src="screenshots/mebench/psp3008_mebench_b9_ark133_p2.png" width="300" alt="MEBENCH p2 ARK 133"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_443_p2.png"><img src="screenshots/mebench/psp3008_mebench_b9_443_p2.png" width="300" alt="MEBENCH p2 443"></a></td></tr>
+<tr><td><b>T0/T2: start, handoff</b></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_222_p3.png"><img src="screenshots/mebench/psp3008_mebench_b9_222_p3.png" width="300" alt="MEBENCH p3 222/222/111"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_333-166_p3.png"><img src="screenshots/mebench/psp3008_mebench_b9_333-166_p3.png" width="300" alt="MEBENCH p3 333/166/166"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_ark133_p3.png"><img src="screenshots/mebench/psp3008_mebench_b9_ark133_p3.png" width="300" alt="MEBENCH p3 ARK 133"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_443_p3.png"><img src="screenshots/mebench/psp3008_mebench_b9_443_p3.png" width="300" alt="MEBENCH p3 443"></a></td></tr>
+<tr><td><b>T3: ME memory</b></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_222_p4.png"><img src="screenshots/mebench/psp3008_mebench_b9_222_p4.png" width="300" alt="MEBENCH p4 222/222/111"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_333-166_p4.png"><img src="screenshots/mebench/psp3008_mebench_b9_333-166_p4.png" width="300" alt="MEBENCH p4 333/166/166"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_ark133_p4.png"><img src="screenshots/mebench/psp3008_mebench_b9_ark133_p4.png" width="300" alt="MEBENCH p4 ARK 133"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_443_p4.png"><img src="screenshots/mebench/psp3008_mebench_b9_443_p4.png" width="300" alt="MEBENCH p4 443"></a></td></tr>
+<tr><td><b>T4/S2: caches</b></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_222_p5.png"><img src="screenshots/mebench/psp3008_mebench_b9_222_p5.png" width="300" alt="MEBENCH p5 222/222/111"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_333-166_p5.png"><img src="screenshots/mebench/psp3008_mebench_b9_333-166_p5.png" width="300" alt="MEBENCH p5 333/166/166"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_ark133_p5.png"><img src="screenshots/mebench/psp3008_mebench_b9_ark133_p5.png" width="300" alt="MEBENCH p5 ARK 133"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_443_p5.png"><img src="screenshots/mebench/psp3008_mebench_b9_443_p5.png" width="300" alt="MEBENCH p5 443"></a></td></tr>
+</table>
+
+</details>
+
+POWERBENCH, more runs (stability pages; the battery values POWERBENCH also shows are not valid on our console, see the
+[report](docs/REPORT.md#8-clocks-stability-at-each-clock-and-how-the-pll-sets-it)):
+
+<table>
+<tr><th>222/222/111</th><th>ARK "443", 15-min stress</th><th>experimental plugin, 366 MHz</th><th>ARK overriding a 333 request</th></tr>
+<tr><td align="center"><a href="screenshots/powerbench/psp3008_powerbench_b1_222_stability.png"><img src="screenshots/powerbench/psp3008_powerbench_b1_222_stability.png" width="300" alt="POWERBENCH: stability 222"></a></td><td align="center"><a href="screenshots/powerbench/psp3008_powerbench_b1_443_stress_stability.png"><img src="screenshots/powerbench/psp3008_powerbench_b1_443_stress_stability.png" width="300" alt="POWERBENCH: stress at 443"></a></td><td align="center"><a href="screenshots/powerbench/psp3008_powerbench_b1_dr01_stability.png"><img src="screenshots/powerbench/psp3008_powerbench_b1_dr01_stability.png" width="300" alt="POWERBENCH: plugin at 366 MHz"></a></td><td align="center"><a href="screenshots/powerbench/psp3008_powerbench_b1_ark_override_warning.png"><img src="screenshots/powerbench/psp3008_powerbench_b1_ark_override_warning.png" width="300" alt="POWERBENCH: ARK override warning (battery values not valid)"></a></td></tr>
 </table>
 
 <details>
@@ -75,6 +118,11 @@ The raw logs, exactly as the PSP wrote them, are in [results/](results/).
 - **Keep vertices in main RAM and textures in VRAM.** Keeping the two in *different* memories was 58% faster than the worst placement.
   Vertices in VRAM only win if your textures sit in RAM.
 - **Never use indexed drawing.** The GE reuses no vertices and fetches indexed vertices 4–6× slower: an indexed triangle list ran 19× slower than strips (1.7 vs 32.7 M triangles/s, vertices in RAM). Convert models to non-indexed strips offline.
+- **Move vertex work from the CPU to the GE.** Per 1000 vertices, a skinned, lit character costs 1978 µs on the scalar CPU
+  and 844 µs with the VFPU; done by the GE it costs 2.6 µs of CPU, and the GE needs 261 µs for it. Ports are usually
+  CPU-bound, so put skinning (≤ 8 bones per draw: the GE holds 8 bone matrices), lighting and transform on the GE.
+  Cache meshes as prebuilt GE lists: rebuilding a 1024-vertex mesh every frame costs 434 µs of CPU, calling its prebuilt
+  list 0.8 µs.
 - **Don't build matrices with gum per object.** `sceGumTranslate` + `sceGumRotateXYZ` cost 18 µs of CPU per object; every other `sceGu*` call costs 0.1–0.2 µs. Upload your own matrices, or bake static objects into packets and `sceGuCallList` them (0.12 µs per object).
 - **Use `GU_SPRITES` for small 2D rects** (particles, glyphs): 2–3× faster than triangles at 8×8, but 20% slower at 64×64.
 - **Every byte of a vertex costs speed.** On the same scene, the vertex sizes below drew:
@@ -86,6 +134,21 @@ The raw logs, exactly as the PSP wrote them, are in [results/](results/).
   | 10 bytes | 15.7 |
   | 36 bytes | 10.5 |
 
+- **Pick vertex formats by size: s16 positions, u8/u16 UVs, 16-bit colour.** One component at a time on one mesh
+  (visible 2-pixel triangles, M vertices/s):
+
+  | vertex | M vertices/s |
+  |---|---|
+  | s16 position, in main RAM / in VRAM | **33.0** / 22.9 |
+  | + u8 UV, or + 16-bit colour | 22.9 (free) |
+  | + u16 UV / + f32 UV | 21.0 / 18.5 |
+  | + 8888 colour | 21.4 |
+  | + s8 / s16 / f32 normal | 21.0 / 21.4 / 16.1 |
+  | + 1 / 4 skinning weights | 15.5 / 5.3 |
+  | s8 position alone (3 bytes), in main RAM | 20.0 |
+
+  Use s8 positions only for small objects and inside a bigger vertex: the s8 step is 1/254 of the object's box, and
+  two 50 m terrain chunks showed 293 crack pixels along their seam with s8, none with s16.
 - **Make draw calls large.** Each costs about 0.2 µs, so 2 triangles per draw runs at 7 M/s and 32 per draw at 30 M/s.
 - **GE features are not free.** Costs per vertex:
 
@@ -116,6 +179,14 @@ The raw logs, exactly as the PSP wrote them, are in [results/](results/).
 - **Copies:** VFPU copies win below 16 KB and `sceDmacMemcpy` wins from 64 KB.
   Never read VRAM through the uncached pointer (35–45 MB/s).
 - **CPU access to VRAM while the GE draws slows the GE 4–10×.**
+- **The Media Engine does not snoop caches.** Invalidate before reading what the other core wrote (otherwise 1024 of
+  1024 words were stale), write back or store uncached, and never let both cores write the same 64-byte line (64 of 64
+  words lost). Hand work over by spinning on uncached words: 0.35 µs round trip. A main CPU that sleeps with
+  `sceKernelDelayThread` between polls waits ~220 µs, whatever delay it asks for.
+- **ARK's "443" is 454 MHz.** Both CPUs ran at 454 MHz while `scePowerGetCpuClockFrequencyInt` said 333, which is
+  why everything is ×1.37 (454/331) at "443". A fixed ARK clock also makes `scePowerSetClockFrequency` return 0 and
+  change nothing. Our PSP-3008 computed without a single error at 222, 333 and 454 MHz (POWERBENCH), but one console
+  is not every console: test your whole program at the clock you ship for.
 
 The full explanation, with every table, is in the **[report](docs/REPORT.md)**.
 More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emulator pitfalls, how to benchmark) are in
@@ -132,15 +203,20 @@ More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emu
    in every case ([report §4.1](docs/REPORT.md#41-when-polling-is-wrong-and-what-works-instead-gesampv-m)).
    A SIGNAL interrupt fires when the GE *fetches* it, up to 1.3 ms before the draws before it finish.
 3. **Under ARK, a game cannot change the CPU clock.** The default setting locks it at 333 MHz,
-   and the clock getters keep reporting 333 even when overclocked. Measure the real clock with a timed loop.
+   and the clock getters keep reporting 333 even when overclocked. Measure the real clock with a timed loop:
+   ARK's "443" profile really runs at 454 MHz, and its fixed "133" at a PLL of 189 MHz with the CPU at 131.
 4. **Under ARK, a program launched from the XMB has no current directory for the kernel.**
    Relative paths fail with `0x8002032C`. Call `sceIoChdir` on your EBOOT folder first.
 5. **The PPSSPP emulator cannot be used for timing.** It gave a flat 16.48 M/s for every GE test,
    and it silently ignores bad memory accesses that crash a real PSP.
+6. **The Media Engine runs at the PLL clock, not at the main CPU's clock.** With the CPU divided to 164 MHz
+   (333/166/166) it stayed at 331 MHz. Sony's slides only say "1-333MHz"
+   ([report §7](docs/REPORT.md#7-mebench-the-media-engine-m)).
 
 ## Running the benchmarks
 
-1. Unzip the release archive to the Memory Stick root, then launch **GEBENCH**, **MSBENCH**, **MEMBENCH** or **GESAMPV** from the XMB.
+1. Unzip the release archive to the Memory Stick root, then launch **GEBENCH**, **MSBENCH**, **MEMBENCH**, **GESAMPV**,
+   **MEBENCH** or **POWERBENCH** from the XMB. For MEBENCH, read its [safety notes](mebench/README.md#safety-read-this-before-running-it) first.
 2. Wait until the results appear, without pressing anything. Each benchmark explains its own buttons on screen
    and in its README.
 3. Press **SELECT** on a results screen to save a screenshot (`shotNNN.bmp`) next to the program.
@@ -152,9 +228,11 @@ More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emu
 | MSBENCH | ~2 min per run (the first run also creates a 32 MiB file and 384 small ones; TRIANGLE twice deletes them) | [msbench/README.md](msbench/README.md) |
 | MEMBENCH | 2–4 min | [membench/README.md](membench/README.md) |
 | GESAMPV | ~15 s | [gesampv/README.md](gesampv/README.md) |
+| MEBENCH | ~1 min per clock; the Media Engine part runs only with an empty `me_on.txt` next to the EBOOT; power the PSP off afterwards | [mebench/README.md](mebench/README.md) |
+| POWERBENCH | ~13 min per clock (four 180 s phases); hold TRIANGLE at launch for the 15-min stress run | [powerbench/README.md](powerbench/README.md) |
 
 **Building from source:** install [pspdev](https://github.com/pspdev/pspdev), then run `make` in a benchmark folder.
-`./build_release.sh 1.0` builds all four and packs the release archive.
+`./build_release.sh 1.3` builds all six and packs the release archive.
 
 ## How we measured
 
@@ -163,6 +241,8 @@ More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emu
   A coverage check reads the frame back to confirm that the triangles really were drawn.
 - Every test runs several times; the tables show the best and the median.
 - The real CPU clock is checked with a fixed timing loop, because the firmware's clock getters lie under ARK overclocking.
+- Five programs run in user mode only. MEBENCH takes over the Media Engine through ARK's kubridge. It writes only the
+  registers listed in its README and never touches flash, NAND, IdStorage or syscon.
 - Test console:
   - PSP-3008, TA-095v2, firmware 6.61 with ARK.
   - Memory Stick: KIOXIA 64 GB microSDXC (UHS-I U1) in a microSD → Memory Stick PRO Duo adapter.

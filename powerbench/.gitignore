@@ -1,0 +1,2 @@
+# emulator-only smoke build (build.sh SMOKE=1): never ship it
+EBOOT_smoke.PBP

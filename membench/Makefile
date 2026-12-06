@@ -14,7 +14,9 @@ LDFLAGS =
 LIBS = -lpspgum -lpspgu -lpspdisplay -lpspge -lpsppower -lpspctrl -lpspdmac -lm
 
 EXTRA_TARGETS = EBOOT.PBP
-PSP_EBOOT_TITLE = MEMBENCH - memory bandwidth and bus contention
+# the XMB title carries the build number (read from bench.h), so the run on the PSP is never ambiguous
+BUILD_NUM_SRC := $(shell sed -n 's/^\#define BUILD_NUM \([0-9]*\).*/\1/p' bench.h)
+PSP_EBOOT_TITLE = MEMBENCH b$(BUILD_NUM_SRC) - memory bandwidth and bus contention
 PSP_EBOOT_ICON = ICON0.PNG
 PSP_EBOOT_PIC1 = PIC1.PNG
 

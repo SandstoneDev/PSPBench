@@ -1,0 +1,65 @@
+/* ui.h - MEBENCH results pages (after the run): L/R page, SELECT screenshot, X / HOME exit. */
+#ifndef MEBENCH_UI_H
+#define MEBENCH_UI_H
+
+#include <stdint.h>
+#include "mebench.h"
+#include "me_boot.h"
+
+#define NOVAL (-1.0)
+
+enum { MES_EMULATOR = 0, MES_NO_GATE, MES_SKIPPED, MES_RAN, MES_FAILED };
+
+typedef struct Results {
+	/* header */
+	char clk_req[32];            /* "333/333/166", "as booted (R held)", ... */
+	int clk_req_cpu;             /* requested CPU MHz, 0 = not touched */
+	int clk_rc, model, getter_cpu, getter_bus;
+	unsigned fw;
+	int clock_warn;              /* 1 = measured CPU clock differs from the request / getter by > 3% */
+	/* S1 / S2 */
+	double sc_us[CH_COUNT], sc_mhz;
+	double scop[3][3][2];        /* size x (WB, INV, WBINV) x (clean, dirty), us */
+	double sc_all[2];
+	/* R */
+	int have_regs;
+	MeRegs regs0, regs1;
+	/* ME state */
+	int me_state;
+	char me_why[96];
+	/* T0 */
+	int t0_ok;
+	uint32_t t0_kc[3], t0_al[3], t0_pk[3];   /* best, median, max (us) */
+	double t0_kcall_us;
+	/* T1 */
+	int t1_ok;
+	double me_us[CH_COUNT], me_mhz, count_mhz, count_min, count_max;
+	/* T2 */
+	int t2_ok;
+	double t2_nop_us;
+	double t2_echo[4][3];        /* back-off 0/64/1024/8192: median, p99, max (us) */
+	uint32_t t2_delay[3][3];     /* DelayThread 0/1/100: median, p99, max (us) */
+	uint32_t t2_pub[2][2];       /* [0] uncached, [1] cached+WB: median, max (us) */
+	int t2_pub_bad[2];
+	/* T3 */
+	int t3_ok;
+	double t3_chase[6][2];       /* 4K 16K 32K 256K 4M cached, 16K uncached: median, best (ns) */
+	double t3_rd_c, t3_rd_u, t3_wr_c, t3_wr_u, t3_cp;   /* MB/s, median */
+	int t3_cp_ok;
+	/* T4 */
+	int t4_ok;
+	double t4_op[3][3][3];       /* (WB, INV, WBINV) x size x (not cached, clean, dirty), ns */
+	double t4_all[3];
+	int t4_probe_ok;
+	uint32_t t4_p1[2], t4_p2[2];  /* [0] rule broken, [1] rule followed */
+	int t4_p2_me_lost[2];
+} Results;
+
+extern Results g_res;
+extern char g_dir[256];
+
+void results_init(void);
+/* blocks: pages until X; returns when the user wants to exit */
+void ui_results_loop(void);
+
+#endif

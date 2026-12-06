@@ -1,14 +1,17 @@
 /*
  * GEBENCH: shared declarations.
  *
- * GEBENCH measures the PSP Graphics Engine (GE) on real hardware. It has seven parts:
+ * GEBENCH measures the PSP Graphics Engine (GE) on real hardware. It has nine parts:
  *   1. the main throughput table (21 tests, how many triangles per second the GE draws);
  *   2. a GE-load sampler and the suite that validates it (V0-V5);
  *   3. a GE cost model (per-draw overhead, lights, skinning, morphing, state changes, Bezier);
  *   4. big scenes: fill rate with large textures, and a GTA-like frame;
  *   5. texture formats: palettes, binds, mipmap and LOD details, every texel format;
  *   6. port geometry: indices, sprites, alpha test, CPU cost per call, guard band;
- *   7. a BMP screenshot writer.
+ *   7. vertex formats: what s8 / s16 / f32 and each vertex component cost, and the s8/s16 precision;
+ *   8. offload: transform, skinning, lighting and morphing done by the CPU, the VFPU or the GE, and
+ *      rebuilding a mesh every frame against calling a prebuilt list;
+ *   9. a BMP screenshot writer.
  *
  * Files:
  *   main.c        boot, buttons, menu loop
@@ -23,6 +26,8 @@
  *   bigscene.c    big scenes: large textures, mipmaps, texture switching, a GTA-like frame
  *   texformats.c  texture formats: palette switching, bind cost, mip cache, LOD, formats
  *   portgeom.c    port geometry: indexed vs plain, flush correctness, sprites, CPU cost per call
+ *   vtxformats.c  vertex formats: position width, one component at a time, RAM, through mode, precision
+ *   offload.c     offload: the same vertex work on the CPU (FPU), the VFPU and the GE; rebuild vs cache
  *   report.c      on-screen tables and the log file
  *   screen.c      showing frame buffers, the SQUARE view, screenshots
  *   stallfix.c    linker wraps for a firmware stall-address quirk
@@ -35,7 +40,7 @@
 
 #include <pspkernel.h>
 
-#define BUILD_NUM 10                /* written into every log block; bump it when the source changes */
+#define BUILD_NUM 12                /* written into every log block; bump it when the source changes */
 #define LOG_FILE  "gebench_log.txt" /* next to the EBOOT; every run appends a block */
 
 /* ------------------------------------------------------------------ screen */
@@ -345,6 +350,105 @@ void run_port_geometry(void);
 const char *port_texture_label(const PortTest *t);
 const char *port_texture_place(const PortTest *t);
 
+/* ------------------------------------------------------------------ vtxformats.c */
+typedef struct {
+	const char *id;
+	const char *desc;
+	const char *variant;    /* what this row changes, for the log */
+	int group;              /* VG_* below */
+	int vtype;              /* GU_* vertex type, GU_TRANSFORM_3D or GU_TRANSFORM_2D included */
+	int all_culled;         /* front face flipped: every triangle back-facing (geometry only, as row A) */
+	int in_ram;             /* vertices in main RAM instead of VRAM */
+	int textured;           /* the T4 32x32 texture (512 bytes, resident in the texture cache) */
+	int sprites;            /* through-mode rows: GU_SPRITES 2x2 px instead of 2 px triangle strips */
+} VtxTest;
+
+enum { VG_POS, VG_COMPONENT, VG_TEXTURED, VG_2D };
+
+typedef struct {
+	int stride;             /* bytes per vertex, as the GE steps through the array */
+	int weights;            /* skinning weights per vertex (0 = none) */
+	int weight_ofs, uv_ofs, color_ofs, normal_ofs, pos_ofs;   /* byte offsets; -1 = absent */
+} VtxLayout;
+
+typedef struct {
+	BigResult r;                /* the timed rows, as the big scenes */
+	int stride;                 /* bytes per vertex (vtx_layout) */
+	int verts_per_pass;         /* vertices the GE reads per pass */
+	double mverts, mbytes;      /* best run: million vertices/s, MB/s of vertex data read */
+	int drawn_px;               /* pixels drawn in the last frame (full count, not sampled) */
+	int reference_px;           /* pixels of the reference carpet (s16, 3D or through mode) */
+	int mask_mismatch_px;       /* pixels drawn here but not in the reference, or the other way round */
+	const char *verdict;        /* "ok", "mask differs", "pixels drawn", "probe blind", "skipped" */
+} VtxResult;
+
+typedef struct {
+	const char *object;
+	double size_m;              /* object size: sphere diameter, or the width of the two terrain tiles */
+	int verts;
+	double step_mm[2];          /* s8, s16: quantization step along the largest axis of the box */
+	double max_mm[3], mean_mm[3];   /* s8, s16, f32: position error |exact - stored| */
+} PrecisionRow;
+
+#define NUM_PRECISION_ROWS 4
+typedef struct {
+	PrecisionRow rows[NUM_PRECISION_ROWS];
+	int crack_px[3];            /* s8, s16, f32: clear-colour pixels where the f32 panel shows terrain */
+	int panel_px;               /* terrain pixels of the f32 panel */
+	int valid;
+} PrecisionResult;
+
+#define VTX_ROWS_PER_PAGE 56
+extern const VtxTest g_vtx_tests[];
+extern const int g_num_vtx_tests;
+extern VtxResult g_vtx_results[];
+extern PrecisionResult g_vtx_precision;
+void vtx_layout(int vtype, VtxLayout *l);
+void run_vtx_formats(void);
+int vtx_pages(void);                /* table pages + the precision page */
+void show_vtx_page(int page);
+const char *vtx_texture_label(const VtxTest *t);
+
+/* ------------------------------------------------------------------ offload.c */
+enum { OW_TRANSFORM, OW_SKIN, OW_LIGHT, OW_MORPH, OW_CHARACTER, OW_REBUILD };   /* workloads */
+enum { OM_CPU, OM_VFPU, OM_GE, OM_REBUILD, OM_CACHED };                         /* methods */
+
+typedef struct {
+	const char *id;
+	const char *desc;       /* workload and method, as on screen */
+	const char *variant;    /* the workload, for the log */
+	int workload;           /* OW_* */
+	int method;             /* OM_* */
+	int count;              /* bones (skin, character), point lights (light), targets (morph), vertices per mesh (rebuild) */
+} OffTest;
+
+typedef struct {
+	BigResult r;                /* the GE timing, as the big scenes (vertex rows) */
+	int verts;                  /* vertices per frame (vertex rows), per mesh (rebuild rows) */
+	int meshes;                 /* rebuild rows: meshes per frame */
+	int draws;                  /* draws per frame */
+	int vtype_in, stride_in;    /* the source vertices */
+	int vtype_out, stride_out;  /* what the GE draws: the source (GE rows) or the CPU's through-mode output */
+	int frames;                 /* frames per timed CPU run */
+	double cpu_us[RUNS];        /* CPU us per 1000 vertices (rebuild rows: per mesh), per run */
+	double vertex_us[RUNS], wb_us[RUNS], list_us[RUNS];   /* its parts: vertex math, cache writeback, command list */
+	double ge_us[RUNS];         /* GE us per 1000 vertices, per run */
+	double cpu, ge, total;      /* medians; total = cpu + ge */
+	double freed;               /* CPU of the scalar row - CPU of this row (rebuild rows: rebuild - call list, per mesh) */
+	double ratio;               /* rebuild rows: rebuild CPU / call-list CPU */
+	double vfpu_err_px;         /* VFPU rows: largest |VFPU - scalar| of x, y, pixels */
+	int vfpu_err_colour;        /* VFPU rows: largest colour byte difference */
+	int drawn_px, reference_px, mask_mismatch_px, colour_diff_px;
+	const char *verdict;        /* "ok", "mask differs", "vfpu differs", "data differs", "probe blind", "skipped" */
+} OffResult;
+
+extern const OffTest g_off_tests[];
+extern const int g_num_off_tests;
+extern OffResult g_off_results[];
+void run_offload(void);
+int off_page_of(int i);             /* 0 or 1 */
+const char *off_method_name(int method);
+
 /* costmodel.c: vertex writers shared with portgeom.c */
 void cost_set_vertex_count(int n);
 void write_pos_s16(unsigned char *v, float px, float py, int col, int strip, int bottom);
@@ -366,6 +470,11 @@ void print_tex_formats(int rows_done, const char *status);
 void write_tex_log(void);
 void print_port_geometry(int rows_done, const char *status, int page);
 void write_port_log(void);
+void print_vtx_formats(int rows_done, const char *status, int page);
+void print_vtx_precision(int page);
+void write_vtx_log(void);
+void print_offload(int rows_done, const char *status, int page);
+void write_off_log(void);
 
 /* ------------------------------------------------------------------ screen.c */
 void show_text_screen(void);
