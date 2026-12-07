@@ -3,8 +3,8 @@
 **English** · [Русский](README.ru.md)
 
 Benchmarks for the Sony PSP, measured on a real console: how fast the graphics chip draws, how fast
-the Memory Stick reads, how fast memory copies, how the second CPU, the Media Engine, behaves, and whether the
-console computes correctly at each clock.
+the Memory Stick reads, how fast memory copies, how the second CPU, the Media Engine, behaves, whether the
+console computes correctly at each clock, and how much memory a program can really get.
 Every number in this repository comes from hardware, and screenshots taken on the PSP back it up.
 None comes from an emulator.
 
@@ -16,11 +16,12 @@ None comes from an emulator.
 <td align="center"><a href="gesampv/"><img src="docs/images/gesampv_icon.png" width="144" alt="GESAMPV"></a><br><b>GESAMPV</b><br>GE load meter check:<br>how busy is the GPU, really</td>
 <td align="center"><a href="mebench/"><img src="docs/images/mebench_icon.png" width="144" alt="MEBENCH"></a><br><b>MEBENCH</b><br>Media Engine:<br>clock, memory, handoff, coherency</td>
 <td align="center"><a href="powerbench/"><img src="docs/images/powerbench_icon.png" width="144" alt="POWERBENCH"></a><br><b>POWERBENCH</b><br>Stability at each clock:<br>CPU, VFPU, GE, memory checks</td>
+<td align="center"><a href="memmap/"><img src="docs/images/memmap_icon.png" width="144" alt="MEMMAP"></a><br><b>MEMMAP</b><br>Memory map:<br>every byte beyond the heap</td>
 </tr>
 </table>
 
 **Download:** [latest release](https://github.com/SandstoneDev/PSPBench/releases/latest).
-It is one archive. Unzip it to the root of the Memory Stick, and the six programs appear in the XMB under *Game*.
+It is one archive. Unzip it to the root of the Memory Stick, and the seven programs appear in the XMB under *Game*.
 MEBENCH uses kernel mode and needs one extra file to touch the Media Engine: read its [safety notes](mebench/README.md#safety-read-this-before-running-it) first.
 
 ## Headline results
@@ -42,6 +43,9 @@ All measured on a **PSP-3008** (TA-095v2, firmware 6.61 with ARK), stock 333/166
 | Media Engine (second CPU) clock | **the PLL clock:** 331.4 MHz at 333, still 331.3 when the main CPU is divided to 164 MHz; 454 MHz at ARK "443" | "1-333MHz" (Hot Chips 2004, a range only) |
 | CPU cost of a skinned, lit character, per 1000 vertices (4 bones, 1 light) | scalar CPU **1978 µs**, VFPU 844 µs, done by the GE: **2.6 µs** of CPU + 261 µs of GE time | — |
 | Stability (int, FPU, VFPU, GE and memory checks) | **0 errors** at 222, 333 and 454 MHz, including 15 minutes of full load at ARK "443" | — |
+| User memory with ARK's "Use Extra Memory" at MAX / off | partition 2: **51 MiB** / 24 MiB; newlib heap 46 / 19 MiB with a 4 MiB reserve | — |
+| Memory a user-mode program gets beyond the heap | **+5.22 MB**: 4 MB volatile memory, 1.2 MB of VRAM, 16 KB scratchpad | — |
+| GE's automatic mip level (perspective, fovy 60) | log2(depth × texel density) − 5.68 + bias: **2.2 levels blurrier** than 1 texel per pixel at bias 0 | — |
 
 ## Screenshots from the PSP
 
@@ -65,6 +69,8 @@ Taken by the programs themselves on the PSP-3008 (SELECT button), not by a camer
 <tr><td><b>MSBENCH page 2</b></td><td align="center"><a href="screenshots/msbench/psp3008_msbench_b5_p2.png"><img src="screenshots/msbench/psp3008_msbench_b5_p2.png" width="400" alt="MSBENCH page 2 333"></a></td><td align="center"><a href="screenshots/msbench/psp3008_msbench_b5_443_p2.png"><img src="screenshots/msbench/psp3008_msbench_b5_443_p2.png" width="400" alt="MSBENCH page 2 443"></a></td></tr>
 <tr><td><b>POWERBENCH: stability</b></td><td align="center"><a href="screenshots/powerbench/psp3008_powerbench_b1_333_stability.png"><img src="screenshots/powerbench/psp3008_powerbench_b1_333_stability.png" width="400" alt="POWERBENCH: stability 333"></a></td><td align="center"><a href="screenshots/powerbench/psp3008_powerbench_b1_443_stability.png"><img src="screenshots/powerbench/psp3008_powerbench_b1_443_stability.png" width="400" alt="POWERBENCH: stability 443"></a></td></tr>
 <tr><td><b>MEBENCH: summary</b></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_333_p1.png"><img src="screenshots/mebench/psp3008_mebench_b9_333_p1.png" width="400" alt="MEBENCH: summary 333"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b9_443_p1.png"><img src="screenshots/mebench/psp3008_mebench_b9_443_p1.png" width="400" alt="MEBENCH: summary 443"></a></td></tr>
+<tr><td><b>MEMMAP: summary</b></td><td align="center"><a href="screenshots/memmap/psp3008_memmap_b4_summary.png"><img src="screenshots/memmap/psp3008_memmap_b4_summary.png" width="400" alt="MEMMAP: summary 333"></a></td><td align="center">—</td></tr>
+<tr><td><b>MEMMAP: sleep and dialogs</b></td><td align="center"><a href="screenshots/memmap/psp3008_memmap_b4_sleep_dialogs.png"><img src="screenshots/memmap/psp3008_memmap_b4_sleep_dialogs.png" width="400" alt="MEMMAP: sleep and dialogs 333"></a></td><td align="center">—</td></tr>
 </table>
 
 MEBENCH at other clocks (the Media Engine follows the PLL; the main CPU follows its divider):
@@ -170,12 +176,31 @@ The raw logs, exactly as the PSP wrote them, are in [results/](results/).
 
 - **Don't rebind textures needlessly.** Every bind flushes the texture cache and costs ≈ 6.5–7 µs, however you write it. Sort draws by texture.
 - **Switch palettes for free:** keep up to 32 sixteen-colour palettes on chip and pick one with the CLUT CSA field (0.007 µs), instead of reloading a palette (0.7–1.3 µs).
-- **Mipmaps cost 46% on close-up big textures,** because binding more than one level halves the texture cache for each level. Bind one level for near objects, or use a LOD bias of +0.5. Trilinear filtering is free.
+- **Mipmaps cost 46% on close-up big textures,** because binding more than one level halves the texture cache for each level. Bind one level for near objects that are fill-bound. Trilinear filtering is free.
+- **Set one global LOD bias from the projection: bias = 5.68 − log2(f_px),** with f_px = (screen height / 2) /
+  tan(fovy / 2), which is −2.2 at fovy 60. The GE picks the automatic level as log2(depth × texel density) − 5.68 + bias,
+  whatever the screen shows, so with bias 0 every texture is ~2.2 levels blurrier than 1 texel per pixel. An even sharper
+  bias cost 2–6% of GE time; level 0 everywhere cost 11–39%. PPSSPP picks the level differently and hides the blur.
+  Measured with ASSETBENCH, our asset-pipeline benchmark (not public yet); see the
+  [report](docs/REPORT.md#mipmaps-on-hardware-which-level-the-ge-picks-m).
 - **Fog costs ~40% on textured fill-heavy surfaces** (free without a texture); blending, the depth test, the alpha test and the stencil test were free.
 - **Always flush after changing a texture.** Skipping TFLUSH draws the previous texture's cached texels (every pixel was wrong in our check).
 - **Open as few files as possible.** One archive and one open handle beat many small files.
   Read in 64–256 KB blocks into 64-byte-aligned buffers.
 - **Async reads only overlap with your work if the I/O priority is raised** above the working thread.
+- **Use the memory beyond the heap.** Without kernel code a program gets 4 MB of volatile memory
+  (`sceKernelVolatileMemTryLock`, at 0x08400000, as fast as the heap), ~1.2 MB of VRAM above a 16-bit double buffer
+  and 16 KB of scratchpad (46 ns uncached latency against 170 ns for RAM). Treat the volatile block as a cache: give it
+  back on the power callback's POWER switch bit and before every system dialog, and expect it empty afterwards.
+  The `pspmem` library in [memmap/lib](memmap/lib/) does all of that; it is being published in
+  [SandstonePSPTools](https://github.com/SandstoneDev/SandstonePSPTools).
+- **Never allocate in partition 5.** Even a user-mode alloc + free there leaves every `sceUtility*` dialog in INIT until
+  the program exits. Use the volatile lock.
+- **Set the heap reserve with `PSP_HEAP_THRESHOLD_SIZE_KB`.** In modern pspsdk any negative `PSP_HEAP_SIZE_KB` means
+  "all but the threshold", and the threshold defaults to 512 KB. `PSP_HEAP_SIZE_KB(-4096)` +
+  `PSP_HEAP_THRESHOLD_SIZE_KB(4096)` left exactly 4 MiB for thread stacks and file buffers.
+- **ARK's extra memory gives a 51 MiB user partition** ("Use Extra Memory" at MAX, `MEMSIZE=1` in PARAM.SFO; 24 MiB
+  without it). It is the player's setting: check `sceKernelTotalMemSize` and run with 24 MiB too.
 - **Copies:** VFPU copies win below 16 KB and `sceDmacMemcpy` wins from 64 KB.
   Never read VRAM through the uncached pointer (35–45 MB/s).
 - **CPU access to VRAM while the GE draws slows the GE 4–10×.**
@@ -212,11 +237,17 @@ More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emu
 6. **The Media Engine runs at the PLL clock, not at the main CPU's clock.** With the CPU divided to 164 MHz
    (333/166/166) it stayed at 331 MHz. Sony's slides only say "1-333MHz"
    ([report §7](docs/REPORT.md#7-mebench-the-media-engine-m)).
+7. **A user-mode allocation in partition 5 hangs every system dialog**, even when the block is freed at once: the dialog
+   stays in INIT until the program exits. Found by bisection against the unchanged pspsdk sample
+   ([report §9](docs/REPORT.md#9-memmap-the-memory-map-m)).
+8. **The GE's automatic mip level ignores the screen.** It follows depth and the triangle's texel density, so with bias 0
+   every texture is ~2.2 levels blurrier than 1:1 in a usual perspective; PPSSPP picks the level differently and shows
+   it sharp.
 
 ## Running the benchmarks
 
 1. Unzip the release archive to the Memory Stick root, then launch **GEBENCH**, **MSBENCH**, **MEMBENCH**, **GESAMPV**,
-   **MEBENCH** or **POWERBENCH** from the XMB. For MEBENCH, read its [safety notes](mebench/README.md#safety-read-this-before-running-it) first.
+   **MEBENCH**, **POWERBENCH** or **MEMMAP** from the XMB. For MEBENCH, read its [safety notes](mebench/README.md#safety-read-this-before-running-it) first.
 2. Wait until the results appear, without pressing anything. Each benchmark explains its own buttons on screen
    and in its README.
 3. Press **SELECT** on a results screen to save a screenshot (`shotNNN.bmp`) next to the program.
@@ -230,9 +261,11 @@ More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emu
 | GESAMPV | ~15 s | [gesampv/README.md](gesampv/README.md) |
 | MEBENCH | ~1 min per clock; the Media Engine part runs only with an empty `me_on.txt` next to the EBOOT; power the PSP off afterwards | [mebench/README.md](mebench/README.md) |
 | POWERBENCH | ~13 min per clock (four 180 s phases); hold TRIANGLE at launch for the 15-min stress run | [powerbench/README.md](powerbench/README.md) |
+| MEMMAP | ~15 s, then the results pages; the sleep and dialog tests on page 8 are by hand | [memmap/README.md](memmap/README.md) |
 
 **Building from source:** install [pspdev](https://github.com/pspdev/pspdev), then run `make` in a benchmark folder.
-`./build_release.sh 1.3` builds all six and packs the release archive.
+`./build_release.sh 1.4` builds all seven and packs the release archive; `./build_release.sh 1.4 dist/PSPBench-1.3.zip`
+takes the six programs of 1.3 unchanged from that archive and builds only MEMMAP.
 
 ## How we measured
 
@@ -241,7 +274,7 @@ More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emu
   A coverage check reads the frame back to confirm that the triangles really were drawn.
 - Every test runs several times; the tables show the best and the median.
 - The real CPU clock is checked with a fixed timing loop, because the firmware's clock getters lie under ARK overclocking.
-- Five programs run in user mode only. MEBENCH takes over the Media Engine through ARK's kubridge. It writes only the
+- Six programs run in user mode only. MEBENCH takes over the Media Engine through ARK's kubridge. It writes only the
   registers listed in its README and never touches flash, NAND, IdStorage or syscon.
 - Test console:
   - PSP-3008, TA-095v2, firmware 6.61 with ARK.
@@ -250,7 +283,7 @@ More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emu
 ## Related
 
 - [SandstonePSPTools](https://github.com/SandstoneDev/SandstonePSPTools): crash catcher and frame profiler for PSP homebrew.
-  The GE-load sampler from GEBENCH is being added to its profiler.
+  The GE-load sampler from GEBENCH is being added to its profiler, and MEMMAP's `pspmem` library to its memory tools.
 - [psp-developer notes](https://github.com/SandstoneDev/psp-developer): practical notes for PSP homebrew development.
 
 ## License

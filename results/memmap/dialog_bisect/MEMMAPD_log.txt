@@ -1,0 +1,185 @@
+=== MEMMAPD build 3 (dialog test, small heap) ===
+boot clock measured 220.1 MHz; set 333/333/166 rc 0x00000000; getters 333/166; CPU MEASURED 330.3 MHz; buttons held at launch 0x00000000
+mode: dialog diagnostics (MEMMAPD: D1 and D2 run at once)
+--- dialog diagnostics (MEMMAPD, build 3): only the dialog test, no S1-S5 ---
+partition 2 size 53477376 B, free 44365056 B (largest 44107008 B); heap: PSP_HEAP_SIZE_KB(8192) (MEMMAPD: an 8 MB heap, the rest of partition 2 stays free)
+partition 5 (volatile area) largest block 4194304 B (256 B probe rc 04287541 ok; blocks freed at once, never touched)
+system language 1, button swap 1; displayed frame buffer 44000000 stride 512 format 3; sceGeEdramGetSize 2097152
+dialog params: pspsdk pspUtilityMsgDialogParams, size 580; priorities graphics 0x11 access 0x13 font 0x12 sound 0x10 (Sony's recommendation)
+statuses: 0 none, 1 init, 2 visible, 3 quit, 4 finished; ms after InitStart
+--- D1: at boot, before any memory test: 8888 frame buffers at stride 512 (MEMMAP's own format), volatile block never taken, system language ---
+D1 setup: -; frame buffer 8888 at 0 / 0x088000 stride 512
+D1: still INIT after 3010 ms:
+  [3 s] partition 2 free 44365056 B (largest 44107008 B)
+  [3 s] threads visible to user mode: 10 (10 existed before InitStart, 0 new)
+  [3 s] new modules: none (2 listed, 2 before InitStart)
+D1: not VISIBLE after 20010 ms (status 1):
+  [20 s] partition 2 free 44365056 B (largest 44107008 B)
+  [20 s] threads visible to user mode: 10 (10 existed before InitStart, 0 new)
+  [20 s] new modules: none (2 listed, 2 before InitStart)
+D1 result: InitStart rc 00000000; timeline ms:status 0:1
+D1 result: VISIBLE at -1 ms; NONE at -1 ms; aborted by the test; Abort rc 80110001; button 0; STUCK: the utility stays busy until the program exits
+D1 result: volatile TryLock probe rc 802B0200 CANNOT_LOCK_VMEM: someone holds the block (the dialog)
+D1 result: partition 2 free before 44365056 B (largest 44107008 B), lowest during 44365056 B (largest 44107008 B)
+D1 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+D1 never went back to NONE: stopping here. Launch again (SQUARE held) and start at D2.
+exit (TRIANGLE) from the dialog diagnostics
+
+=== MEMMAPD build 3 (dialog test, small heap) ===
+boot clock measured 220.1 MHz; set 333/333/166 rc 0x00000000; getters 333/166; CPU MEASURED 330.2 MHz; buttons held at launch 0x00008000
+mode: dialog diagnostics (MEMMAPD: D1 and D2 run at once)
+--- dialog diagnostics (MEMMAPD, build 3): only the dialog test, no S1-S5 ---
+partition 2 size 53477376 B, free 44365056 B (largest 44107008 B); heap: PSP_HEAP_SIZE_KB(8192) (MEMMAPD: an 8 MB heap, the rest of partition 2 stays free)
+partition 5 (volatile area) largest block 4194304 B (256 B probe rc 0428753F ok; blocks freed at once, never touched)
+system language 1, button swap 1; displayed frame buffer 44000000 stride 512 format 3; sceGeEdramGetSize 2097152
+dialog params: pspsdk pspUtilityMsgDialogParams, size 580; priorities graphics 0x11 access 0x13 font 0x12 sound 0x10 (Sony's recommendation)
+statuses: 0 none, 1 init, 2 visible, 3 quit, 4 finished; ms after InitStart
+--- D1: at boot, before any memory test: 8888 frame buffers at stride 512 (MEMMAP's own format), volatile block never taken, system language ---
+D1 setup: -; frame buffer 8888 at 0 / 0x088000 stride 512
+D1: still INIT after 3010 ms:
+  [3 s] partition 2 free 44365056 B (largest 44107008 B)
+  [3 s] threads visible to user mode: 10 (10 existed before InitStart, 0 new)
+  [3 s] new modules: none (2 listed, 2 before InitStart)
+D1: not VISIBLE after 20010 ms (status 1):
+  [20 s] partition 2 free 44365056 B (largest 44107008 B)
+  [20 s] threads visible to user mode: 10 (10 existed before InitStart, 0 new)
+  [20 s] new modules: none (2 listed, 2 before InitStart)
+D1 result: InitStart rc 00000000; timeline ms:status 0:1
+D1 result: VISIBLE at -1 ms; NONE at -1 ms; aborted by the test; Abort rc 80110001; button 0; STUCK: the utility stays busy until the program exits
+D1 result: volatile TryLock probe rc 802B0200 CANNOT_LOCK_VMEM: someone holds the block (the dialog)
+D1 result: partition 2 free before 44365056 B (largest 44107008 B), lowest during 44365056 B (largest 44107008 B)
+D1 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+D1 never went back to NONE: stopping here. Launch again (SQUARE held) and start at D2.
+--- D1: at boot, before any memory test: 8888 frame buffers at stride 512 (MEMMAP's own format), volatile block never taken, system language ---
+D1 setup: -; frame buffer 8888 at 0 / 0x088000 stride 512
+D1: sceUtilityMsgDialogInitStart rc 80110001 - not run (an earlier dialog of this launch never closed)
+D1 result: InitStart rc 80110001; timeline ms:status
+D1 result: VISIBLE at -1 ms; NONE at -1 ms; not closed; Abort rc 00000000; button 0; the utility is free again
+D1 result: partition 2 free before 44365056 B (largest 44107008 B), lowest during 44365056 B (largest 44107008 B)
+D1 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+--- D2: as D1, but the draw buffer is 16-bit 5650 (MEMMAP is already 8888 / 512: this is the control that says whether the format matters at all) ---
+D2 setup: -; frame buffer 5650 at 0 / 0x088000 stride 512
+D2: sceUtilityMsgDialogInitStart rc 80110001 - not run (an earlier dialog of this launch never closed)
+D2 result: InitStart rc 80110001; timeline ms:status
+D2 result: VISIBLE at -1 ms; NONE at -1 ms; not closed; Abort rc 00000000; button 0; the utility is free again
+D2 result: partition 2 free before 44365056 B (largest 44107008 B), lowest during 44365056 B (largest 44107008 B)
+D2 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+--- D3: as D1, with the whole newlib heap malloc'ed and held (256 KB, then 4 KB chunks, each touched): the 'exhausted heap' of a port ---
+D3 setup: malloc'ed 8380416 B in 93 chunks; frame buffer 8888 at 0 / 0x088000 stride 512
+D3: sceUtilityMsgDialogInitStart rc 80110001 - not run (an earlier dialog of this launch never closed)
+D3 result: InitStart rc 80110001; timeline ms:status
+D3 result: VISIBLE at -1 ms; NONE at -1 ms; not closed; Abort rc 00000000; button 0; the utility is free again
+D3 result: partition 2 free before 44365056 B (largest 44107008 B), lowest during 44365056 B (largest 44107008 B)
+D3 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+--- D4: as D1, with S4's test pattern written over VRAM 0x110000..0x1FFFFF (what S4 and the library's VRAM arena leave there) ---
+D4 setup: pattern over 0x110000..0x1FFFFF; frame buffer 8888 at 0 / 0x088000 stride 512
+D4: sceUtilityMsgDialogInitStart rc 80110001 - not run (an earlier dialog of this launch never closed)
+D4 result: InitStart rc 80110001; timeline ms:status
+D4 result: VISIBLE at -1 ms; NONE at -1 ms; not closed; Abort rc 00000000; button 0; the utility is free again
+D4 result: partition 2 free before 44365056 B (largest 44107008 B), lowest during 44365056 B (largest 44107008 B)
+D4 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+--- D5: as D1, with the dialog's language forced to English (1) instead of the system language (a font the dialog must load?) ---
+D5 setup: language 1 instead of the system's 1; frame buffer 8888 at 0 / 0x088000 stride 512
+D5: sceUtilityMsgDialogInitStart rc 80110001 - not run (an earlier dialog of this launch never closed)
+D5 result: InitStart rc 80110001; timeline ms:status
+D5 result: VISIBLE at -1 ms; NONE at -1 ms; not closed; Abort rc 00000000; button 0; the utility is free again
+D5 result: partition 2 free before 44365056 B (largest 44107008 B), lowest during 44365056 B (largest 44107008 B)
+D5 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+--- D6: as D1, with partition 2 taken down to 512 KB free (what pspsdk's default heap threshold leaves a port) ---
+D6 setup: 1 p2 blocks held; p2 free 782336 B, largest 524288 B; frame buffer 8888 at 0 / 0x088000 stride 512
+D6: sceUtilityMsgDialogInitStart rc 80110001 - not run (an earlier dialog of this launch never closed)
+D6 result: InitStart rc 80110001; timeline ms:status
+D6 result: VISIBLE at -1 ms; NONE at -1 ms; not closed; Abort rc 00000000; button 0; the utility is free again
+D6 result: partition 2 free before 782336 B (largest 524288 B), lowest during 782336 B (largest 524288 B)
+D6 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+exit (TRIANGLE) from the dialog diagnostics
+
+=== MEMMAPD build 3 (dialog test, small heap) ===
+boot clock measured 220.1 MHz; set 333/333/166 rc 0x00000000; getters 333/166; CPU MEASURED 330.3 MHz; buttons held at launch 0x00000000
+mode: dialog diagnostics (MEMMAPD: D1 and D2 run at once)
+--- dialog diagnostics (MEMMAPD, build 3): only the dialog test, no S1-S5 ---
+partition 2 size 53477376 B, free 44365056 B (largest 44107008 B); heap: PSP_HEAP_SIZE_KB(8192) (MEMMAPD: an 8 MB heap, the rest of partition 2 stays free)
+partition 5 (volatile area) largest block 4194304 B (256 B probe rc 0428753F ok; blocks freed at once, never touched)
+system language 1, button swap 1; displayed frame buffer 44000000 stride 512 format 3; sceGeEdramGetSize 2097152
+dialog params: pspsdk pspUtilityMsgDialogParams, size 580; priorities graphics 0x11 access 0x13 font 0x12 sound 0x10 (Sony's recommendation)
+statuses: 0 none, 1 init, 2 visible, 3 quit, 4 finished; ms after InitStart
+--- D1: at boot, before any memory test: 8888 frame buffers at stride 512 (MEMMAP's own format), volatile block never taken, system language ---
+D1 setup: -; frame buffer 8888 at 0 / 0x088000 stride 512
+D1: still INIT after 3010 ms:
+  [3 s] partition 2 free 44365056 B (largest 44107008 B)
+  [3 s] threads visible to user mode: 10 (10 existed before InitStart, 0 new)
+  [3 s] new modules: none (2 listed, 2 before InitStart)
+D1: not VISIBLE after 20010 ms (status 1):
+  [20 s] partition 2 free 44365056 B (largest 44107008 B)
+  [20 s] threads visible to user mode: 10 (10 existed before InitStart, 0 new)
+  [20 s] new modules: none (2 listed, 2 before InitStart)
+D1 result: InitStart rc 00000000; timeline ms:status 0:1
+D1 result: VISIBLE at -1 ms; NONE at -1 ms; aborted by the test; Abort rc 80110001; button 0; STUCK: the utility stays busy until the program exits
+D1 result: volatile TryLock probe rc 802B0200 CANNOT_LOCK_VMEM: someone holds the block (the dialog)
+D1 result: partition 2 free before 44365056 B (largest 44107008 B), lowest during 44365056 B (largest 44107008 B)
+D1 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+D1 never went back to NONE: stopping here. Launch again (SQUARE held) and start at D2.
+--- D2: as D1, but the draw buffer is 16-bit 5650 (MEMMAP is already 8888 / 512: this is the control that says whether the format matters at all) ---
+D2 setup: -; frame buffer 5650 at 0 / 0x088000 stride 512
+D2: sceUtilityMsgDialogInitStart rc 80110001 - not run (an earlier dialog of this launch never closed)
+D2 result: InitStart rc 80110001; timeline ms:status
+D2 result: VISIBLE at -1 ms; NONE at -1 ms; not closed; Abort rc 00000000; button 0; the utility is free again
+D2 result: partition 2 free before 44365056 B (largest 44107008 B), lowest during 44365056 B (largest 44107008 B)
+D2 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+--- D3: as D1, with the whole newlib heap malloc'ed and held (256 KB, then 4 KB chunks, each touched): the 'exhausted heap' of a port ---
+D3 setup: malloc'ed 8380416 B in 93 chunks; frame buffer 8888 at 0 / 0x088000 stride 512
+D3: sceUtilityMsgDialogInitStart rc 80110001 - not run (an earlier dialog of this launch never closed)
+D3 result: InitStart rc 80110001; timeline ms:status
+D3 result: VISIBLE at -1 ms; NONE at -1 ms; not closed; Abort rc 00000000; button 0; the utility is free again
+D3 result: partition 2 free before 44365056 B (largest 44107008 B), lowest during 44365056 B (largest 44107008 B)
+D3 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+--- D4: as D1, with S4's test pattern written over VRAM 0x110000..0x1FFFFF (what S4 and the library's VRAM arena leave there) ---
+D4 setup: pattern over 0x110000..0x1FFFFF; frame buffer 8888 at 0 / 0x088000 stride 512
+D4: sceUtilityMsgDialogInitStart rc 80110001 - not run (an earlier dialog of this launch never closed)
+D4 result: InitStart rc 80110001; timeline ms:status
+D4 result: VISIBLE at -1 ms; NONE at -1 ms; not closed; Abort rc 00000000; button 0; the utility is free again
+D4 result: partition 2 free before 44365056 B (largest 44107008 B), lowest during 44365056 B (largest 44107008 B)
+D4 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+--- D5: as D1, with the dialog's language forced to English (1) instead of the system language (a font the dialog must load?) ---
+D5 setup: language 1 instead of the system's 1; frame buffer 8888 at 0 / 0x088000 stride 512
+D5: sceUtilityMsgDialogInitStart rc 80110001 - not run (an earlier dialog of this launch never closed)
+D5 result: InitStart rc 80110001; timeline ms:status
+D5 result: VISIBLE at -1 ms; NONE at -1 ms; not closed; Abort rc 00000000; button 0; the utility is free again
+D5 result: partition 2 free before 44365056 B (largest 44107008 B), lowest during 44365056 B (largest 44107008 B)
+D5 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+--- D6: as D1, with partition 2 taken down to 512 KB free (what pspsdk's default heap threshold leaves a port) ---
+D6 setup: 1 p2 blocks held; p2 free 782336 B, largest 524288 B; frame buffer 8888 at 0 / 0x088000 stride 512
+D6: sceUtilityMsgDialogInitStart rc 80110001 - not run (an earlier dialog of this launch never closed)
+D6 result: InitStart rc 80110001; timeline ms:status
+D6 result: VISIBLE at -1 ms; NONE at -1 ms; not closed; Abort rc 00000000; button 0; the utility is free again
+D6 result: partition 2 free before 782336 B (largest 524288 B), lowest during 782336 B (largest 524288 B)
+D6 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+exit (HOME) from the dialog diagnostics
+
+=== MEMMAPD build 3 (dialog test, small heap) ===
+boot clock measured 220.2 MHz; set 333/333/166 rc 0x00000000; getters 333/166; CPU MEASURED 330.2 MHz; buttons held at launch 0x00000000
+mode: dialog diagnostics (MEMMAPD: D1 and D2 run at once)
+--- dialog diagnostics (MEMMAPD, build 3): only the dialog test, no S1-S5 ---
+partition 2 size 53477376 B, free 44365056 B (largest 44107008 B); heap: PSP_HEAP_SIZE_KB(8192) (MEMMAPD: an 8 MB heap, the rest of partition 2 stays free)
+partition 5 (volatile area) largest block 4194304 B (256 B probe rc 0428753F ok; blocks freed at once, never touched)
+system language 1, button swap 1; displayed frame buffer 44000000 stride 512 format 3; sceGeEdramGetSize 2097152
+dialog params: pspsdk pspUtilityMsgDialogParams, size 580; priorities graphics 0x11 access 0x13 font 0x12 sound 0x10 (Sony's recommendation)
+statuses: 0 none, 1 init, 2 visible, 3 quit, 4 finished; ms after InitStart
+--- D1: at boot, before any memory test: 8888 frame buffers at stride 512 (MEMMAP's own format), volatile block never taken, system language ---
+D1 setup: -; frame buffer 8888 at 0 / 0x088000 stride 512
+D1: still INIT after 3010 ms:
+  [3 s] partition 2 free 44365056 B (largest 44107008 B)
+  [3 s] threads visible to user mode: 10 (10 existed before InitStart, 0 new)
+  [3 s] new modules: none (2 listed, 2 before InitStart)
+D1: not VISIBLE after 20010 ms (status 1):
+  [20 s] partition 2 free 44365056 B (largest 44107008 B)
+  [20 s] threads visible to user mode: 10 (10 existed before InitStart, 0 new)
+  [20 s] new modules: none (2 listed, 2 before InitStart)
+D1 result: InitStart rc 00000000; timeline ms:status 0:1
+D1 result: VISIBLE at -1 ms; NONE at -1 ms; aborted by the test; Abort rc 80110001; button 0; STUCK: the utility stays busy until the program exits
+D1 result: volatile TryLock probe rc 802B0200 CANNOT_LOCK_VMEM: someone holds the block (the dialog)
+D1 result: partition 2 free before 44365056 B (largest 44107008 B), lowest during 44365056 B (largest 44107008 B)
+D1 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+D1 never went back to NONE: stopping here. Launch again (SQUARE held) and start at D2.
+exit (HOME) from the dialog diagnostics
+

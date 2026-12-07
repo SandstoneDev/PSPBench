@@ -1,0 +1,282 @@
+=== MEMMAP build 1 ===
+boot clock measured 451.9 MHz; set 333/333/166 rc 0x00000000; getters 333/166; CPU MEASURED 451.8 MHz; buttons held at launch 0x00000000
+about to call sceKernelTotalMemSize (SysMemUserForUser 0xACBD88CA)
+--- S1 model and partition map ---
+fw 0x06060110  CPU measured 451.8 MHz
+model: no user-mode API (sceKernelGetModel is SysMemForKernel only); RAM layout: 64 MB (partition 2 above 24 MB: MEMSIZE=1 honoured, e.g. ARK highmem)
+at main() (newlib already holds its heap block): TotalFreeMemSize 4456448  MaxFreeMemSize 4194304  TotalMemSize(p2) 53477376 (rc 0x03300000)
+addresses: main() 08805B28  main stack 0BABFDA8  first malloc 0885F980
+heap setting: PSP_HEAP_SIZE_KB(-4096) + PSP_HEAP_THRESHOLD_SIZE_KB(4096): heap = max free - 4 MB
+pid  rc(256 B)          largest block   at        steps
+  1  800200D6 ILLEGAL_PARTITION_ID   -
+  2  ok (uid 042A2507)     4194304 B   0B680000  15
+  3  800200D6 ILLEGAL_PARTITION_ID   -
+  4  800200D6 ILLEGAL_PARTITION_ID   -
+  5  ok (uid 042A2525)     4194304 B   08400000  15
+  6  ok (uid 0427E143)     4194304 B   0B680000  15
+  7  800200D2 ILLEGAL_ARGUMENT       -
+  8  800200D6 ILLEGAL_PARTITION_ID   -
+  9  800200D6 ILLEGAL_PARTITION_ID   -
+ 10  800200D2 ILLEGAL_ARGUMENT       -
+ 11  800200D6 ILLEGAL_PARTITION_ID   -
+ 12  800200D6 ILLEGAL_PARTITION_ID   -
+p6 vs p2: holding p2's largest block, p6 rc 0x800200D9 -> p6 is the same memory as p2
+p2 greedy: 2 blocks, 4452352 bytes in all (TotalFreeMemSize now 4452352)
+newlib heap: malloc gave 48357376 bytes in 277 chunks (256 KB, then 4 KB), 0885F980..0B67EAC0
+with the heap exhausted, partition 2 still has a 4194304-byte block (the gap outside the heap)
+after free: mallinfo arena 2304, in use 632, free 1672
+--- RAM speed (heap buffer 0885F980) ---
+heap 1 MB: read cached 323.2 uncached 47.2 MB/s; write cached 233.6 uncached 293.9 MB/s; latency cached 158.9 uncached 122.7 ns; DMA heap->heap 269.8 MB/s (rc 0x00000000)
+heap 16 KB x64 (L1 after pass 1): read 754.4 uncached 47.1 MB/s; write 526.4 uncached 293.9 MB/s; latency hot 10.5 uncached 121.6 ns; DMA 16 KB 180.0 MB/s
+--- S2 volatile memory ---
+about to call sceKernelVolatileMemTryLock(0, ...)
+TryLock rc 0x00000000   addr 08400000  size 4194304
+TryLock again while held: rc 0x802B0200 CANNOT_LOCK_VMEM
+partition 5 while locked: rc(256 B) 0x800200D9 FAILED_ALLOC_MEMBLOCK, largest block 0 (not touched)
+pattern over 4194304 bytes: 0 bad words (uncached + cached read)
+volatile 1024 KB: read cached 323.2 uncached 47.2 MB/s; write cached 233.5 uncached 293.9 MB/s; latency cached 158.9 uncached 122.7 ns; DMA heap->vol 270.7 (rc 0x00000000) vol->heap 270.7 (rc 0x00000000)
+Unlock rc 0x00000000
+blocking Lock: rc 0x00000000  addr 08400000 size 4194304; Unlock rc 0x00000000
+power callback so far: suspends 0 resumes 0 volatile given back 0
+--- S4 VRAM ---
+sceGeEdramGetSize 2097152 (0x200000)  sceGeEdramGetAddr 04000000
+pattern over the 983040-byte test area at +0x110000: 0 bad words
+VRAM 960 KB: read cached 378.2 uncached 60.2 MB/s; write cached 304.1 uncached 222.2 MB/s; latency cached 94.5 uncached 77.0 ns; DMA heap->VRAM 477.9 (rc 0x00000000) VRAM->heap 656.7 (rc 0x00000000)
+free VRAM of typical setups (480x272 drawn, stride 512), at GetSize and at 4 MB (phase 2):
+  16-bit colour x2, no depth                   uses  557056, leaves 1540096 bytes of 2097152
+  16-bit colour x2 + 16-bit depth (library default) uses  835584, leaves 1261568 bytes of 2097152
+  32-bit colour x2 + 16-bit depth              uses 1392640, leaves  704512 bytes of 2097152
+  this program (32-bit text screen + depth slot) uses 1114112, leaves  983040 bytes of 2097152
+  16-bit colour x2 + 16-bit depth (library default) uses  835584, leaves 3358720 bytes of 4194304
+  32-bit colour x2 + 16-bit depth              uses 1392640, leaves 2801664 bytes of 4194304
+--- S3 scratchpad 0x00010000, 16384 bytes ---
+S3 step: read one word through the cached view 0x00010000
+read ok: word 0 = 0x00000000
+S3 step: read one word through the uncached view 0x40010000
+read ok: word 0 = 0x00000000
+S3 step: save the 16 KB (uncached reads)
+saved; 0 of 4096 words are not zero
+S3 step: write one word through the uncached view and read it back
+write ok: wrote 0xFFFFFFFF, read 0xFFFFFFFF -> same
+S3 step: write through the cached view, read through the uncached view
+uncached view right after the cached store: 0x00000000 (not yet: the D-cache held it); after a writeback: 0x13579BDF
+S3 step: pattern test, cached and uncached views
+pattern: 0 bad words (3 passes)
+S3 step: speed: read / write / latency, cached and uncached views
+scratch (x64 passes of 16 KB): read cached 769.9 uncached 134.4 MB/s; write cached 529.3 uncached 223.0 MB/s; latency cold-cached 80.7 uncached 33.7 ns
+S3 step: DMA: sceDmacMemcpy heap -> scratchpad and back, 16 KB
+DMA heap->scratch 237.4 MB/s (rc 0x00000000), scratch->heap 315.1 MB/s (rc 0x00000000)
+S3 step: restore the original 16 KB
+S3 done: the scratchpad is usable from user mode
+--- S5 library pspmem ---
+pspmem_init rc 0 (flags 0x1: scratchpad on), volatile held
+S5 HEAP     a=08A5F9C0 (1048576 B) b=08B5FA00 (262144 B) bad words 0, aligned yes, free 5752 -> 1656
+S5 VOLATILE a=08400000 (2097152 B) b=08600000 (2097152 B) bad words 0, aligned yes, free 4194304 -> 4194304
+S5 SCRATCH  a=00010000 (8192 B) b=00012000 (8192 B) bad words 0, aligned yes, free 16384 -> 16384
+S5 VRAM     a=04110000 (491520 B) b=04188000 (491520 B) bad words 0, aligned yes, free 983040 -> 983040
+S5 VOLATILE alloc(1000, align 4096) = 08400000
+S5 SCRATCH  alloc(1000, align 4096) = 00010000
+S5 VRAM     alloc(1000, align 4096) = 04110000
+HEAP     newlib arena 2050 KB, in use 2048 KB, free 1 KB
+VOLATILE 4096 KB @08400000: 0 used, free 4096 KB, max 4096 KB, held g1
+SCRATCH  16 KB @00010000: 0 used, free 16 KB, max 16 KB
+VRAM     960 KB @04110000: 0 used, free 960 KB, max 960 KB
+--- summary (bytes) ---
+heap (malloc)          48357376
+partition 2 reserve    4194304 (outside the heap: thread stacks / IO need part of it)
+volatile               4194304
+scratchpad             16384
+VRAM free              1261568 (GetSize 2097152 minus 16-bit double buffer + depth)
+TOTAL beyond the heap  5472256 = 5.22 MB (+ 4.00 MB partition reserve)
+=== MEMMAP build 1 ===
+boot clock measured 451.9 MHz; set 333/333/166 rc 0x00000000; getters 333/166; CPU MEASURED 451.3 MHz; buttons held at launch 0x00000000
+about to call sceKernelTotalMemSize (SysMemUserForUser 0xACBD88CA)
+--- S1 model and partition map ---
+fw 0x06060110  CPU measured 451.3 MHz
+model: no user-mode API (sceKernelGetModel is SysMemForKernel only); RAM layout: 64 MB (partition 2 above 24 MB: MEMSIZE=1 honoured, e.g. ARK highmem)
+at main() (newlib already holds its heap block): TotalFreeMemSize 4456448  MaxFreeMemSize 4194304  TotalMemSize(p2) 53477376 (rc 0x03300000)
+addresses: main() 08805B28  main stack 0BABFDA8  first malloc 0885F980
+heap setting: PSP_HEAP_SIZE_KB(-4096) + PSP_HEAP_THRESHOLD_SIZE_KB(4096): heap = max free - 4 MB
+pid  rc(256 B)          largest block   at        steps
+  1  800200D6 ILLEGAL_PARTITION_ID   -
+  2  ok (uid 042A2507)     4194304 B   0B680000  15
+  3  800200D6 ILLEGAL_PARTITION_ID   -
+  4  800200D6 ILLEGAL_PARTITION_ID   -
+  5  ok (uid 042A2525)     4194304 B   08400000  15
+  6  ok (uid 0427E143)     4194304 B   0B680000  15
+  7  800200D2 ILLEGAL_ARGUMENT       -
+  8  800200D6 ILLEGAL_PARTITION_ID   -
+  9  800200D6 ILLEGAL_PARTITION_ID   -
+ 10  800200D2 ILLEGAL_ARGUMENT       -
+ 11  800200D6 ILLEGAL_PARTITION_ID   -
+ 12  800200D6 ILLEGAL_PARTITION_ID   -
+p6 vs p2: holding p2's largest block, p6 rc 0x800200D9 -> p6 is the same memory as p2
+p2 greedy: 2 blocks, 4452352 bytes in all (TotalFreeMemSize now 4452352)
+newlib heap: malloc gave 48357376 bytes in 277 chunks (256 KB, then 4 KB), 0885F980..0B67EAC0
+with the heap exhausted, partition 2 still has a 4194304-byte block (the gap outside the heap)
+after free: mallinfo arena 2304, in use 632, free 1672
+--- RAM speed (heap buffer 0885F980) ---
+heap 1 MB: read cached 323.1 uncached 47.2 MB/s; write cached 233.5 uncached 293.9 MB/s; latency cached 158.9 uncached 122.7 ns; DMA heap->heap 270.9 MB/s (rc 0x00000000)
+heap 16 KB x64 (L1 after pass 1): read 754.9 uncached 47.1 MB/s; write 526.1 uncached 293.9 MB/s; latency hot 10.6 uncached 121.7 ns; DMA 16 KB 180.0 MB/s
+--- S2 volatile memory ---
+about to call sceKernelVolatileMemTryLock(0, ...)
+TryLock rc 0x00000000   addr 08400000  size 4194304
+TryLock again while held: rc 0x802B0200 CANNOT_LOCK_VMEM
+partition 5 while locked: rc(256 B) 0x800200D9 FAILED_ALLOC_MEMBLOCK, largest block 0 (not touched)
+pattern over 4194304 bytes: 0 bad words (uncached + cached read)
+volatile 1024 KB: read cached 323.1 uncached 47.2 MB/s; write cached 233.5 uncached 293.8 MB/s; latency cached 158.9 uncached 122.7 ns; DMA heap->vol 270.3 (rc 0x00000000) vol->heap 270.8 (rc 0x00000000)
+Unlock rc 0x00000000
+blocking Lock: rc 0x00000000  addr 08400000 size 4194304; Unlock rc 0x00000000
+power callback so far: suspends 0 resumes 0 volatile given back 0
+--- S4 VRAM ---
+sceGeEdramGetSize 2097152 (0x200000)  sceGeEdramGetAddr 04000000
+pattern over the 983040-byte test area at +0x110000: 0 bad words
+VRAM 960 KB: read cached 378.2 uncached 60.1 MB/s; write cached 304.1 uncached 222.2 MB/s; latency cached 94.6 uncached 77.0 ns; DMA heap->VRAM 477.7 (rc 0x00000000) VRAM->heap 657.1 (rc 0x00000000)
+free VRAM of typical setups (480x272 drawn, stride 512), at GetSize and at 4 MB (phase 2):
+  16-bit colour x2, no depth                   uses  557056, leaves 1540096 bytes of 2097152
+  16-bit colour x2 + 16-bit depth (library default) uses  835584, leaves 1261568 bytes of 2097152
+  32-bit colour x2 + 16-bit depth              uses 1392640, leaves  704512 bytes of 2097152
+  this program (32-bit text screen + depth slot) uses 1114112, leaves  983040 bytes of 2097152
+  16-bit colour x2 + 16-bit depth (library default) uses  835584, leaves 3358720 bytes of 4194304
+  32-bit colour x2 + 16-bit depth              uses 1392640, leaves 2801664 bytes of 4194304
+--- S3 scratchpad 0x00010000, 16384 bytes ---
+S3 step: read one word through the cached view 0x00010000
+read ok: word 0 = 0x00000000
+S3 step: read one word through the uncached view 0x40010000
+read ok: word 0 = 0x00000000
+S3 step: save the 16 KB (uncached reads)
+saved; 0 of 4096 words are not zero
+S3 step: write one word through the uncached view and read it back
+write ok: wrote 0xFFFFFFFF, read 0xFFFFFFFF -> same
+S3 step: write through the cached view, read through the uncached view
+uncached view right after the cached store: 0x00000000 (not yet: the D-cache held it); after a writeback: 0x13579BDF
+S3 step: pattern test, cached and uncached views
+pattern: 0 bad words (3 passes)
+S3 step: speed: read / write / latency, cached and uncached views
+scratch (x64 passes of 16 KB): read cached 771.0 uncached 134.4 MB/s; write cached 529.3 uncached 222.9 MB/s; latency cold-cached 80.8 uncached 33.7 ns
+S3 step: DMA: sceDmacMemcpy heap -> scratchpad and back, 16 KB
+DMA heap->scratch 234.1 MB/s (rc 0x00000000), scratch->heap 321.3 MB/s (rc 0x00000000)
+S3 step: restore the original 16 KB
+S3 done: the scratchpad is usable from user mode
+--- S5 library pspmem ---
+pspmem_init rc 0 (flags 0x1: scratchpad on), volatile held
+S5 HEAP     a=08A5F9C0 (1048576 B) b=08B5FA00 (262144 B) bad words 0, aligned yes, free 5752 -> 1656
+S5 VOLATILE a=08400000 (2097152 B) b=08600000 (2097152 B) bad words 0, aligned yes, free 4194304 -> 4194304
+S5 SCRATCH  a=00010000 (8192 B) b=00012000 (8192 B) bad words 0, aligned yes, free 16384 -> 16384
+S5 VRAM     a=04110000 (491520 B) b=04188000 (491520 B) bad words 0, aligned yes, free 983040 -> 983040
+S5 VOLATILE alloc(1000, align 4096) = 08400000
+S5 SCRATCH  alloc(1000, align 4096) = 00010000
+S5 VRAM     alloc(1000, align 4096) = 04110000
+HEAP     newlib arena 2050 KB, in use 2048 KB, free 1 KB
+VOLATILE 4096 KB @08400000: 0 used, free 4096 KB, max 4096 KB, held g1
+SCRATCH  16 KB @00010000: 0 used, free 16 KB, max 16 KB
+VRAM     960 KB @04110000: 0 used, free 960 KB, max 960 KB
+--- summary (bytes) ---
+heap (malloc)          48357376
+partition 2 reserve    4194304 (outside the heap: thread stacks / IO need part of it)
+volatile               4194304
+scratchpad             16384
+VRAM free              1261568 (GetSize 2097152 minus 16-bit double buffer + depth)
+TOTAL beyond the heap  5472256 = 5.22 MB (+ 4.00 MB partition reserve)
+--- dialog test: volatile held before the dialog ---
+sceUtilityMsgDialogInitStart rc 0x00000000
+with the volatile memory held: status 1 after 3002 ms (the dialog waits)
+released the block (rc 0x00000000): status 1 after 5005 ms
+Abort rc 0x80110001; status 1 after 5004 ms (0 = closed)
+pspmem_volatile_reacquire rc 0x802B0200, generation 2
+=== MEMMAP build 1 ===
+boot clock measured 330.5 MHz; set 333/333/166 rc 0x00000000; getters 333/166; CPU MEASURED 330.4 MHz; buttons held at launch 0x00000000
+about to call sceKernelTotalMemSize (SysMemUserForUser 0xACBD88CA)
+--- S1 model and partition map ---
+fw 0x06060110  CPU measured 330.4 MHz
+model: no user-mode API (sceKernelGetModel is SysMemForKernel only); RAM layout: 24 MB user partition (PSP-1000, or a 64 MB PSP without the big layout)
+at main() (newlib already holds its heap block): TotalFreeMemSize 4456448  MaxFreeMemSize 4194304  TotalMemSize(p2) 25165824 (rc 0x01800000)
+addresses: main() 08805B28  main stack 09FBFDA8  first malloc 0885F980
+heap setting: PSP_HEAP_SIZE_KB(-4096) + PSP_HEAP_THRESHOLD_SIZE_KB(4096): heap = max free - 4 MB
+pid  rc(256 B)          largest block   at        steps
+  1  800200D6 ILLEGAL_PARTITION_ID   -
+  2  ok (uid 0428757B)     4194304 B   09B80000  15
+  3  800200D6 ILLEGAL_PARTITION_ID   -
+  4  800200D6 ILLEGAL_PARTITION_ID   -
+  5  ok (uid 04287519)     4194304 B   08400000  15
+  6  ok (uid 04286C37)     4194304 B   09B80000  15
+  7  800200D2 ILLEGAL_ARGUMENT       -
+  8  800200D6 ILLEGAL_PARTITION_ID   -
+  9  800200D6 ILLEGAL_PARTITION_ID   -
+ 10  800200D2 ILLEGAL_ARGUMENT       -
+ 11  800200D6 ILLEGAL_PARTITION_ID   -
+ 12  800200D6 ILLEGAL_PARTITION_ID   -
+p6 vs p2: holding p2's largest block, p6 rc 0x800200D9 -> p6 is the same memory as p2
+p2 greedy: 2 blocks, 4452352 bytes in all (TotalFreeMemSize now 4452352)
+newlib heap: malloc gave 20045824 bytes in 106 chunks (256 KB, then 4 KB), 0885F980..09B7E010
+with the heap exhausted, partition 2 still has a 4194304-byte block (the gap outside the heap)
+after free: mallinfo arena 2304, in use 632, free 1672
+--- RAM speed (heap buffer 0885F980) ---
+heap 1 MB: read cached 235.1 uncached 33.9 MB/s; write cached 169.8 uncached 212.0 MB/s; latency cached 219.1 uncached 169.9 ns; DMA heap->heap 195.5 MB/s (rc 0x00000000)
+heap 16 KB x64 (L1 after pass 1): read 550.7 uncached 34.0 MB/s; write 384.1 uncached 212.0 MB/s; latency hot 14.3 uncached 167.5 ns; DMA 16 KB 130.0 MB/s
+--- S2 volatile memory ---
+about to call sceKernelVolatileMemTryLock(0, ...)
+TryLock rc 0x00000000   addr 08400000  size 4194304
+TryLock again while held: rc 0x802B0200 CANNOT_LOCK_VMEM
+partition 5 while locked: rc(256 B) 0x800200D9 FAILED_ALLOC_MEMBLOCK, largest block 0 (not touched)
+pattern over 4194304 bytes: 0 bad words (uncached + cached read)
+volatile 1024 KB: read cached 235.1 uncached 34.0 MB/s; write cached 169.8 uncached 212.0 MB/s; latency cached 218.7 uncached 169.9 ns; DMA heap->vol 195.8 (rc 0x00000000) vol->heap 195.7 (rc 0x00000000)
+Unlock rc 0x00000000
+blocking Lock: rc 0x00000000  addr 08400000 size 4194304; Unlock rc 0x00000000
+power callback so far: suspends 0 resumes 0 volatile given back 0
+--- S4 VRAM ---
+sceGeEdramGetSize 2097152 (0x200000)  sceGeEdramGetAddr 04000000
+pattern over the 983040-byte test area at +0x110000: 0 bad words
+VRAM 960 KB: read cached 275.3 uncached 43.5 MB/s; write cached 220.4 uncached 160.8 MB/s; latency cached 130.9 uncached 106.3 ns; DMA heap->VRAM 343.7 (rc 0x00000000) VRAM->heap 473.8 (rc 0x00000000)
+free VRAM of typical setups (480x272 drawn, stride 512), at GetSize and at 4 MB (phase 2):
+  16-bit colour x2, no depth                   uses  557056, leaves 1540096 bytes of 2097152
+  16-bit colour x2 + 16-bit depth (library default) uses  835584, leaves 1261568 bytes of 2097152
+  32-bit colour x2 + 16-bit depth              uses 1392640, leaves  704512 bytes of 2097152
+  this program (32-bit text screen + depth slot) uses 1114112, leaves  983040 bytes of 2097152
+  16-bit colour x2 + 16-bit depth (library default) uses  835584, leaves 3358720 bytes of 4194304
+  32-bit colour x2 + 16-bit depth              uses 1392640, leaves 2801664 bytes of 4194304
+--- S3 scratchpad 0x00010000, 16384 bytes ---
+S3 step: read one word through the cached view 0x00010000
+read ok: word 0 = 0x00000000
+S3 step: read one word through the uncached view 0x40010000
+read ok: word 0 = 0x00000000
+S3 step: save the 16 KB (uncached reads)
+saved; 0 of 4096 words are not zero
+S3 step: write one word through the uncached view and read it back
+write ok: wrote 0xFFFFFFFF, read 0xFFFFFFFF -> same
+S3 step: write through the cached view, read through the uncached view
+uncached view right after the cached store: 0x00000000 (not yet: the D-cache held it); after a writeback: 0x13579BDF
+S3 step: pattern test, cached and uncached views
+pattern: 0 bad words (3 passes)
+S3 step: speed: read / write / latency, cached and uncached views
+scratch (x64 passes of 16 KB): read cached 562.8 uncached 97.4 MB/s; write cached 385.9 uncached 161.5 MB/s; latency cold-cached 111.5 uncached 46.1 ns
+S3 step: DMA: sceDmacMemcpy heap -> scratchpad and back, 16 KB
+DMA heap->scratch 168.9 MB/s (rc 0x00000000), scratch->heap 227.6 MB/s (rc 0x00000000)
+S3 step: restore the original 16 KB
+S3 done: the scratchpad is usable from user mode
+--- S5 library pspmem ---
+pspmem_init rc 0 (flags 0x1: scratchpad on), volatile held
+S5 HEAP     a=08A5F9C0 (1048576 B) b=08B5FA00 (262144 B) bad words 0, aligned yes, free 5752 -> 1656
+S5 VOLATILE a=08400000 (2097152 B) b=08600000 (2097152 B) bad words 0, aligned yes, free 4194304 -> 4194304
+S5 SCRATCH  a=00010000 (8192 B) b=00012000 (8192 B) bad words 0, aligned yes, free 16384 -> 16384
+S5 VRAM     a=04110000 (491520 B) b=04188000 (491520 B) bad words 0, aligned yes, free 983040 -> 983040
+S5 VOLATILE alloc(1000, align 4096) = 08400000
+S5 SCRATCH  alloc(1000, align 4096) = 00010000
+S5 VRAM     alloc(1000, align 4096) = 04110000
+HEAP     newlib arena 2050 KB, in use 2048 KB, free 1 KB
+VOLATILE 4096 KB @08400000: 0 used, free 4096 KB, max 4096 KB, held g1
+SCRATCH  16 KB @00010000: 0 used, free 16 KB, max 16 KB
+VRAM     960 KB @04110000: 0 used, free 960 KB, max 960 KB
+--- summary (bytes) ---
+heap (malloc)          20045824
+partition 2 reserve    4194304 (outside the heap: thread stacks / IO need part of it)
+volatile               4194304
+scratchpad             16384
+VRAM free              1261568 (GetSize 2097152 minus 16-bit double buffer + depth)
+TOTAL beyond the heap  5472256 = 5.22 MB (+ 4.00 MB partition reserve)
+--- dialog test: volatile held before the dialog ---
+sceUtilityMsgDialogInitStart rc 0x00000000
+with the volatile memory held: status 1 after 3002 ms (the dialog waits)
+released the block (rc 0x00000000): status 1 after 5004 ms
+Abort rc 0x80110001; status 1 after 5005 ms (0 = closed)
+pspmem_volatile_reacquire rc 0x802B0200, generation 2

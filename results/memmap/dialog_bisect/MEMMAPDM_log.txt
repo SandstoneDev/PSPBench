@@ -1,0 +1,10 @@
+=== MEMMAPD build 3 (dialog test, small heap) ===
+boot clock measured 220.1 MHz; set 333/333/166 rc 0x00000000; getters 333/166; CPU MEASURED 330.2 MHz; buttons held at launch 0x00000000
+mode: dialog diagnostics (MEMMAPD: D1 and D2 run at once)
+--- dialog diagnostics (MEMMAPD, build 3): only the dialog test, no S1-S5 ---
+partition 2 size 53477376 B, free 43296512 B (largest 43038464 B); heap: PSP_HEAP_SIZE_KB(8192) (MEMMAPD: an 8 MB heap, the rest of partition 2 stays free)
+partition 5 (volatile area) largest block 4194304 B (256 B probe rc 042A5A41 ok; blocks freed at once, never touched)
+system language 1, button swap 1; displayed frame buffer 44000000 stride 512 format 3; sceGeEdramGetSize 2097152
+dialog params: pspsdk pspUtilityMsgDialogParams, size 580; priorities graphics 0x11 access 0x13 font 0x12 sound 0x10 (Sony's recommendation)
+statuses: 0 none, 1 init, 2 visible, 3 quit, 4 finished; ms after InitStart
+--- D1 (MEMMAPD-minus): the pspsdk sample's SetupGu + ShowMessageDialog, verbatim ---

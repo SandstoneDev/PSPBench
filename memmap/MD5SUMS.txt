@@ -1,0 +1,4 @@
+b12575374b1ccb8b86fb490db28ad018  EBOOT.PBP
+eb2f0b97bf770a7d0cd3ccfd7308a64b  MEMMAP.elf
+c4101e7a56bab41e864320e094c1f7b4  memmapd/EBOOT.PBP
+bb450aaab39da7a5fffa9643a6faa1b2  memmapd/MEMMAPD.elf

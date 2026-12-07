@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds all six programs and packs one release archive:
+# Builds all seven programs and packs one release archive:
 #
 #   dist/PSPBench-<version>.zip
 #     PSP/GAME/GEBENCH/EBOOT.PBP
@@ -8,6 +8,7 @@
 #     PSP/GAME/GESAMPV/EBOOT.PBP
 #     PSP/GAME/MEBENCH/EBOOT.PBP
 #     PSP/GAME/POWERBENCH/EBOOT.PBP
+#     PSP/GAME/MEMMAP/EBOOT.PBP
 #
 # Unzip it to the root of the Memory Stick; the programs then appear in the XMB under Game.
 #
@@ -15,19 +16,42 @@
 # The user creates the empty file next to the EBOOT to let it take over the Media Engine
 # (see mebench/README.md, "Safety").
 #
+# MEMMAP ships without MEMMAPD, its dialog diagnostics variant (make DIAG_EBOOT=1): that one is a
+# diagnostic, and only its source is published.
+#
+# A release should ship only binaries that ran on the console. Give the previous release archive as the
+# second argument to take every program it contains from it, unchanged, and build only the programs it
+# does not contain:
+#
+#   ./build_release.sh 1.4 dist/PSPBench-1.3.zip     (builds MEMMAP, takes the other six from 1.3)
+#   ./build_release.sh 1.4                           (builds all seven from source)
+#
 # Needs pspdev on PATH (psp-config must work), python3 (the MEBENCH code checks), a host gcc (the POWERBENCH
-# reference constants) and the "zip" tool.
-# Usage:  ./build_release.sh 1.3
+# reference constants), and the "zip" and "unzip" tools.
 set -e
 
 VERSION="${1:-dev}"
+PREV="${2:-}"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 STAGE="$ROOT/dist/stage"
 OUT="$ROOT/dist/PSPBench-$VERSION.zip"
+PREVDIR="$ROOT/dist/prev_release"
 
-rm -rf "$STAGE" "$OUT"
-for BENCH in gebench msbench membench gesampv mebench powerbench; do
+rm -rf "$STAGE" "$OUT" "$PREVDIR"
+if [ -n "$PREV" ]; then
+	[ -f "$PREV" ] || { echo "previous release archive not found: $PREV"; exit 1; }
+	mkdir -p "$PREVDIR"
+	unzip -q "$PREV" 'PSP/GAME/*' -d "$PREVDIR"
+fi
+
+for BENCH in gebench msbench membench gesampv mebench powerbench memmap; do
 	NAME="$(echo "$BENCH" | tr 'a-z' 'A-Z')"
+	mkdir -p "$STAGE/PSP/GAME/$NAME"
+	if [ -n "$PREV" ] && [ -f "$PREVDIR/PSP/GAME/$NAME/EBOOT.PBP" ]; then
+		cp "$PREVDIR/PSP/GAME/$NAME/EBOOT.PBP" "$STAGE/PSP/GAME/$NAME/EBOOT.PBP"
+		echo "== $NAME: taken unchanged from $(basename "$PREV")"
+		continue
+	fi
 	echo "== building $NAME"
 	make -C "$ROOT/$BENCH" clean >/dev/null
 	if [ "$BENCH" = mebench ]; then
@@ -53,12 +77,16 @@ for BENCH in gebench msbench membench gesampv mebench powerbench; do
 		make -C "$ROOT/powerbench"
 		echo "   POWERBENCH: host constants OK"
 	else
+		# MEMMAP: as memmap/build.sh without MEMMAPD and the smoke builds. The clean above matters:
+		# build.mak's PARAM.SFO rule has no prerequisites, so a stale SFO could lose MEMSIZE=1.
 		make -C "$ROOT/$BENCH"
 	fi
-	mkdir -p "$STAGE/PSP/GAME/$NAME"
 	cp "$ROOT/$BENCH/EBOOT.PBP" "$STAGE/PSP/GAME/$NAME/EBOOT.PBP"
 done
+rm -rf "$PREVDIR"
 
 cp "$ROOT/README.md" "$ROOT/README.ru.md" "$ROOT/LICENSE" "$STAGE/"
 (cd "$STAGE" && zip -r -9 "$OUT" .)
+echo "== EBOOT md5:"
+(cd "$STAGE" && md5sum PSP/GAME/*/EBOOT.PBP)
 echo "== release archive: $OUT"

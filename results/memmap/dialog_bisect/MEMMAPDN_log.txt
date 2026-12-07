@@ -1,0 +1,25 @@
+=== MEMMAPD build 3 (dialog test, small heap) ===
+boot clock measured 220.1 MHz; set 333/333/166 rc 0x00000000; getters 333/166; CPU MEASURED 330.2 MHz; buttons held at launch 0x00000000
+mode: dialog diagnostics (MEMMAPD: D1 and D2 run at once)
+--- dialog diagnostics (MEMMAPD, build 3): only the dialog test, no S1-S5 ---
+partition 2 size 53477376 B, free 44365312 B (largest 44107264 B); heap: PSP_HEAP_SIZE_KB(8192) (MEMMAPD: an 8 MB heap, the rest of partition 2 stays free)
+partition 5 (volatile area) largest block 0 B (256 B probe rc 00000001 ok; blocks freed at once, never touched)
+system language 1, button swap 1; displayed frame buffer 44000000 stride 512 format 3; sceGeEdramGetSize 2097152
+dialog params: pspsdk pspUtilityMsgDialogParams, size 580; priorities graphics 0x11 access 0x13 font 0x12 sound 0x10 (Sony's recommendation)
+statuses: 0 none, 1 init, 2 visible, 3 quit, 4 finished; ms after InitStart
+--- D1: at boot, before any memory test: 8888 frame buffers at stride 512 (MEMMAP's own format), volatile block never taken, system language ---
+D1 setup: -; frame buffer 8888 at 0 / 0x088000 stride 512
+D1 result: InitStart rc 00000000; timeline ms:status 0:1 491:2 30220:3 30238:4 30254:0
+D1 result: VISIBLE at 491 ms; NONE at 30254 ms; closed by the owner; Abort rc 00000000; button 0; the utility is free again
+D1 result: partition 2 free before 44365312 B (largest 44107264 B), lowest during 44365312 B (largest 44107264 B)
+D1 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+D1 after: partition 5 largest block 0 B (256 B probe rc 00000001 ok)
+--- D2: as D1, but the draw buffer is 16-bit 5650 (MEMMAP is already 8888 / 512: this is the control that says whether the format matters at all) ---
+D2 setup: -; frame buffer 5650 at 0 / 0x088000 stride 512
+D2 result: InitStart rc 00000000; timeline ms:status 0:1 491:2 1992:3 2009:4 2025:0
+D2 result: VISIBLE at 491 ms; NONE at 2025 ms; closed by the owner; Abort rc 00000000; button 0; the utility is free again
+D2 result: partition 2 free before 44365312 B (largest 44107264 B), lowest during 44365312 B (largest 44107264 B)
+D2 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+D2 after: partition 5 largest block 0 B (256 B probe rc 00000001 ok)
+exit (TRIANGLE) from the dialog diagnostics
+

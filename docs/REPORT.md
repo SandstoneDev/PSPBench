@@ -50,7 +50,7 @@ Answer: **yes, it is real.**
 | Custom firmware | ARK. Its active settings file is `PSP/SAVEDATA/ARK_01234/SETTINGS.TXT`: `cpuclock:333`, `mscache:16k` |
 | Memory card | KIOXIA microSDXC 64 GB, UHS-I U1, in an unbranded microSD → Memory Stick PRO Duo adapter (marking OS-0003MS). FAT32, 32 KiB clusters |
 | Clocks | 333/166 MHz, confirmed with a fixed 5-cycle loop: 30 238 µs per 2M iterations ≈ 331 MHz. ARK "443": 22 066 µs ≈ 453 MHz; MEBENCH's instruction chains measured 454.0 MHz on both cores |
-| Toolchain | pspdev. GEBENCH, MSBENCH, MEMBENCH, GESAMPV and POWERBENCH run in user mode only. MEBENCH calls kernel mode through ARK's kubridge (section 7) |
+| Toolchain | pspdev. GEBENCH, MSBENCH, MEMBENCH, GESAMPV, POWERBENCH and MEMMAP run in user mode only. MEBENCH calls kernel mode through ARK's kubridge (section 7) |
 
 ## 3. GEBENCH: Graphics Engine throughput
 
@@ -307,6 +307,10 @@ Screenshots: [333](../screenshots/gebench/psp3008_b9_texture_formats_333.png), [
   That is +56% over no mipmaps (270) and 2.9× the unbiased mipmaps (145).
 - The price is sharpness: the GE samples the half-size level.
 - A bias of +0.25 changes nothing.
+- These rows measure the fill rate of a fixed setup (an orthographic view). They do not say which bias a 3D scene
+  needs: in perspective, the GE's automatic level with bias 0 is already about 2.2 levels blurrier than 1 texel per
+  pixel, so +0.5 on top would blur it further. Set the bias as in
+  [Mipmaps on hardware](#mipmaps-on-hardware-which-level-the-ge-picks-m) below.
 
 **Mip chain length:**
 - Ending the chain at 16 px or continuing it to 2 px, with GIM-style padding of small levels, made no difference at
@@ -336,11 +340,67 @@ Screenshots: [333](../screenshots/gebench/psp3008_b9_texture_formats_333.png), [
 What this changes:
 - **Bind each texture once and sort draws by texture.** Each bind costs a cache refill of ~6.5 µs, however you write it.
 - **Put several palettes on chip and switch them by CSA** instead of reloading a palette per draw.
-- **Mipmaps on big textures are only free when they are actually minified.** Close-up surfaces lose 46%. Either bind a
-  single level for near objects, or use a LOD bias of +0.5 when a slightly softer look is acceptable.
+- **Mipmaps on big textures are only free when they are actually minified.** Close-up surfaces lose 46%. Bind a
+  single level for near objects that are fill-bound, and set one global LOD bias from the projection (next section),
+  not +0.5.
 - **Trilinear filtering is free**, so use it whenever you use mipmaps.
 - **Pad non-power-of-two textures and swizzle them.**
 - **Avoid DXT for speed.**
+
+### Mipmaps on hardware: which level the GE picks [M]
+
+These numbers come from ASSETBENCH, the benchmark of our asset pipeline (SandstonePSPAssets, not public yet), builds 2
+and 3 on the same PSP-3008 at 333 and at ARK "443". The probe is a plane textured with one solid colour per mip level
+and LINEAR_MIPMAP_LINEAR, so every pixel shows the GE's fractional level. Controls: a constant level 0 read 0.00, a
+constant level 2 read 2.02.
+
+**The rule for the automatic level (`GU_TEXTURE_AUTO`):**
+
+    level = log2(w · d) − 5.68 + bias
+
+- w is the view-space depth; d is the triangle's texel density, texels per world unit (texture size × repeats per unit).
+- 4 texture sizes (32 to 256) × 3 UV densities: the offset was −5.654 … −5.701, mean −5.680, standard deviation
+  0.015, and the slope in log2(w) ≈ 1.0.
+- **TEXSCALE and the UV format don't matter:** f32 UVs, f32 with TEXSCALE 4 and u16 with TEXSCALE 16 gave identical
+  rows, and so did 2, 32 or 512 triangles and s16 positions through a scaled matrix.
+- **The view angle doesn't matter:** the GE ignores foreshortening, so a grazing floor gets the same level as a wall at
+  the same depth.
+- The bias is a plain offset: bias −1 moved the level by exactly −1.00.
+- Slope mode (`GU_TEXTURE_SLOPE`) follows a different rule, log2(w · slope) + 1.07 + bias, without the texel density.
+
+**What it means:**
+- One texel per pixel on a surface facing the camera is level log2(w · d / f_px), with f_px = (screen height / 2) /
+  tan(fovy / 2), the focal length in pixels. **With bias 0 every texture is 5.68 − log2(f_px) levels blurrier than
+  that: about 2.2 levels** at fovy 60 on the 272-pixel screen (f_px = 235.6).
+- **One global bias fixes every texture:** bias = 5.68 − log2(f_px), which is −2.2 at fovy 60. Only fovy 60 was
+  measured; the formula for other fovy is derived from the rule [I].
+- If grazing ground shimmers, add up to +0.5 back for it, since the GE does not account for foreshortening [I].
+- Cost, in a city scene at 333: a per-texture bias sharper than the rule (−1.8 … −4.25) cost +2…6% of GE time
+  (39.2 → 39.9, 40.6 → 43.1, 44.2 → 45.0 ms in three camera poses). The rule is less sharp, so it should cost no
+  more [I]. Level 0 everywhere cost +11…39% (+4.8 … +15.8 ms): keep the mipmaps and fix the bias.
+- **PPSSPP picks the level from screen-space derivatives,** so on the emulator textures look sharp with bias 0 and
+  none of this shows.
+- GEBENCH's LOD-bias rows above stay valid as fill-rate measurements; only the advice to use +0.5 is replaced by this
+  rule.
+
+**More from ASSETBENCH**, GE time of the same city scene with naive assets (textures in RAM, linear, 256-colour 32-bit
+palettes), street pose at 333:
+
+| Change | GE time |
+|---|---|
+| texels in VRAM | −54% |
+| texels swizzled | −35% |
+| both, plus a 16-bit palette | −58% |
+| the 16-bit palette alone | −1.6% |
+
+- The palette size does not matter; where the texels live and how they are laid out does.
+- **Build the frame's list as `GU_SEND` and enqueue it once:** the CPU time to build the list halved against
+  `GU_DIRECT` (8.5 → 3.1 ms, 1.25 → 0.46 µs per draw, at "443"), with an identical frame. In `GU_DIRECT` libgu moves
+  the GE stall address, a kernel call, on every CALL and PRIM; that is the likely cause [I].
+- **Split only the ground into small triangles,** not every mesh. Big triangles that cross the GE's guard band near
+  the camera are dropped, so they are split; but only geometry that can come near the camera needs it. Splitting the
+  ground alone drew 84 k fewer triangles: GE time −31% (28.4 → 19.5 ms in the street pose at "443"), frame −29%.
+  The other meshes must then stay away from the camera, or be clipped on the CPU.
 
 ### Port geometry: indices, sprites, CPU cost per call [M]
 
@@ -935,7 +995,85 @@ the PSP-3008 / Tachyon 0x82 only, and other models may differ.
 - Only ARK's "443" and the plugin's 366 MHz were run here. Nothing in PSPBench writes these registers; MEBENCH only
   reads them.
 
-## 9. Traps we hit (useful for anyone writing PSP homebrew)
+## 9. MEMMAP: the memory map [M]
+
+MEMMAP measures how much memory a user-mode program can get beyond the newlib heap, and how fast each kind is
+([memmap/README.md](../memmap/README.md); the research and its sources: [memmap/RESEARCH.md](../memmap/RESEARCH.md)).
+Build 4 ran at 330.3 MHz with ARK's "Use Extra Memory" at MAX; build 1 ran with it on and off. User mode only.
+Screenshots: [summary](../screenshots/memmap/psp3008_memmap_b4_summary.png),
+[sleep and dialogs](../screenshots/memmap/psp3008_memmap_b4_sleep_dialogs.png).
+
+**The 64 MB of a PSP-3008 with ARK's extra memory at MAX.** [M] = measured by MEMMAP; [S] = from the partition table
+in uOFW's `sysmem.c` and from ARK-5's `Compat/PSP/src/high_mem.c`.
+
+| Address | Size | What | User mode | Source |
+|---|---|---|---|---|
+| 0x00010000 | 16 KB | scratchpad | read / write, cached at 0x00010000, uncached at 0x40010000 | [M] |
+| 0x04000000 | 2 MB | VRAM (GE eDRAM); `sceGeEdramGetSize` = 2 MB | read / write, DMA | [M] |
+| 0x08000000 | 4 MB | kernel partitions 1, 3, 4 | refused (0x800200D6) | [S] layout, [M] refusal |
+| 0x08400000 | 4 MB | partition 5, the volatile area | `sceKernelVolatileMemTryLock` gave 4 MB here | [M] |
+| 0x08800000 | 51 MB | partition 2 = partition 6, the program and its heap | 53,477,376 B; main stack at 0x0BABFD88 | [M] size, [S] end |
+| 0x0BB00000 | 1 MB | partition 8 (shrunk by ARK from 4 MB) | refused (0x800200D6) | [S] |
+| 0x0BC00000 | 4 MB | partition 11 (holds the Media Engine's eDRAM over a suspend) | refused (0x800200D6) | [S] |
+
+- ARK's source gives partition 2 at most 56 − 4 − 1 = **51 MB**: the 56 MB above 0x08800000, minus partition 11
+  (4 MB, at the top) and partition 8 (1 MB). Partition 9 shrinks to 0. MEMMAP measured exactly 51.0 MiB.
+- With the setting off the stock layout stays [S]: partition 2 is 24 MB (measured: 25,165,824 B, main stack at
+  0x09FBFDA8), and the upper 32 MB belong to kernel partitions 9 (24 MB at 0x0A000000), 8 (4 MB) and 11 (4 MB).
+- ARK-5's source also has "+16MiB" (partition 2 = 40 MB). With the setting not Off, it reads the PARAM.SFO of a
+  program started from the Memory Stick: `MEMSIZE=1` asks for MAX and `MEMSIZE=2` for +16 MiB. pspsdk's build.mak writes `MEMSIZE=2` by default. We measured
+  only MAX and off [S].
+- User mode may allocate from partitions 2, 5 and 6 only; 6 is the same memory as 2. 7 and 10 (size 0) return
+  0x800200D2, the others 0x800200D6.
+
+**What a program gets** [M]:
+
+| | MAX | off |
+|---|---|---|
+| partition 2 | 51.0 MiB | 24.0 MiB |
+| newlib heap (`malloc` until it fails) | 46.0 MiB | 19.1 MiB |
+| left outside the heap (`PSP_HEAP_THRESHOLD_SIZE_KB(4096)`) | 4 MiB | 4 MiB |
+| volatile memory | 4 MiB | 4 MiB |
+| VRAM above a 16-bit double buffer + 16-bit depth | 1.2 MB | 1.2 MB |
+| scratchpad | 16 KB | 16 KB |
+| **beyond the heap** | **5.22 MB** | **5.22 MB** |
+
+**Speeds at 330 MHz** [M]:
+- **Volatile memory is the same DDR as the heap,** at the same speed (read 235 MB/s cached, latency 219 ns), and
+  `sceDmacMemcpy` to and from it works (196 MB/s).
+- **The scratchpad** reads as fast as the L1 through its cached view (563 MB/s), and its uncached latency is
+  **46 ns against 170 ns** for uncached DDR. It is 16 KB.
+- **VRAM:** DMA RAM→VRAM 344 MB/s, VRAM→RAM 474 MB/s; the CPU reads it uncached at only 43.5 MB/s.
+
+**Sleep and system dialogs with the volatile block held** [M]:
+- **Sleep works if the program gives the block back on the power callback's POWER switch bit** (0x80000000), which
+  comes first. SUSPENDING followed 150 ms later; after the resume, TryLock took the block again (rc 0).
+  Build 1, which waited for SUSPENDING, blocked the sleep.
+- **The volatile contents are lost over a sleep** (262,144 of 262,144 words changed: the kernel saves the GE eDRAM there).
+  The scratchpad and VRAM survived.
+- **System dialogs work when the block is given back first:** visible after 496 ms. With the block held, the dialog
+  waited in INIT and appeared 500 ms after the block was given back.
+
+**The trap: never allocate in partition 5** [M]. A user-mode `sceKernelAllocPartitionMemory(5, ...)`, even one freed at
+once and never touched, leaves every `sceUtility*` dialog in INIT until the program exits: `InitStart` returns 0, the
+status stays 1, `Abort` returns 0x80110001, and the dialog keeps the volatile lock. Bisection on the console:
+- the unchanged pspsdk `msgdialog` sample works; the same sample with a partition 5 alloc + free before the dialog hangs;
+- MEMMAP's dialog-only variant with its partition 5 probe hangs; without the probe the dialog is visible at 491 ms.
+- Not the cause: heap size, free memory (42 MB), frame buffer format, VRAM contents, MEMSIZE, a plugin.
+
+Why the freed block breaks the dialog is not known. Use `sceKernelVolatileMemTryLock` for that memory, never
+partition 5.
+
+**The heap trap** [S]+[M]. In today's pspsdk every negative `PSP_HEAP_SIZE_KB` means "the largest free block minus
+`PSP_HEAP_THRESHOLD_SIZE_KB`", and the threshold defaults to 512 KB. So `PSP_HEAP_SIZE_KB(-4096)` alone leaves the same
+512 KB as `-1`. Declare the threshold: `PSP_HEAP_SIZE_KB(-4096)` + `PSP_HEAP_THRESHOLD_SIZE_KB(4096)` left exactly
+4 MiB outside the heap.
+
+**The library.** `memmap/lib/pspmem` hands out all four kinds (heap, volatile, scratchpad, VRAM), gives the volatile
+block back for sleep and dialogs and takes it back afterwards, and never allocates in partition 5. It passed every
+check on the console, and it is being published in [SandstonePSPTools](https://github.com/SandstoneDev/SandstonePSPTools).
+
+## 10. Traps we hit (useful for anyone writing PSP homebrew)
 
 1. **No current directory under ARK.** A program launched from the XMB has no kernel working directory, so relative paths
    fail with `0x8002032C` (SCE_KERNEL_ERROR_NOCWD). Call `sceIoChdir` on the folder from `argv[0]` [M].
@@ -951,8 +1089,12 @@ the PSP-3008 / Tachyon 0x82 only, and other models may differ.
 5. **The stall-address quirk:** see section 4 [M]+[S].
 6. **ARK's profile names are not the clocks.** "443" ran both cores at 454 MHz; the fixed "133" profile ran the PLL at
    ≈189 MHz and the main CPU at 131 MHz (section 7) [M].
+7. **A partition 5 allocation hangs every system dialog.** Even an alloc + free from user mode leaves `sceUtility*`
+   dialogs in INIT until the program exits. Use the volatile lock instead (section 9) [M].
+8. **Give the volatile block back on the POWER switch bit, not on SUSPENDING.** A program that waits for SUSPENDING
+   while it holds the block blocks the sleep (section 9) [M].
 
-## 10. Open questions
+## 11. Open questions
 
 - Why test A (vertices in VRAM, all culled) gives 34.3, 33.9 or 32.7 M/s on different launches.
 - The `GEOMETRY_CLOCK` register bit (0xBD400200): its meaning is unknown everywhere, and testing it needs kernel code.
@@ -962,8 +1104,11 @@ the PSP-3008 / Tachyon 0x82 only, and other models may differ.
 - How the ME, the main CPU and the GE slow each other down on the DDR (MEBENCH phase 2).
 - The battery current at each clock and load: POWERBENCH logs it, but needs a run on an original Sony battery (section 8).
 - The base clock of PLL index 4, and so why the DR01 plugin's 20/1 setting measured 366.4 MHz and not ≈368.
+- Why a freed partition 5 block keeps system dialogs in INIT (section 9). The dialog loads its modules into partition 5,
+  but how a freed block stops that is not known.
+- ARK's "+16MiB" setting and `MEMSIZE=2` (partition 2 = 40 MB by ARK's source) were not measured.
 
-## 11. Sources
+## 12. Sources
 
 - Hot Chips 16 PSP presentation (Sony, 2004): https://old.hotchips.org/wp-content/uploads/hc_archives/hc16/3_Tue/8_HC16_Sess8_Pres1_bw.pdf
 - PC Watch, PSP spec report (2003): https://pc.watch.impress.co.jp/docs/2003/0804/kaigai009.htm
@@ -972,6 +1117,7 @@ the PSP-3008 / Tachyon 0x82 only, and other models may differ.
 - uOFW (open-source PSP firmware): https://github.com/uofw/uofw
 - PPSSPP GE documentation: https://www.ppsspp.org/docs/psp-hardware/gpu/
 - pspautotests: https://github.com/hrydgard/pspautotests
-- ARK custom firmware: https://github.com/PSP-Arkfive/ARK-5
+- ARK custom firmware: https://github.com/PSP-Arkfive/ARK-5 (the extra-memory layout: `Compat/PSP/src/high_mem.c`, `SystemControl/src/settings.c`)
+- pspsdk (`PSP_HEAP_SIZE_KB`, `PSP_HEAP_THRESHOLD_SIZE_KB`, build.mak's `MEMSIZE`): https://github.com/pspdev/pspsdk
 - febblin, PsPOverclock (experimental overclock plugin; build DR01 was run in section 8): https://github.com/febblin/PsPOverclock
 - crazyc, "scePowerSetClockFrequency" (ps2dev forums, 2007, archived): https://web.archive.org/web/20090914080845/http://forums.ps2dev.org/viewtopic.php?t=7937

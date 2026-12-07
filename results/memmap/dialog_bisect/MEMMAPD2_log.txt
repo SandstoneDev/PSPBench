@@ -1,0 +1,27 @@
+=== MEMMAPD build 3 (dialog test, small heap) ===
+boot clock measured 220.2 MHz; set 333/333/166 rc 0x00000000; getters 333/166; CPU MEASURED 330.2 MHz; buttons held at launch 0x00000000
+mode: dialog diagnostics (MEMMAPD: D1 and D2 run at once)
+--- dialog diagnostics (MEMMAPD, build 3): only the dialog test, no S1-S5 ---
+partition 2 size 41943040 B, free 32830720 B (largest 32572672 B); heap: PSP_HEAP_SIZE_KB(8192) (MEMMAPD: an 8 MB heap, the rest of partition 2 stays free)
+partition 5 (volatile area) largest block 4194304 B (256 B probe rc 042B5A3F ok; blocks freed at once, never touched)
+system language 1, button swap 1; displayed frame buffer 44000000 stride 512 format 3; sceGeEdramGetSize 2097152
+dialog params: pspsdk pspUtilityMsgDialogParams, size 580; priorities graphics 0x11 access 0x13 font 0x12 sound 0x10 (Sony's recommendation)
+statuses: 0 none, 1 init, 2 visible, 3 quit, 4 finished; ms after InitStart
+--- D1: at boot, before any memory test: 8888 frame buffers at stride 512 (MEMMAP's own format), volatile block never taken, system language ---
+D1 setup: -; frame buffer 8888 at 0 / 0x088000 stride 512
+D1: still INIT after 3010 ms:
+  [3 s] partition 2 free 32830720 B (largest 32572672 B)
+  [3 s] threads visible to user mode: 10 (10 existed before InitStart, 0 new)
+  [3 s] new modules: none (2 listed, 2 before InitStart)
+D1: not VISIBLE after 20010 ms (status 1):
+  [20 s] partition 2 free 32830720 B (largest 32572672 B)
+  [20 s] threads visible to user mode: 10 (10 existed before InitStart, 0 new)
+  [20 s] new modules: none (2 listed, 2 before InitStart)
+D1 result: InitStart rc 00000000; timeline ms:status 0:1
+D1 result: VISIBLE at -1 ms; NONE at -1 ms; aborted by the test; Abort rc 80110001; button 0; STUCK: the utility stays busy until the program exits
+D1 result: volatile TryLock probe rc 802B0200 CANNOT_LOCK_VMEM: someone holds the block (the dialog)
+D1 result: partition 2 free before 32830720 B (largest 32572672 B), lowest during 32830720 B (largest 32572672 B)
+D1 result: VRAM 0x110000..0x1FFFFF unchanged during the dialog
+D1 never went back to NONE: stopping here. Launch again (SQUARE held) and start at D2.
+exit (TRIANGLE) from the dialog diagnostics
+

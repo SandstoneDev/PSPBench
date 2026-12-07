@@ -28,6 +28,9 @@ results/gebench/shot*.png
 # the other pages show battery values that are not valid, see the report)
 results/powerbench/shots_b1/
 
+# MEMMAP: the raw screenshot sets (the repo keeps the named pages in screenshots/memmap/)
+results/memmap/shots_b*/
+
 # parked, not part of the release
 discbench/
 results/powerbench/*_raw.txt

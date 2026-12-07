@@ -51,6 +51,11 @@ Follow the links for the numbers behind each note. The full story is in the [rep
   - The VFPU halves the CPU cost; the GE removes nearly all of it, and its own time is 5–19× less than the scalar CPU's.
   - Rebuilding a mesh's GE data every frame costs 0.42 µs per vertex (434 µs for 1024 vertices); calling a prebuilt list costs under 1 µs per mesh.
   - The GE holds 8 bone matrices [S]: split skins with more bones into triangle groups of ≤ 8 bones. [I]
+- **Build the frame's display list as `GU_SEND` and enqueue it once.** [M] In ASSETBENCH this halved the CPU time to
+  build the list against `GU_DIRECT` (1.25 → 0.46 µs per draw), with an identical frame. [I] `GU_DIRECT` moves the GE
+  stall address, a kernel call, on every CALL and PRIM.
+- **Split big triangles for the guard band only where the camera can get close.** [M] Splitting only the ground, not
+  every mesh, cut 84 k triangles and 31% of GE time in ASSETBENCH's city scene.
 - **Bezier patches are fast.** [M] 16×16 tessellation gives 55.7 K patches/s (28.5 M triangles/s), 96% of Sony's 58 K.
 - **Check every VRAM region's size yourself.** [M]+[I] A mesh written past the end of VRAM did not crash, because VRAM is mirrored. The extra bytes silently land at the start of VRAM, on top of whatever is there.
 
@@ -69,7 +74,19 @@ Details: [report, big scenes](REPORT.md#big-scenes-large-textures-and-a-gta-like
 - **At exactly 1 texel per pixel, mipmapping cost 24–47%** (206 nearest / 143 bilinear against 270). [M]
   - The cause: with more than one level bound, the texture cache is split between even and odd levels. [S]+[M]
     Filter and level choice don't matter, and a 32×32 texture that fits the cache loses nothing.
-  - Fix: bind a single level for close objects, or use a LOD bias of +0.5 (422 Mpix/s, slightly softer).
+  - Fix: bind a single level for close objects that are fill-bound. A LOD bias of +0.5 measured 422 Mpix/s here, but do
+    not use it as a general fix: in a 3D scene the default level is already too blurry (next note).
+- **The GE picks the automatic mip level from depth and texel density, not from the screen:** level = log2(depth × texel density) − 5.68 + bias. [M]
+  - Measured by ASSETBENCH (our asset-pipeline benchmark, not public yet) over 4 texture sizes × 3 UV densities
+    (sd 0.015). TEXSCALE, the UV format and the view angle don't matter.
+  - With bias 0 every texture is ~2.2 levels blurrier than 1 texel per pixel (fovy 60, 272 px).
+  - One global bias fixes all textures: **bias = 5.68 − log2(f_px)**, f_px = (screen height / 2) / tan(fovy / 2):
+    −2.2 at fovy 60. Other fovy: derived, not measured. [I]
+  - A sharper per-texture bias cost +2…6% of GE time; level 0 everywhere cost +11…39%. Keep mipmaps, fix the bias.
+  - PPSSPP picks the level from screen derivatives and hides all of this.
+  - [report, mipmaps on hardware](REPORT.md#mipmaps-on-hardware-which-level-the-ge-picks-m)
+- **Texels in VRAM: −54% GE time; swizzled: −35%; both, with a 16-bit palette: −58%.** [M] (ASSETBENCH, a city scene at 333.) The palette
+  size barely matters (−1.6%).
 - **Trilinear filtering is free** compared with LINEAR_MIPMAP_NEAREST. [M]
 - **Pad non-power-of-two textures to a power of two and swizzle them:** a 480-wide linear texture ran at 63, padded to 512 and swizzled at 145. [M]
 - **All texture functions are free:** MODULATE, DECAL, REPLACE, ADD, colour doubling and texture offset. [M]
@@ -138,6 +155,23 @@ Details: [report, big scenes](REPORT.md#big-scenes-large-textures-and-a-gta-like
 - **The ME's memory is the main CPU's memory.** [M] At 333: L1 15.1 ns, DDR miss 213.6 ns (≈71 PLL cycles at every clock), uncached load 167 ns. Read cached 207 MiB/s, uncached 32; write uncached 202, cached + writeback 151; copy 92.
   - Stream ME output with uncached stores; read input through the cache after an invalidate.
 - **Hand work to the ME by spinning, not sleeping.** [M] A ping-pong on uncached words is 0.35 µs round trip. A main CPU that polls with `sceKernelDelayThread` waits ~220 µs whatever the delay. Starting the ME costs ~0.5 ms (kernel call 146–148 µs + 362 µs to the first heartbeat); parking it 5 µs.
+
+- **User mode gets ~5.2 MB beyond the heap without kernel code.** [M] ([MEMMAP](../memmap/README.md),
+  [report §9](REPORT.md#9-memmap-the-memory-map-m))
+  - Volatile memory: 4 MB at 0x08400000 through `sceKernelVolatileMemTryLock`, as fast as the heap, DMA works.
+  - VRAM: ~1.2 MB free above a 16-bit double buffer + depth. DMA RAM→VRAM 344 MB/s; CPU uncached reads 43.5 MB/s.
+  - Scratchpad: 16 KB at 0x00010000, usable from user mode; 46 ns uncached latency against 170 ns for DDR.
+- **ARK's "Use Extra Memory" at MAX gives a 51 MB user partition** (heap 46 MB with a 4 MB reserve); off: 24 MB
+  (heap 19 MB). [M] ARK's source: 56 MB above 0x08800000, minus 4 MB for partition 11 and 1 MB for partition 8. [S]
+- **Volatile memory is a cache.** [M] Its contents are lost over every sleep; the scratchpad and VRAM survive.
+  - Give the block back on the power callback's POWER switch bit (0x80000000); it comes before SUSPENDING. Waiting for
+    SUSPENDING while holding it blocks the sleep.
+  - Give it back before any `sceUtility*` dialog; with it held, the dialog waits in INIT.
+- **Never allocate in partition 5 from user mode.** [M] Even an alloc + free leaves every system dialog in INIT until
+  the program exits. Use the volatile lock.
+- **Set `PSP_HEAP_THRESHOLD_SIZE_KB`, not just a negative heap size.** [S]+[M] Modern pspsdk reads any negative
+  `PSP_HEAP_SIZE_KB` as "largest free block minus the threshold" (default 512 KB). `-4096` + threshold 4096 left
+  exactly 4 MiB.
 
 ## Memory Stick
 
