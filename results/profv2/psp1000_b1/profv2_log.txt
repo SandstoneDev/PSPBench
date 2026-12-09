@@ -1,0 +1,15 @@
+=== PROFV2 build 1 ===
+clock: rc 0x00000000, measured 332.0 MHz (windowed), getters 333/166; scenarios assume 330 MHz
+sprof_init rc 0
+--- PROFV2 results (clock 332.0 MHz) ---
+CPU      n 270 capture prof000.spr; verdicts balanced 0 CPU 270 GE 0 present 0 IO 0; vblanks 1:0 2:270 3+:0; median frame 33.33 ms, CPU active 23.96, work 24.00, GE wait 5.44, vblank wait 3.93, profiler 309 us
+GE       n 270 capture prof001.spr; verdicts balanced 0 CPU 0 GE 270 present 0 IO 0; vblanks 1:0 2:270 3+:0; median frame 33.33 ms, CPU active 2.63, work 2.67, GE wait 29.73, vblank wait 0.96, profiler 308 us
+PRESENT  n 270 capture prof002.spr; verdicts balanced 0 CPU 0 GE 0 present 270 IO 0; vblanks 1:270 2:0 3+:0; median frame 16.64 ms, CPU active 2.49, work 2.53, GE wait 2.73, vblank wait 11.42, profiler 182 us
+PACING   n 270 capture prof003.spr; verdicts balanced 0 CPU 270 GE 0 present 0 IO 0; vblanks 1:0 2:270 3+:0; median frame 33.33 ms, CPU active 22.73, work 22.77, GE wait 2.73, vblank wait 16.22, profiler 308 us
+IO       n 270 capture prof004.spr; verdicts balanced 0 CPU 0 GE 0 present 261 IO 9; vblanks 1:261 2:9 3+:0; median frame 16.64 ms, CPU active 2.49, work 2.53, GE wait 2.73, vblank wait 11.42, profiler 183 us
+C8 PACING: 135 of 270 frames had the planned vblank count (1 even, 2 odd)
+C8 IO: 9 frames with an IO wait judged IO (9 or 10 expected)
+C12 CPU scenario work (frame minus GE and vblank waits): off 23.690 ms (frame 33.37), on 24.003 ms: +313 us; profiler's own estimate 309 us per frame
+C6: on the PC, python tools/sprof2.py funcs prof000.spr PROFV2.sym, and summary for the zone self times of physics and ai
+exit (X)
+

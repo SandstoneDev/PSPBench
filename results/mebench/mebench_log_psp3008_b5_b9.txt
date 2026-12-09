@@ -1,6 +1,6 @@
 ==== MEBENCH phase 1, build 5 ====
 clock request 333/333/166 -> rc 00000000
-model 8  fw 06060110  clock 333/333/166  getters cpu 333 bus 166  battery 93% AC
+model 8  fw 06060110  clock 333/333/166  getters cpu 333 bus 166  battery --% AC
 stub 224 bytes (limit 512)  ME ON (me_on.txt found)
 -- S1 main CPU dependent chains (best of 3, 100000 reps)
   SC addu      0.2088/0.4026 us per rep -> 3.028 ns per op = 1.00 cycles
@@ -66,7 +66,7 @@ ME stopped: acknowledged (4 us), held in reset; power-callback parks 0
 ==== DONE. X = exit ====
 ==== MEBENCH phase 1, build 5 ====
 clock request 222/222/111 -> rc 00000000
-model 8  fw 06060110  clock 222/222/111  getters cpu 333 bus 166  battery 93% AC
+model 8  fw 06060110  clock 222/222/111  getters cpu 333 bus 166  battery --% AC
 stub 224 bytes (limit 512)  ME ON (me_on.txt found)
 -- S1 main CPU dependent chains (best of 3, 100000 reps)
   SC addu      0.2088/0.4027 us per rep -> 3.028 ns per op = 1.00 cycles
@@ -132,7 +132,7 @@ ME stopped: acknowledged (4 us), held in reset; power-callback parks 0
 ==== DONE. X = exit ====
 ==== MEBENCH phase 1, build 5 ====
 clock request 333/166/166 -> rc 00000000
-model 8  fw 06060110  clock 333/166/166  getters cpu 333 bus 166  battery 93% AC
+model 8  fw 06060110  clock 333/166/166  getters cpu 333 bus 166  battery --% AC
 stub 224 bytes (limit 512)  ME ON (me_on.txt found)
 -- S1 main CPU dependent chains (best of 3, 100000 reps)
   SC addu      0.2088/0.4027 us per rep -> 3.029 ns per op = 1.00 cycles
@@ -198,7 +198,7 @@ ME stopped: acknowledged (4 us), held in reset; power-callback parks 0
 ==== DONE. X = exit ====
 ==== MEBENCH phase 1, build 5 ====
 clock request as booted (R held) -> rc 00000000
-model 8  fw 06060110  clock as booted (R held)  getters cpu 333 bus 166  battery 93% AC
+model 8  fw 06060110  clock as booted (R held)  getters cpu 333 bus 166  battery --% AC
 stub 224 bytes (limit 512)  ME ON (me_on.txt found)
 -- S1 main CPU dependent chains (best of 3, 100000 reps)
   SC addu      0.1524/0.2933 us per rep -> 2.203 ns per op = 1.00 cycles
@@ -264,7 +264,7 @@ ME stopped: acknowledged (4 us), held in reset; power-callback parks 0
 ==== DONE. X = exit ====
 ==== MEBENCH phase 1, build 9 ====
 clock request 333/333/166 -> rc 00000000
-model 8  fw 06060110  clock 333/333/166  getters cpu 333 bus 166  battery 92% AC
+model 8  fw 06060110  clock 333/333/166  getters cpu 333 bus 166  battery --% AC
 stub 224 bytes (limit 512)  ME ON (me_on.txt found)
 -- S1 main CPU dependent chains (best of 3, 100000 reps)
   SC addu      0.2088/0.4026 us per rep -> 3.027 ns per op = 1.00 cycles
@@ -330,7 +330,7 @@ ME stopped: acknowledged (5 us), held in reset; power-callback parks 0
 ==== DONE ====
 ==== MEBENCH phase 1, build 9 ====
 clock request 222/222/111 -> rc 00000000
-model 8  fw 06060110  clock 222/222/111  getters cpu 222 bus 111  battery 92% AC
+model 8  fw 06060110  clock 222/222/111  getters cpu 222 bus 111  battery --% AC
 stub 224 bytes (limit 512)  ME ON (me_on.txt found)
 -- S1 main CPU dependent chains (best of 3, 100000 reps)
   SC addu      0.3141/0.6049 us per rep -> 4.544 ns per op = 1.00 cycles
@@ -396,7 +396,7 @@ ME stopped: acknowledged (6 us), held in reset; power-callback parks 0
 ==== DONE ====
 ==== MEBENCH phase 1, build 9 ====
 clock request 333/166/166 -> rc 00000000
-model 8  fw 06060110  clock 333/166/166  getters cpu 165 bus 166  battery 92% AC
+model 8  fw 06060110  clock 333/166/166  getters cpu 165 bus 166  battery --% AC
 stub 224 bytes (limit 512)  ME ON (me_on.txt found)
 -- S1 main CPU dependent chains (best of 3, 100000 reps)
   SC addu      0.4205/0.8117 us per rep -> 6.111 ns per op = 1.00 cycles
@@ -462,7 +462,7 @@ ME stopped: acknowledged (5 us), held in reset; power-callback parks 0
 ==== DONE ====
 ==== MEBENCH phase 1, build 9 ====
 clock request 333/333/166 -> rc 00000000
-model 8  fw 06060110  clock 333/333/166  getters cpu 132 bus 65  battery 92% AC
+model 8  fw 06060110  clock 333/333/166  getters cpu 132 bus 65  battery --% AC
 stub 224 bytes (limit 512)  ME ON (me_on.txt found)
 -- S1 main CPU dependent chains (best of 3, 100000 reps)
   SC addu      0.5253/1.0129 us per rep -> 7.619 ns per op = 1.00 cycles
@@ -529,7 +529,7 @@ ME stopped: acknowledged (8 us), held in reset; power-callback parks 0
 ==== DONE ====
 ==== MEBENCH phase 1, build 9 ====
 clock request as booted (R held) -> rc 00000000
-model 8  fw 06060110  clock as booted (R held)  getters cpu 333 bus 166  battery 92% AC
+model 8  fw 06060110  clock as booted (R held)  getters cpu 333 bus 166  battery --% AC
 stub 224 bytes (limit 512)  ME ON (me_on.txt found)
 -- S1 main CPU dependent chains (best of 3, 100000 reps)
   SC addu      0.1524/0.2934 us per rep -> 2.203 ns per op = 1.00 cycles

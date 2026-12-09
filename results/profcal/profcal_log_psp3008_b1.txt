@@ -1,0 +1,65 @@
+=== PROFCAL build 1 ===
+boot clock measured 330.3 MHz; getters 333/166; fw 0x06060110; buttons held at launch 0x00000200 (R: clock kept, no 222 run); main thread priority 0x20; free 4452352 B, largest 4194304 B
+--- C1 time sources at 333 (measured 330.3 MHz, set rc 0x00000000, getters 333/166) ---
+C1 columns: ns per call over 1500 batches (min p50 p90 p99 max mean), cycles at p50; back-to-back over 100000 reads: zero-step count, min step, backwards, step p50/p99/p99.9/max
+C1@333 empty call (ref)   ns 30.2 30.2 30.4 35.2 36.1 30.4 cyc 10
+C1@333 GetThreadId (ref)  ns 535.3 535.3 537.5 623.1 655.2 537.6 cyc 177
+C1@333 GetSystemTimeLow   ns 562.1 564.3 564.3 656.9 909.7 566.7 cyc 186 | zero 32205 min 1 back 0 step 1/1/1/67 us
+C1@333 GetSystemTimeWide  ns 813.7 817.0 817.0 944.4 996.7 820.0 cyc 270 | zero 0 min 1 back 0 step 2/2/3/66 us
+C1@333 GetSystemTime      ns 832.8 836.1 839.5 966.6 1043.5 839.7 cyc 276 | zero 0 min 1 back 0 step 2/2/3/63 us
+C1@333 RtcGetCurrentTick  ns 980.5 980.5 984.4 1132.8 1152.3 985.3 cyc 324 | zero 0 min 1 back 0 step 2/2/3/70 us
+C1@333 LibcClock          ns 1070.3 1074.2 1078.1 1230.5 1273.4 1079.3 cyc 355 | zero 0 min 1 back 0 step 1/2/2/65 clock
+C1@333 LibcGettimeofday   ns 7300.8 7328.1 7492.2 7609.4 7621.1 7357.0 cyc 2421 | zero 0 min 8 back 0 step 8/9/33/75 us
+C1@333 Low vs Wide (low 32 bits), 10000 pairs read back to back: max |diff| 27 us
+C1@333 CP0 Count: no user-mode syscall (uOFW: InterruptManagerForKernel only); not tried
+C1 at 222 not run (R held: clock kept)
+--- C2 zone cost (measured 330.3 MHz; 2000 zones x 101 repeats; empty loop subtracted) ---
+C2 columns: ns per zone min p50 p90 p99 max mean, cycles at p50, quick init calibration ns, quick vs p50 %
+C2 empty loop (ref)       ns 15.0 15.5 15.5 15.5 16.0 15.3 cyc 5 quick 15.0 (-3.2%)
+C2 2 timer reads          ns 1103.5 1104.0 1127.5 1138.5 1145.5 1108.8 cyc 365 quick 1105.0 (+0.1%)
+C2 zone, 12 B record      ns 1166.0 1166.0 1198.5 1201.5 1204.5 1170.8 cyc 385 quick 1170.0 (+0.3%)
+C2 zone, 8 B record       ns 1165.5 1166.5 1198.0 1201.0 1207.0 1170.8 cyc 385 quick 1170.0 (+0.3%)
+C2 4 nested, per zone     ns 1159.5 1160.0 1193.0 1196.0 1196.0 1164.5 cyc 383 quick 1160.0 (+0.0%)
+C2 cold D-cache           ns 1570.0 1995.0 2005.0 2405.0 2405.0 2001.4 cyc 659 quick -
+C2 sprof Scope            ns 1578.5 1579.5 1607.5 1651.5 1676.5 1586.2 cyc 522 quick 1580.0 (+0.0%)
+C2 sprof Scope + capture  ns 1665.5 1689.5 1749.5 1785.5 1787.5 1699.2 cyc 558 quick 1690.0 (+0.0%)
+C2 notes: cold = 200 x sceKernelDcacheWritebackInvalidateAll each followed by one zone, minus the flushes alone (paired repeats); sprof rows: 1000 Scopes per frame, frame open, empty loop subtracted
+--- C4 -finstrument-functions hooks (measured 330.3 MHz; 100000 calls x 31 repeats, timestamp hooks 10000 calls) ---
+C4 columns: ns per call of the tiny function min p50 p90 p99 max, hook pair = p50 - plain p50 (ns, cycles)
+C4 plain            ns 36.2 36.2 36.9 37.0 37.0 pair 0.0 ns 0.0 cyc
+C4 empty hooks      ns 120.7 121.4 121.5 121.7 121.7 pair 85.2 ns 28.1 cyc
+C4 shadow stack     ns 184.7 184.7 185.1 185.4 185.4 pair 148.5 ns 49.0 cyc
+C4 timestamp hooks  ns 1289.8 1295.8 1296.4 1296.5 1296.5 pair 1259.6 ns 416.1 cyc
+C4 shadow quick calibration 148.0 ns per pair (-0.3% vs the long median); shadow depth after the run 0 (must be 0), overflows 0
+--- C5 shadow-stack sampler (measured 330.3 MHz) ---
+C5 truth us per call: fA 596.0 (self 477.0) fA_inner 119.0 fB 357.7 fC 220.9 fD 59.6
+C5 period 1999 us: samples 1882 drops 0, on workload 1882 (other 0); late us p50 7 p99 11 max 56; work off 3715730 on 3762841 us -> 25.03 us per sample, 1.25% CPU
+C5 period 1999 fA (self)     self   729 = 38.74% (truth 38.65%)  incl   913 = 48.51% (truth 48.29%)
+C5 period 1999 fA_inner      self   184 =  9.78% (truth  9.64%)  incl   184 =  9.78% (truth  9.64%)
+C5 period 1999 fB            self   541 = 28.75% (truth 28.98%)  incl   541 = 28.75% (truth 28.98%)
+C5 period 1999 fC (+memset)  self   340 = 18.07% (truth 17.90%)  incl   340 = 18.07% (truth 17.90%)
+C5 period 1999 fD            self    88 =  4.68% (truth  4.83%)  incl    88 =  4.68% (truth  4.83%)
+C5 period 997 us: samples 3811 drops 0, on workload 3810 (other 1); late us p50 7 p99 10 max 89; work off 3716490 on 3800289 us -> 21.99 us per sample, 2.21% CPU
+C5 period 997 fA (self)     self  1414 = 37.10% (truth 38.65%)  incl  1792 = 47.02% (truth 48.29%)
+C5 period 997 fA_inner      self   378 =  9.92% (truth  9.64%)  incl   378 =  9.92% (truth  9.64%)
+C5 period 997 fB            self  1075 = 28.21% (truth 28.98%)  incl  1075 = 28.21% (truth 28.98%)
+C5 period 997 fC (+memset)  self   679 = 17.82% (truth 17.90%)  incl   679 = 17.82% (truth 17.90%)
+C5 period 997 fD            self   264 =  6.93% (truth  4.83%)  incl   264 =  6.93% (truth  4.83%)
+C5 period 499 us: samples 7693 drops 0, on workload 7684 (other 9); late us p50 4 p99 9 max 57; work off 3716010 on 3838883 us -> 15.97 us per sample, 3.20% CPU
+C5 period 499 fA (self)     self  2979 = 38.72% (truth 38.65%)  incl  3671 = 47.72% (truth 48.29%)
+C5 period 499 fA_inner      self   692 =  9.00% (truth  9.64%)  incl   692 =  9.00% (truth  9.64%)
+C5 period 499 fB            self  2214 = 28.78% (truth 28.98%)  incl  2214 = 28.78% (truth 28.98%)
+C5 period 499 fC (+memset)  self  1366 = 17.76% (truth 17.90%)  incl  1366 = 17.76% (truth 17.90%)
+C5 period 499 fD            self   433 =  5.63% (truth  4.83%)  incl   433 =  5.63% (truth  4.83%)
+C5 period 251 us: samples 15593 drops 0, on workload 15581 (other 12); late us p50 2 p99 8 max 62; work off 3716400 on 3914054 us -> 12.68 us per sample, 5.05% CPU
+C5 period 251 fA (self)     self  6006 = 38.52% (truth 38.65%)  incl  7453 = 47.80% (truth 48.29%)
+C5 period 251 fA_inner      self  1447 =  9.28% (truth  9.64%)  incl  1447 =  9.28% (truth  9.64%)
+C5 period 251 fB            self  4399 = 28.21% (truth 28.98%)  incl  4399 = 28.21% (truth 28.98%)
+C5 period 251 fC (+memset)  self  2832 = 18.16% (truth 17.90%)  incl  2832 = 18.16% (truth 17.90%)
+C5 period 251 fD            self   897 =  5.75% (truth  4.83%)  incl   897 =  5.75% (truth  4.83%)
+C5 part 2 ids: main 0x042A3163 worker 0x04286B79; first handler GetThreadId 0x80020064
+C5 part 2: 1263 rounds in 6000608 us; samples 6018; tid main 0 worker 0 other 0 error 6018; handler time ok 6018 bad 0
+C5 part 2 truth: worker busy 2031739 us (33.86%), main wait 2859605 us (47.66%), idle 2305905 us (38.43%), main CPU ~1662964 us (27.71%)
+C5 part 2 samples: wait flag 3085 (51.26%; with tid main 0); workload on top: any tid 2921 (48.54%), tid main 0 (0.00%)
+exit (HOME)
+

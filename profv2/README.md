@@ -1,0 +1,91 @@
+# PROFV2: the profiler v2 prototype against known truth
+
+PROFV2 runs the SandstoneProfiler v2 prototype on a synthetic game frame whose costs are known. It checks
+three things:
+- **C6**: does the sampler agree with zones around the same functions?
+- **C8**: does the per-frame verdict name the right wall, and is the vblank pacing right?
+- **C12**: what does the whole profiler cost against the same code built without it?
+
+The prototype is `sprof2/`, a copy of SandstonePSPTools `profiler/sprof2.c` and `sprof2.h`. The plan and
+every earlier measurement are in SandstonePSPTools `docs/PROFILER_V2_RESEARCH.md`. **User mode only.**
+
+## The frame
+
+| Step | What | Profiler markup |
+|---|---|---|
+| physics | a spin of a known number of cycles | zone `physics`; the function is instrumented |
+| ai | a spin, every other frame longer in PACING | zone `ai`; instrumented |
+| build | N full-screen flat sprites into a `GU_DIRECT` list (≈0.24 ms of GE fill each at 333) | zone `build` |
+| IO (scenario IO only) | every 30th frame, a 128 KB read of this EBOOT | IO wait |
+| GE | `sceGuSync` | GE wait |
+| vblank | `sceDisplayWaitVblankStart` | vblank wait |
+
+`game.c` is compiled twice:
+- `game_on.o`: profiler on, functions instrumented;
+- `game_off.o`: `SPROF_ENABLE=0`, nothing instrumented.
+
+## Scenarios, 300 frames each (the first 30 are warm-up)
+
+| Scenario | CPU | GE | Expected |
+|---|---|---|---|
+| CPU | 12 + 8 ms | 20 sprites | 2 vblanks per frame, verdict CPU |
+| GE | 1 + 1 ms | 110 sprites (GE wait 29.7 ms on a PSP-1000) | 2 vblanks, verdict GE |
+| PRESENT | 1 + 1 ms | 10 sprites | 1 vblank, verdict present |
+| PACING | 4 + 4 or 14 ms | 10 sprites | vblanks 1, 2, 1, 2… |
+| IO | as PRESENT | 10 sprites | the 9 frames with a read judged IO |
+| THREADS (b5) | 4 + 4 ms, plus a registered worker thread: 3 ms spin, 7 ms sleep | 10 sprites | on the PC: sampled thread shares against the run clocks |
+| MEMIO (b5) | 1 + 1 ms, 20 mallocs / 19 frees per frame, a 128 KB read every 10th frame | 10 sprites | counters exact in every frame |
+
+The loads are microseconds: `spin_us()` is calibrated against the timer at boot, so the scenarios hold at any
+clock. Build 1 used cycle counts that assumed 11 cycles per spin iteration; the hardware takes about 13, so every
+load ran ~20% long and PACING's light frame needed two vblanks (PSP-1000, build 1).
+
+## Run it
+
+1. Set ARK's CPU clock to 333. A request that is not applied is logged and shown in red.
+2. Copy `EBOOT.PBP` to `ms0:/PSP/GAME/PROFV2/` and launch **PROFV2 b5 - profiler v2 prototype**.
+   About one minute; do not press HOME or sleep the PSP.
+3. On the results page, SELECT saves `shotNNN.bmp`. X exits.
+4. Send back:
+   - `profv2_log.txt`;
+   - the eight captures `profNNN.spr` (one per scenario, plus the A/B on-blocks, written between scenarios);
+   - the screenshot.
+
+   Keep `PROFV2.sym` and `PROFV2.map` of the same build for the analysis.
+
+## Analysis on the PC
+
+```sh
+python tools/sprof2.py summary prof000.spr --warmup 30          # CPU scenario: zones, waits, verdicts, overhead
+python tools/sprof2.py funcs   prof000.spr profv2/PROFV2.sym    # C6: physics/ai sampled self % vs the zone table
+python tools/sprof2.py trace   prof000.spr -o cpu.json          # Perfetto
+```
+
+## Pass criteria
+
+- **C6**: physics and ai self shares from the samples within ±2 points of their zone self times (share of
+  the main thread's CPU-active time).
+- **C8**: at least 90% of frames carry the expected verdict. In PACING, at least 90% of frames have the
+  planned vblank count. In IO, at least 8 of the 9–10 read frames are judged IO.
+- **C12**: the A/B difference of the CPU scenario's work lies between 80% of the profiler's low estimate and
+  120% of its high estimate, and the estimate is ≤ 2% of the frame at the default settings (sampler 1 kHz, 4 zones,
+  waits marked, run clocks on). From build 3 the A/B is interleaved: 10 blocks of 30 frames, off / on alternating,
+  the first 5 of each block dropped, the sampler paused in the off blocks. The low estimate counts each sample at
+  the register-only interrupt path, the high one at the cost measured on a memory workload. Both are calibrated at
+  init.
+
+## Build
+
+```sh
+bash profv2/build.sh            # WSL with pspdev; writes EBOOT.PBP, PROFV2.elf, .map, .sym, MD5SUMS.txt
+SMOKE=1 bash profv2/build.sh    # also EBOOT_smoke.PBP: emulator boot check only
+```
+
+## Results
+
+- Build 1, PSP-1000: `results/profv2/psp1000_b1/`. CPU, GE, PRESENT and IO verdicts right in every frame; C6 and
+  C12 pass; PACING failed by the bench's loads (fixed in build 2). Tables: SandstonePSPTools
+  `docs/PROFILER_V2_RESEARCH.md`, section 11e.
+
+**Only numbers from a real PSP count.** In PPSSPP the GE draws instantly, so its GE scenario reads
+"present".

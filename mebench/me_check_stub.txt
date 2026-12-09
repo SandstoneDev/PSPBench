@@ -1,0 +1,631 @@
+== hardware-range `lui` (0xBC00..0xBFFF) and ME eDRAM `lui` (0xA000..0xA0FF) in the whole program:
+   k_park: 8808dc4:	3c03bc10 	lui	v1,0xbc10
+   k_regs: 8808de8:	3c03bc10 	lui	v1,0xbc10
+   k_regs: 8808df0:	3c05bc20 	lui	a1,0xbc20
+   k_regs: 8808df4:	3c06bd40 	lui	a2,0xbd40
+   k_start: 8809108:	3c03bc10 	lui	v1,0xbc10
+   k_start: 8809178:	3c06bc10 	lui	a2,0xbc10
+   k_start: 8809190:	3c03bc10 	lui	v1,0xbc10
+   k_start: 88091b0:	3c02bfc0 	lui	v0,0xbfc0
+   k_start: 88091e0:	3c02bc10 	lui	v0,0xbc10
+   me_stub: 8809f40:	3c1abc10 	lui	k0,0xbc10
+   cmd_edram_probe: 880a070:	3c02a000 	lui	v0,0xa000
+   cmd_edram_test: 880a088:	3c09a000 	lui	t1,0xa000
+   cmd_edram_test: 880a128:	3c02a010 	lui	v0,0xa010
+   cmd_edram_test: 880a130:	3c06a020 	lui	a2,0xa020
+   cmd_edram_test: 880a134:	3c02a030 	lui	v0,0xa030
+   cmd_edram_test: 880a140:	3c02a03f 	lui	v0,0xa03f
+   cmd_edram_test: 880a164:	3c09a000 	lui	t1,0xa000
+   cmd_edram_test: 880a1cc:	3c06a03f 	lui	a2,0xa03f
+   cmd_edram_test: 880a1dc:	3c06a01f 	lui	a2,0xa01f
+   cmd_edram_test: 880a1f0:	3c06a030 	lui	a2,0xa030
+   cmd_edram_test: 880a1fc:	3c06a020 	lui	a2,0xa020
+   cmd_edram_test: 880a208:	3c06a010 	lui	a2,0xa010
+   cmd_edram_test: 880a228:	3c08a000 	lui	t0,0xa000
+   cmd_edram_test: 880a294:	3c08a000 	lui	t0,0xa000
+   cmd_edram_test: 880a338:	3c09a000 	lui	t1,0xa000
+   cmd_edram_test: 880a3ac:	3c07a000 	lui	a3,0xa000
+== me_stub @ 08809f30 (59 instructions)
+    8809f30:	3c080883 	lui	t0,0x883
+    8809f34:	25081780 	addiu	t0,t0,6016
+    8809f38:	3c094000 	lui	t1,0x4000
+    8809f3c:	01094025 	or	t0,t0,t1
+    8809f40:	3c1abc10 	lui	k0,0xbc10
+    8809f44:	8f4b0040 	lw	t3,64(k0)
+    8809f48:	ad0b0018 	sw	t3,24(t0)
+    8809f4c:	8d1b0030 	lw	k1,48(t0)
+    8809f50:	af5b0040 	sw	k1,64(k0)
+    8809f54:	8f4b0050 	lw	t3,80(k0)
+    8809f58:	ad0b001c 	sw	t3,28(t0)
+    8809f5c:	8d0b0034 	lw	t3,52(t0)
+    8809f60:	241b0006 	li	k1,6
+    8809f64:	11600002 	beqz	t3,8809f70 <me_stub+0x40>
+    8809f68:	00000000 	nop
+    8809f6c:	241b0007 	li	k1,7
+    8809f70:	af5b0050 	sw	k1,80(k0)
+    8809f74:	241bffff 	li	k1,-1
+    8809f78:	af5b0004 	sw	k1,4(k0)
+    8809f7c:	0000000f 	sync
+    8809f80:	3c1a3000 	lui	k0,0x3000
+    8809f84:	409a6000 	mtc0	k0,$12
+    8809f88:	0000000f 	sync
+    8809f8c:	3c1a0881 	lui	k0,0x881
+    8809f90:	275aa020 	addiu	k0,k0,-24544
+    8809f94:	3c1b8000 	lui	k1,0x8000
+    8809f98:	035bd025 	or	k0,k0,k1
+    8809f9c:	409ac800 	mtc0	k0,$25
+    8809fa0:	0000000f 	sync
+    8809fa4:	241a0000 	li	k0,0
+    8809fa8:	241b2000 	li	k1,8192
+    8809fac:	bf440000 	cache	0x4,0(k0)
+    8809fb0:	bf440000 	cache	0x4,0(k0)
+    8809fb4:	275a0040 	addiu	k0,k0,64
+    8809fb8:	175bfffc 	bne	k0,k1,8809fac <me_stub+0x7c>
+    8809fbc:	00000000 	nop
+    8809fc0:	8d0a000c 	lw	t2,12(t0)
+    8809fc4:	8d0b0010 	lw	t3,16(t0)
+    8809fc8:	014bd02b 	sltu	k0,t2,t3
+    8809fcc:	13400004 	beqz	k0,8809fe0 <me_stub+0xb0>
+    8809fd0:	00000000 	nop
+    8809fd4:	bd590000 	cache	0x19,0(t2)
+    8809fd8:	1000fffb 	b	8809fc8 <me_stub+0x98>
+    8809fdc:	254a0040 	addiu	t2,t2,64
+    8809fe0:	241a0000 	li	k0,0
+    8809fe4:	241b2000 	li	k1,8192
+    8809fe8:	bf540000 	cache	0x14,0(k0)
+    8809fec:	bf540000 	cache	0x14,0(k0)
+    8809ff0:	275a0040 	addiu	k0,k0,64
+    8809ff4:	175bfffc 	bne	k0,k1,8809fe8 <me_stub+0xb8>
+    8809ff8:	00000000 	nop
+    8809ffc:	0000000f 	sync
+    880a000:	8d1d0004 	lw	sp,4(t0)
+    880a004:	8d040000 	lw	a0,0(t0)
+    880a008:	8d1b0008 	lw	k1,8(t0)
+    880a00c:	3c1c0884 	lui	gp,0x884
+    880a010:	279c87e0 	addiu	gp,gp,-30752
+    880a014:	03600008 	jr	k1
+    880a018:	00000000 	nop
+== me_fault @ 0880a020 (17 instructions)
+    880a020:	3c1a0883 	lui	k0,0x883
+    880a024:	275a1780 	addiu	k0,k0,6016
+    880a028:	3c1b4000 	lui	k1,0x4000
+    880a02c:	035bd025 	or	k0,k0,k1
+    880a030:	401b6800 	mfc0	k1,$13
+    880a034:	af5b0020 	sw	k1,32(k0)
+    880a038:	401b7000 	mfc0	k1,$14
+    880a03c:	af5b0024 	sw	k1,36(k0)
+    880a040:	401b4000 	mfc0	k1,$8
+    880a044:	af5b0028 	sw	k1,40(k0)
+    880a048:	3c1bdead 	lui	k1,0xdead
+    880a04c:	377bbeef 	ori	k1,k1,0xbeef
+    880a050:	af5b002c 	sw	k1,44(k0)
+    880a054:	0000000f 	sync
+    880a058:	70000000 	.word	0x70000000
+    880a05c:	1000fffe 	b	880a058 <me_fault+0x38>
+    880a060:	00000000 	nop
+== k_start @ 088090d8 (83 instructions)
+    88090d8:	3c020881 	lui	v0,0x881
+    88090dc:	3c030881 	lui	v1,0x881
+    88090e0:	24639f30 	addiu	v1,v1,-24784
+    88090e4:	2442a01c 	addiu	v0,v0,-24548
+    88090e8:	00431023 	subu	v0,v0,v1
+    88090ec:	24420003 	addiu	v0,v0,3
+    88090f0:	00021082 	srl	v0,v0,0x2
+    88090f4:	24430001 	addiu	v1,v0,1
+    88090f8:	00031880 	sll	v1,v1,0x2
+    88090fc:	2c630201 	sltiu	v1,v1,513
+    8809100:	10600046 	beqz	v1,880921c <k_start+0x144>
+    8809104:	00000000 	nop
+    8809108:	3c03bc10 	lui	v1,0xbc10
+    880910c:	8c650040 	lw	a1,64(v1)
+    8809110:	24030009 	li	v1,9
+    8809114:	3c060883 	lui	a2,0x883
+    8809118:	30a50003 	andi	a1,a1,0x3
+    880911c:	00a31806 	srlv	v1,v1,a1
+    8809120:	30630001 	andi	v1,v1,0x1
+    8809124:	1460003b 	bnez	v1,8809214 <k_start+0x13c>
+    8809128:	acc5f890 	sw	a1,-1904(a2)
+    880912c:	3c030883 	lui	v1,0x883
+    8809130:	3c064000 	lui	a2,0x4000
+    8809134:	24631780 	addiu	v1,v1,6016
+    8809138:	00661825 	or	v1,v1,a2
+    880913c:	3c065735 	lui	a2,0x5735
+    8809140:	27bdfff0 	addiu	sp,sp,-16
+    8809144:	24c65737 	addiu	a2,a2,22327
+    8809148:	afbf000c 	sw	ra,12(sp)
+    880914c:	afb10008 	sw	s1,8(sp)
+    8809150:	afb00004 	sw	s0,4(sp)
+    8809154:	ac650030 	sw	a1,48(v1)
+    8809158:	5086002b 	beql	a0,a2,8809208 <k_start+0x130>
+    880915c:	24040001 	li	a0,1
+    8809160:	ac600034 	sw	zero,52(v1)
+    8809164:	24060006 	li	a2,6
+    8809168:	3c030883 	lui	v1,0x883
+    880916c:	8c65f894 	lw	a1,-1900(v1)
+    8809170:	3c040883 	lui	a0,0x883
+    8809174:	ac86f88c 	sw	a2,-1908(a0)
+    8809178:	3c06bc10 	lui	a2,0xbc10
+    880917c:	2404ffff 	li	a0,-1
+    8809180:	8cd0004c 	lw	s0,76(a2)
+    8809184:	50a40001 	beql	a1,a0,880918c <k_start+0xb4>
+    8809188:	ac70f894 	sw	s0,-1900(v1)
+    880918c:	36110004 	ori	s1,s0,0x4
+    8809190:	3c03bc10 	lui	v1,0xbc10
+    8809194:	ac71004c 	sw	s1,76(v1)
+    8809198:	0000000f 	sync
+    880919c:	3c03eff0 	lui	v1,0xeff0
+    88091a0:	24630001 	addiu	v1,v1,1
+    88091a4:	00432021 	addu	a0,v0,v1
+    88091a8:	3c0548c1 	lui	a1,0x48c1
+    88091ac:	00042080 	sll	a0,a0,0x2
+    88091b0:	3c02bfc0 	lui	v0,0xbfc0
+    88091b4:	24a59f30 	addiu	a1,a1,-24784
+    88091b8:	00a21821 	addu	v1,a1,v0
+    88091bc:	8c630000 	lw	v1,0(v1)
+    88091c0:	24420004 	addiu	v0,v0,4
+    88091c4:	ac43fffc 	sw	v1,-4(v0)
+    88091c8:	5444fffc 	bnel	v0,a0,88091bc <k_start+0xe4>
+    88091cc:	00a21821 	addu	v1,a1,v0
+    88091d0:	0e20ac64 	jal	882b190 <sceKernelDcacheWritebackInvalidateAll>
+    88091d4:	7c101084 	ins	s0,zero,0x2,0x1
+    88091d8:	0e20ac6a 	jal	882b1a8 <sceKernelIcacheInvalidateAll>
+    88091dc:	00000000 	nop
+    88091e0:	3c02bc10 	lui	v0,0xbc10
+    88091e4:	ac51004c 	sw	s1,76(v0)
+    88091e8:	ac50004c 	sw	s0,76(v0)
+    88091ec:	0000000f 	sync
+    88091f0:	8fbf000c 	lw	ra,12(sp)
+    88091f4:	8fb10008 	lw	s1,8(sp)
+    88091f8:	8fb00004 	lw	s0,4(sp)
+    88091fc:	00001025 	move	v0,zero
+    8809200:	03e00008 	jr	ra
+    8809204:	27bd0010 	addiu	sp,sp,16
+    8809208:	ac640034 	sw	a0,52(v1)
+    880920c:	1000ffd6 	b	8809168 <k_start+0x90>
+    8809210:	24060007 	li	a2,7
+    8809214:	03e00008 	jr	ra
+    8809218:	2402fffd 	li	v0,-3
+    880921c:	03e00008 	jr	ra
+    8809220:	2402fffe 	li	v0,-2
+== k_park @ 08808dc4 (7 instructions)
+    8808dc4:	3c03bc10 	lui	v1,0xbc10
+    8808dc8:	8c62004c 	lw	v0,76(v1)
+    8808dcc:	34420004 	ori	v0,v0,0x4
+    8808dd0:	ac62004c 	sw	v0,76(v1)
+    8808dd4:	0000000f 	sync
+    8808dd8:	03e00008 	jr	ra
+    8808ddc:	00001025 	move	v0,zero
+== k_regs @ 08808de8 (25 instructions)
+    8808de8:	3c03bc10 	lui	v1,0xbc10
+    8808dec:	8c6200fc 	lw	v0,252(v1)
+    8808df0:	3c05bc20 	lui	a1,0xbc20
+    8808df4:	3c06bd40 	lui	a2,0xbd40
+    8808df8:	ac820000 	sw	v0,0(a0)
+    8808dfc:	8c670068 	lw	a3,104(v1)
+    8808e00:	00001025 	move	v0,zero
+    8808e04:	ac870004 	sw	a3,4(a0)
+    8808e08:	8ca70000 	lw	a3,0(a1)
+    8808e0c:	ac870008 	sw	a3,8(a0)
+    8808e10:	8ca70004 	lw	a3,4(a1)
+    8808e14:	ac87000c 	sw	a3,12(a0)
+    8808e18:	8ca50008 	lw	a1,8(a1)
+    8808e1c:	ac850010 	sw	a1,16(a0)
+    8808e20:	8c65004c 	lw	a1,76(v1)
+    8808e24:	ac850014 	sw	a1,20(a0)
+    8808e28:	8cc50008 	lw	a1,8(a2)
+    8808e2c:	ac850018 	sw	a1,24(a0)
+    8808e30:	8cc50400 	lw	a1,1024(a2)
+    8808e34:	ac85001c 	sw	a1,28(a0)
+    8808e38:	8c650050 	lw	a1,80(v1)
+    8808e3c:	ac850020 	sw	a1,32(a0)
+    8808e40:	8c630040 	lw	v1,64(v1)
+    8808e44:	03e00008 	jr	ra
+    8808e48:	ac830024 	sw	v1,36(a0)
+== k_nop @ 08808de0 (2 instructions)
+    8808de0:	03e00008 	jr	ra
+    8808de4:	00001025 	move	v0,zero
+== k_ge @ 08809018 (48 instructions)
+    8809018:	3c020883 	lui	v0,0x883
+    880901c:	8c421bc8 	lw	v0,7112(v0)
+    8809020:	1040002b 	beqz	v0,88090d0 <k_ge+0xb8>
+    8809024:	00000000 	nop
+    8809028:	27bdfff0 	addiu	sp,sp,-16
+    880902c:	2c820002 	sltiu	v0,a0,2
+    8809030:	14400018 	bnez	v0,8809094 <k_ge+0x7c>
+    8809034:	afbf000c 	sw	ra,12(sp)
+    8809038:	24020002 	li	v0,2
+    880903c:	14820022 	bne	a0,v0,88090c8 <k_ge+0xb0>
+    8809040:	3c03ffe0 	lui	v1,0xffe0
+    8809044:	00a31821 	addu	v1,a1,v1
+    8809048:	7c03ad44 	ins	v1,zero,0x15,0x1
+    880904c:	10600004 	beqz	v1,8809060 <k_ge+0x48>
+    8809050:	2402ff9b 	li	v0,-101
+    8809054:	8fbf000c 	lw	ra,12(sp)
+    8809058:	03e00008 	jr	ra
+    880905c:	27bd0010 	addiu	sp,sp,16
+    8809060:	3c04d863 	lui	a0,0xd863
+    8809064:	24843888 	addiu	a0,a0,14472
+    8809068:	0e202393 	jal	8808e4c <ge_find>
+    880906c:	afa50000 	sw	a1,0(sp)
+    8809070:	10400005 	beqz	v0,8809088 <k_ge+0x70>
+    8809074:	8fbf000c 	lw	ra,12(sp)
+    8809078:	8fa40000 	lw	a0,0(sp)
+    880907c:	0040c825 	move	t9,v0
+    8809080:	03200008 	jr	t9
+    8809084:	27bd0010 	addiu	sp,sp,16
+    8809088:	2402ff9c 	li	v0,-100
+    880908c:	03e00008 	jr	ra
+    8809090:	27bd0010 	addiu	sp,sp,16
+    8809094:	5080000a 	beqzl	a0,88090c0 <k_ge+0xa8>
+    8809098:	3c04547e 	lui	a0,0x547e
+    880909c:	3c045d28 	lui	a0,0x5d28
+    88090a0:	3484a52b 	ori	a0,a0,0xa52b
+    88090a4:	0e202393 	jal	8808e4c <ge_find>
+    88090a8:	00000000 	nop
+    88090ac:	1040fff6 	beqz	v0,8809088 <k_ge+0x70>
+    88090b0:	8fbf000c 	lw	ra,12(sp)
+    88090b4:	0040c825 	move	t9,v0
+    88090b8:	03200008 	jr	t9
+    88090bc:	27bd0010 	addiu	sp,sp,16
+    88090c0:	1000fff8 	b	88090a4 <k_ge+0x8c>
+    88090c4:	3484c5f0 	ori	a0,a0,0xc5f0
+    88090c8:	1000ffe2 	b	8809054 <k_ge+0x3c>
+    88090cc:	2402ff9b 	li	v0,-101
+    88090d0:	03e00008 	jr	ra
+    88090d4:	2402ff9c 	li	v0,-100
+== ge_find @ 08808e4c (115 instructions)
+    8808e4c:	3c030883 	lui	v1,0x883
+    8808e50:	3c020883 	lui	v0,0x883
+    8808e54:	8c421bc8 	lw	v0,7112(v0)
+    8808e58:	8c671bc4 	lw	a3,7108(v1)
+    8808e5c:	24430010 	addiu	v1,v0,16
+    8808e60:	00473821 	addu	a3,v0,a3
+    8808e64:	00e3182b 	sltu	v1,a3,v1
+    8808e68:	14600051 	bnez	v1,8808fb0 <ge_find+0x164>
+    8808e6c:	3c0c003f 	lui	t4,0x3f
+    8808e70:	3c0b7800 	lui	t3,0x7800
+    8808e74:	358cfff0 	ori	t4,t4,0xfff0
+    8808e78:	3c0e0040 	lui	t6,0x40
+    8808e7c:	3c0f8840 	lui	t7,0x8840
+    8808e80:	90430008 	lbu	v1,8(v0)
+    8808e84:	2c650004 	sltiu	a1,v1,4
+    8808e88:	14a00049 	bnez	a1,8808fb0 <ge_find+0x164>
+    8808e8c:	00000000 	nop
+    8808e90:	8c450000 	lw	a1,0(v0)
+    8808e94:	10a00040 	beqz	a1,8808f98 <ge_find+0x14c>
+    8808e98:	00ab3021 	addu	a2,a1,t3
+    8808e9c:	00cc302b 	sltu	a2,a2,t4
+    8808ea0:	50c0003e 	beqzl	a2,8808f9c <ge_find+0x150>
+    8808ea4:	00031880 	sll	v1,v1,0x2
+    8808ea8:	8c4a000c 	lw	t2,12(v0)
+    8808eac:	014b3021 	addu	a2,t2,t3
+    8808eb0:	00ce302b 	sltu	a2,a2,t6
+    8808eb4:	10c00038 	beqz	a2,8808f98 <ge_find+0x14c>
+    8808eb8:	0140c025 	move	t8,t2
+    8808ebc:	27bdfff8 	addiu	sp,sp,-8
+    8808ec0:	afb00004 	sw	s0,4(sp)
+    8808ec4:	9450000a 	lhu	s0,10(v0)
+    8808ec8:	90590009 	lbu	t9,9(v0)
+    8808ecc:	01ea4023 	subu	t0,t7,t2
+    8808ed0:	0330c821 	addu	t9,t9,s0
+    8808ed4:	001930c0 	sll	a2,t9,0x3
+    8808ed8:	00c8302b 	sltu	a2,a2,t0
+    8808edc:	50c0000f 	beqzl	a2,8808f1c <ge_find+0xd0>
+    8808ee0:	00031880 	sll	v1,v1,0x2
+    8808ee4:	3c060883 	lui	a2,0x883
+    8808ee8:	24c6e461 	addiu	a2,a2,-7071
+    8808eec:	00004025 	move	t0,zero
+    8808ef0:	10000004 	b	8808f04 <ge_find+0xb8>
+    8808ef4:	24090073 	li	t1,115
+    8808ef8:	80c9ffff 	lb	t1,-1(a2)
+    8808efc:	5120002e 	beqzl	t1,8808fb8 <ge_find+0x16c>
+    8808f00:	00a82821 	addu	a1,a1,t0
+    8808f04:	00a86821 	addu	t5,a1,t0
+    8808f08:	81ad0000 	lb	t5,0(t5)
+    8808f0c:	24c60001 	addiu	a2,a2,1
+    8808f10:	11a9fff9 	beq	t5,t1,8808ef8 <ge_find+0xac>
+    8808f14:	25080001 	addiu	t0,t0,1
+    8808f18:	00031880 	sll	v1,v1,0x2
+    8808f1c:	00431021 	addu	v0,v0,v1
+    8808f20:	24430010 	addiu	v1,v0,16
+    8808f24:	00e3182b 	sltu	v1,a3,v1
+    8808f28:	54600018 	bnezl	v1,8808f8c <ge_find+0x140>
+    8808f2c:	00001025 	move	v0,zero
+    8808f30:	90430008 	lbu	v1,8(v0)
+    8808f34:	2c650004 	sltiu	a1,v1,4
+    8808f38:	54a00014 	bnezl	a1,8808f8c <ge_find+0x140>
+    8808f3c:	00001025 	move	v0,zero
+    8808f40:	8c450000 	lw	a1,0(v0)
+    8808f44:	50a0fff5 	beqzl	a1,8808f1c <ge_find+0xd0>
+    8808f48:	00031880 	sll	v1,v1,0x2
+    8808f4c:	00ab3021 	addu	a2,a1,t3
+    8808f50:	00cc302b 	sltu	a2,a2,t4
+    8808f54:	50c0fff1 	beqzl	a2,8808f1c <ge_find+0xd0>
+    8808f58:	00031880 	sll	v1,v1,0x2
+    8808f5c:	8c4a000c 	lw	t2,12(v0)
+    8808f60:	014b3021 	addu	a2,t2,t3
+    8808f64:	00ce302b 	sltu	a2,a2,t6
+    8808f68:	14c0ffd6 	bnez	a2,8808ec4 <ge_find+0x78>
+    8808f6c:	0140c025 	move	t8,t2
+    8808f70:	00031880 	sll	v1,v1,0x2
+    8808f74:	00431021 	addu	v0,v0,v1
+    8808f78:	24430010 	addiu	v1,v0,16
+    8808f7c:	00e3182b 	sltu	v1,a3,v1
+    8808f80:	5060ffec 	beqzl	v1,8808f34 <ge_find+0xe8>
+    8808f84:	90430008 	lbu	v1,8(v0)
+    8808f88:	00001025 	move	v0,zero
+    8808f8c:	8fb00004 	lw	s0,4(sp)
+    8808f90:	03e00008 	jr	ra
+    8808f94:	27bd0008 	addiu	sp,sp,8
+    8808f98:	00031880 	sll	v1,v1,0x2
+    8808f9c:	00431021 	addu	v0,v0,v1
+    8808fa0:	24430010 	addiu	v1,v0,16
+    8808fa4:	00e3182b 	sltu	v1,a3,v1
+    8808fa8:	5060ffb6 	beqzl	v1,8808e84 <ge_find+0x38>
+    8808fac:	90430008 	lbu	v1,8(v0)
+    8808fb0:	03e00008 	jr	ra
+    8808fb4:	00001025 	move	v0,zero
+    8808fb8:	80a50000 	lb	a1,0(a1)
+    8808fbc:	54a0ffd7 	bnezl	a1,8808f1c <ge_find+0xd0>
+    8808fc0:	00031880 	sll	v1,v1,0x2
+    8808fc4:	5200ffd5 	beqzl	s0,8808f1c <ge_find+0xd0>
+    8808fc8:	00031880 	sll	v1,v1,0x2
+    8808fcc:	10000004 	b	8808fe0 <ge_find+0x194>
+    8808fd0:	00002825 	move	a1,zero
+    8808fd4:	24a50001 	addiu	a1,a1,1
+    8808fd8:	5205ffd0 	beql	s0,a1,8808f1c <ge_find+0xd0>
+    8808fdc:	00031880 	sll	v1,v1,0x2
+    8808fe0:	8f060000 	lw	a2,0(t8)
+    8808fe4:	14c4fffb 	bne	a2,a0,8808fd4 <ge_find+0x188>
+    8808fe8:	27180004 	addiu	t8,t8,4
+    8808fec:	03251021 	addu	v0,t9,a1
+    8808ff0:	00021080 	sll	v0,v0,0x2
+    8808ff4:	01425021 	addu	t2,t2,v0
+    8808ff8:	8d420000 	lw	v0,0(t2)
+    8808ffc:	3c037800 	lui	v1,0x7800
+    8809000:	3c04003f 	lui	a0,0x3f
+    8809004:	00431821 	addu	v1,v0,v1
+    8809008:	3484fffc 	ori	a0,a0,0xfffc
+    880900c:	0064182b 	sltu	v1,v1,a0
+    8809010:	1000ffde 	b	8808f8c <ge_find+0x140>
+    8809014:	0003100a 	movz	v0,zero,v1
+== cmd_edram_probe @ 0880a070 (4 instructions)
+    880a070:	3c02a000 	lui	v0,0xa000
+    880a074:	8c420000 	lw	v0,0(v0)
+    880a078:	03e00008 	jr	ra
+    880a07c:	00000000 	nop
+== cmd_edram_test @ 0880a080 (230 instructions)
+    880a080:	00001825 	move	v1,zero
+    880a084:	3c07ff9f 	lui	a3,0xff9f
+    880a088:	3c09a000 	lui	t1,0xa000
+    880a08c:	00031500 	sll	v0,v1,0x14
+    880a090:	2c680004 	sltiu	t0,v1,4
+    880a094:	00803025 	move	a2,a0
+    880a098:	34e7fffc 	ori	a3,a3,0xfffc
+    880a09c:	240b0005 	li	t3,5
+    880a0a0:	3c0a0020 	lui	t2,0x20
+    880a0a4:	1100000a 	beqz	t0,880a0d0 <cmd_edram_test+0x50>
+    880a0a8:	00491025 	or	v0,v0,t1
+    880a0ac:	8c420000 	lw	v0,0(v0)
+    880a0b0:	24630001 	addiu	v1,v1,1
+    880a0b4:	2c680004 	sltiu	t0,v1,4
+    880a0b8:	acc20000 	sw	v0,0(a2)
+    880a0bc:	00031500 	sll	v0,v1,0x14
+    880a0c0:	00ea3821 	addu	a3,a3,t2
+    880a0c4:	24c60004 	addiu	a2,a2,4
+    880a0c8:	1500fff8 	bnez	t0,880a0ac <cmd_edram_test+0x2c>
+    880a0cc:	00491025 	or	v0,v0,t1
+    880a0d0:	00e91025 	or	v0,a3,t1
+    880a0d4:	8c420000 	lw	v0,0(v0)
+    880a0d8:	24c60004 	addiu	a2,a2,4
+    880a0dc:	00ea3821 	addu	a3,a3,t2
+    880a0e0:	acc2fffc 	sw	v0,-4(a2)
+    880a0e4:	106b000a 	beq	v1,t3,880a110 <cmd_edram_test+0x90>
+    880a0e8:	3c02ed0a 	lui	v0,0xed0a
+    880a0ec:	00e91025 	or	v0,a3,t1
+    880a0f0:	8c420000 	lw	v0,0(v0)
+    880a0f4:	24030005 	li	v1,5
+    880a0f8:	24c60004 	addiu	a2,a2,4
+    880a0fc:	00ea3821 	addu	a3,a3,t2
+    880a100:	acc2fffc 	sw	v0,-4(a2)
+    880a104:	546bfffa 	bnel	v1,t3,880a0f0 <cmd_edram_test+0x70>
+    880a108:	00e91025 	or	v0,a3,t1
+    880a10c:	3c02ed0a 	lui	v0,0xed0a
+    880a110:	ad220000 	sw	v0,0(t1)
+    880a114:	244c0001 	addiu	t4,v0,1
+    880a118:	244b0002 	addiu	t3,v0,2
+    880a11c:	244a0003 	addiu	t2,v0,3
+    880a120:	24480004 	addiu	t0,v0,4
+    880a124:	24470005 	addiu	a3,v0,5
+    880a128:	3c02a010 	lui	v0,0xa010
+    880a12c:	ac4c0000 	sw	t4,0(v0)
+    880a130:	3c06a020 	lui	a2,0xa020
+    880a134:	3c02a030 	lui	v0,0xa030
+    880a138:	accb0000 	sw	t3,0(a2)
+    880a13c:	ac4a0000 	sw	t2,0(v0)
+    880a140:	3c02a03f 	lui	v0,0xa03f
+    880a144:	3442fffc 	ori	v0,v0,0xfffc
+    880a148:	acc8fffc 	sw	t0,-4(a2)
+    880a14c:	ac470000 	sw	a3,0(v0)
+    880a150:	0000000f 	sync
+    880a154:	3c06ff9f 	lui	a2,0xff9f
+    880a158:	24880018 	addiu	t0,a0,24
+    880a15c:	34c6fffc 	ori	a2,a2,0xfffc
+    880a160:	00001025 	move	v0,zero
+    880a164:	3c09a000 	lui	t1,0xa000
+    880a168:	240d0005 	li	t5,5
+    880a16c:	3c0c0020 	lui	t4,0x20
+    880a170:	00023d00 	sll	a3,v0,0x14
+    880a174:	2c4a0004 	sltiu	t2,v0,4
+    880a178:	00c95825 	or	t3,a2,t1
+    880a17c:	1140000b 	beqz	t2,880a1ac <cmd_edram_test+0x12c>
+    880a180:	00e93825 	or	a3,a3,t1
+    880a184:	8ce70000 	lw	a3,0(a3)
+    880a188:	24420001 	addiu	v0,v0,1
+    880a18c:	00cc3021 	addu	a2,a2,t4
+    880a190:	ad070000 	sw	a3,0(t0)
+    880a194:	2c4a0004 	sltiu	t2,v0,4
+    880a198:	00023d00 	sll	a3,v0,0x14
+    880a19c:	25080004 	addiu	t0,t0,4
+    880a1a0:	00c95825 	or	t3,a2,t1
+    880a1a4:	1540fff7 	bnez	t2,880a184 <cmd_edram_test+0x104>
+    880a1a8:	00e93825 	or	a3,a3,t1
+    880a1ac:	8d670000 	lw	a3,0(t3)
+    880a1b0:	25080004 	addiu	t0,t0,4
+    880a1b4:	00cc3021 	addu	a2,a2,t4
+    880a1b8:	ad07fffc 	sw	a3,-4(t0)
+    880a1bc:	504d0003 	beql	v0,t5,880a1cc <cmd_edram_test+0x14c>
+    880a1c0:	3c03ed0b 	lui	v1,0xed0b
+    880a1c4:	1000ffea 	b	880a170 <cmd_edram_test+0xf0>
+    880a1c8:	00601025 	move	v0,v1
+    880a1cc:	3c06a03f 	lui	a2,0xa03f
+    880a1d0:	246c0005 	addiu	t4,v1,5
+    880a1d4:	34c6fffc 	ori	a2,a2,0xfffc
+    880a1d8:	accc0000 	sw	t4,0(a2)
+    880a1dc:	3c06a01f 	lui	a2,0xa01f
+    880a1e0:	246b0004 	addiu	t3,v1,4
+    880a1e4:	34c6fffc 	ori	a2,a2,0xfffc
+    880a1e8:	accb0000 	sw	t3,0(a2)
+    880a1ec:	246a0003 	addiu	t2,v1,3
+    880a1f0:	3c06a030 	lui	a2,0xa030
+    880a1f4:	acca0000 	sw	t2,0(a2)
+    880a1f8:	24680002 	addiu	t0,v1,2
+    880a1fc:	3c06a020 	lui	a2,0xa020
+    880a200:	acc80000 	sw	t0,0(a2)
+    880a204:	24670001 	addiu	a3,v1,1
+    880a208:	3c06a010 	lui	a2,0xa010
+    880a20c:	acc70000 	sw	a3,0(a2)
+    880a210:	ad230000 	sw	v1,0(t1)
+    880a214:	0000000f 	sync
+    880a218:	3c03ff9f 	lui	v1,0xff9f
+    880a21c:	24870030 	addiu	a3,a0,48
+    880a220:	3463fffc 	ori	v1,v1,0xfffc
+    880a224:	00005025 	move	t2,zero
+    880a228:	3c08a000 	lui	t0,0xa000
+    880a22c:	240d0005 	li	t5,5
+    880a230:	3c0c0020 	lui	t4,0x20
+    880a234:	000a3500 	sll	a2,t2,0x14
+    880a238:	2d490004 	sltiu	t1,t2,4
+    880a23c:	00685825 	or	t3,v1,t0
+    880a240:	1120000b 	beqz	t1,880a270 <cmd_edram_test+0x1f0>
+    880a244:	00c83025 	or	a2,a2,t0
+    880a248:	8cc60000 	lw	a2,0(a2)
+    880a24c:	254a0001 	addiu	t2,t2,1
+    880a250:	006c1821 	addu	v1,v1,t4
+    880a254:	ace60000 	sw	a2,0(a3)
+    880a258:	2d490004 	sltiu	t1,t2,4
+    880a25c:	000a3500 	sll	a2,t2,0x14
+    880a260:	24e70004 	addiu	a3,a3,4
+    880a264:	00685825 	or	t3,v1,t0
+    880a268:	1520fff7 	bnez	t1,880a248 <cmd_edram_test+0x1c8>
+    880a26c:	00c83025 	or	a2,a2,t0
+    880a270:	8d660000 	lw	a2,0(t3)
+    880a274:	24e70004 	addiu	a3,a3,4
+    880a278:	006c1821 	addu	v1,v1,t4
+    880a27c:	ace6fffc 	sw	a2,-4(a3)
+    880a280:	514d0003 	beql	t2,t5,880a290 <cmd_edram_test+0x210>
+    880a284:	240d0012 	li	t5,18
+    880a288:	1000ffea 	b	880a234 <cmd_edram_test+0x1b4>
+    880a28c:	00405025 	move	t2,v0
+    880a290:	3c18ff9f 	lui	t8,0xff9f
+    880a294:	3c08a000 	lui	t0,0xa000
+    880a298:	240e0005 	li	t6,5
+    880a29c:	3c0c0020 	lui	t4,0x20
+    880a2a0:	240f0024 	li	t7,36
+    880a2a4:	40034800 	mfc0	v1,$9
+    880a2a8:	40024800 	mfc0	v0,$9
+    880a2ac:	00000000 	nop
+    880a2b0:	00431023 	subu	v0,v0,v1
+    880a2b4:	0045102b 	sltu	v0,v0,a1
+    880a2b8:	1440fffb 	bnez	v0,880a2a8 <cmd_edram_test+0x228>
+    880a2bc:	000d3080 	sll	a2,t5,0x2
+    880a2c0:	00863021 	addu	a2,a0,a2
+    880a2c4:	3707fffc 	ori	a3,t8,0xfffc
+    880a2c8:	00021d00 	sll	v1,v0,0x14
+    880a2cc:	2c490004 	sltiu	t1,v0,4
+    880a2d0:	00e85825 	or	t3,a3,t0
+    880a2d4:	1120000b 	beqz	t1,880a304 <cmd_edram_test+0x284>
+    880a2d8:	00681825 	or	v1,v1,t0
+    880a2dc:	8c630000 	lw	v1,0(v1)
+    880a2e0:	24420001 	addiu	v0,v0,1
+    880a2e4:	00ec3821 	addu	a3,a3,t4
+    880a2e8:	acc30000 	sw	v1,0(a2)
+    880a2ec:	2c490004 	sltiu	t1,v0,4
+    880a2f0:	00021d00 	sll	v1,v0,0x14
+    880a2f4:	24c60004 	addiu	a2,a2,4
+    880a2f8:	00e85825 	or	t3,a3,t0
+    880a2fc:	1520fff7 	bnez	t1,880a2dc <cmd_edram_test+0x25c>
+    880a300:	00681825 	or	v1,v1,t0
+    880a304:	8d630000 	lw	v1,0(t3)
+    880a308:	24c60004 	addiu	a2,a2,4
+    880a30c:	00ec3821 	addu	a3,a3,t4
+    880a310:	acc3fffc 	sw	v1,-4(a2)
+    880a314:	504e0003 	beql	v0,t6,880a324 <cmd_edram_test+0x2a4>
+    880a318:	25ad0006 	addiu	t5,t5,6
+    880a31c:	1000ffea 	b	880a2c8 <cmd_edram_test+0x248>
+    880a320:	01401025 	move	v0,t2
+    880a324:	15afffdf 	bne	t5,t7,880a2a4 <cmd_edram_test+0x224>
+    880a328:	3c06003f 	lui	a2,0x3f
+    880a32c:	24880014 	addiu	t0,a0,20
+    880a330:	24030005 	li	v1,5
+    880a334:	34c6fffc 	ori	a2,a2,0xfffc
+    880a338:	3c09a000 	lui	t1,0xa000
+    880a33c:	240cffff 	li	t4,-1
+    880a340:	3c0bffe0 	lui	t3,0xffe0
+    880a344:	00033d00 	sll	a3,v1,0x14
+    880a348:	2c650004 	sltiu	a1,v1,4
+    880a34c:	00c95025 	or	t2,a2,t1
+    880a350:	14a0000b 	bnez	a1,880a380 <cmd_edram_test+0x300>
+    880a354:	00e93825 	or	a3,a3,t1
+    880a358:	8d050000 	lw	a1,0(t0)
+    880a35c:	2463ffff 	addiu	v1,v1,-1
+    880a360:	00cb3021 	addu	a2,a2,t3
+    880a364:	ad450000 	sw	a1,0(t2)
+    880a368:	00033d00 	sll	a3,v1,0x14
+    880a36c:	2c650004 	sltiu	a1,v1,4
+    880a370:	2508fffc 	addiu	t0,t0,-4
+    880a374:	00c95025 	or	t2,a2,t1
+    880a378:	10a0fff7 	beqz	a1,880a358 <cmd_edram_test+0x2d8>
+    880a37c:	00e93825 	or	a3,a3,t1
+    880a380:	8d050000 	lw	a1,0(t0)
+    880a384:	2463ffff 	addiu	v1,v1,-1
+    880a388:	00cb3021 	addu	a2,a2,t3
+    880a38c:	ace50000 	sw	a1,0(a3)
+    880a390:	146cffec 	bne	v1,t4,880a344 <cmd_edram_test+0x2c4>
+    880a394:	2508fffc 	addiu	t0,t0,-4
+    880a398:	0000000f 	sync
+    880a39c:	3c05ff9f 	lui	a1,0xff9f
+    880a3a0:	24830090 	addiu	v1,a0,144
+    880a3a4:	34a5fffc 	ori	a1,a1,0xfffc
+    880a3a8:	00002025 	move	a0,zero
+    880a3ac:	3c07a000 	lui	a3,0xa000
+    880a3b0:	240b0005 	li	t3,5
+    880a3b4:	3c0a0020 	lui	t2,0x20
+    880a3b8:	00043500 	sll	a2,a0,0x14
+    880a3bc:	2c880004 	sltiu	t0,a0,4
+    880a3c0:	00a74825 	or	t1,a1,a3
+    880a3c4:	1100000b 	beqz	t0,880a3f4 <cmd_edram_test+0x374>
+    880a3c8:	00c73025 	or	a2,a2,a3
+    880a3cc:	8cc60000 	lw	a2,0(a2)
+    880a3d0:	24840001 	addiu	a0,a0,1
+    880a3d4:	00aa2821 	addu	a1,a1,t2
+    880a3d8:	ac660000 	sw	a2,0(v1)
+    880a3dc:	2c880004 	sltiu	t0,a0,4
+    880a3e0:	00043500 	sll	a2,a0,0x14
+    880a3e4:	24630004 	addiu	v1,v1,4
+    880a3e8:	00a74825 	or	t1,a1,a3
+    880a3ec:	1500fff7 	bnez	t0,880a3cc <cmd_edram_test+0x34c>
+    880a3f0:	00c73025 	or	a2,a2,a3
+    880a3f4:	8d260000 	lw	a2,0(t1)
+    880a3f8:	24630004 	addiu	v1,v1,4
+    880a3fc:	00aa2821 	addu	a1,a1,t2
+    880a400:	ac66fffc 	sw	a2,-4(v1)
+    880a404:	148bffec 	bne	a0,t3,880a3b8 <cmd_edram_test+0x338>
+    880a408:	00402025 	move	a0,v0
+    880a40c:	0000000f 	sync
+    880a410:	03e00008 	jr	ra
+    880a414:	00000000 	nop
+== me_stub: values it can store to 0xBC100050 (W5 / W5''): [6, 7]
+== reset stub: 240 bytes copied (limit 512)
+== imported libraries / module strings: IoFileMgrForUser, KUBridge, Kernel_Library, LoadExecForUser, ModuleMgrForUser, StdioForUser, SysMemUserForUser, ThreadManForUser, UtilsForUser, sceCtrl, sceCtrlPeekBufferPositive, sceCtrlReadBufferPositive, sceCtrlSetSamplingCycle, sceCtrlSetSamplingMode, sceDisplay, sceDisplaySetFrameBuf, sceDisplaySetMode, sceDisplayWaitVblankStart, sceGE_Manager, sceGeEdramGetAddr, sceGeEdramGetSize, sceGe_driver, sceGe_user, sceIoChdir, sceIoClose, sceIoDclose, sceIoDevctl, sceIoDopen, sceIoDread, sceIoGetstat, sceIoLseek, sceIoOpen, sceIoRead, sceIoWrite, sceKernelAllocPartitionMemory, sceKernelCreateCallback, sceKernelCreateLwMutex, sceKernelCreateSema, sceKernelCreateThread, sceKernelDcacheInvalidateRange, sceKernelDcacheWritebackInvalidateAll, sceKernelDcacheWritebackInvalidateRange, sceKernelDcacheWritebackRange, sceKernelDelayThread, sceKernelDeleteLwMutex, sceKernelDeleteMsgPipe, sceKernelDeleteSema, sceKernelDeleteThread, sceKernelDevkitVersion, sceKernelExitGame, sceKernelFreePartitionMemory, sceKernelGetBlockHeadAddr, sceKernelGetSystemTimeLow, sceKernelGetThreadId, sceKernelIcacheInvalidateAll, sceKernelLockLwMutex, sceKernelMaxFreeMemSize, sceKernelReceiveMsgPipe, sceKernelReferMsgPipeStatus, sceKernelReferThreadStatus, sceKernelRegisterExitCallback, sceKernelRotateThreadReadyQueue, sceKernelSelfStopUnloadModule, sceKernelSendMsgPipe, sceKernelSignalSema, sceKernelSleepThreadCB, sceKernelStartThread, sceKernelStderr, sceKernelStdin, sceKernelStdout, sceKernelTotalFreeMemSize, sceKernelTryReceiveMsgPipe, sceKernelTrySendMsgPipe, sceKernelUnlockLwMutex, sceKernelWaitSema, sceMode, sceNetInet, sceNetInetClose, sceNetInetGetErrno, sceNetInetRecv, sceNetInetSend, scePower, scePowerGetBatteryLifePercent, scePowerGetBusClockFrequencyInt, scePowerGetCpuClockFrequencyInt, scePowerIsPowerOnline, scePowerLock, scePowerRegisterCallback, scePowerSetClockFrequency, sceUtility, sceUtilityGetSystemParamInt, sce_newlib_attribute, sce_newlib_heap_kb_size, sce_newlib_heap_threshold_kb_size, sce_newlib_main_thread_name, sce_newlib_nocreate_thread_in_start, sce_newlib_priority, sce_newlib_stack_kb_size, sce_st_atime, sce_st_ctime, sce_st_mtime, sce_stat, sceiode, sceuid
+PASS: hardware addresses only in the reviewed functions, ME eDRAM only in cmd_edram_*, 0xBD40 only in k_regs, 0xBC100050 only 6 or 7, stub < 0x200, no forbidden import

@@ -1,0 +1,130 @@
+=== PROFCAL build 2 ===
+boot clock measured 220.3 MHz; getters 222/111; fw 0x06060110; buttons held at launch 0x00000000 (clock set by the test); main thread priority 0x20; free 4452352 B, largest 4194304 B
+--- C11 clock probe ---
+C11 alone: 219.8 220.3 219.6 MHz (spread 0.32%); with a busy thread: 73.9 74.0 73.9 MHz (spread 0.09%, NOT flagged by the 1% rule)
+--- C1 time sources at 333 (measured 219.0 MHz, set rc 0x00000000, getters 222/111) ---
+C1 columns: ns per call over 1500 batches (min p50 p90 p99 max mean), cycles at p50; back-to-back over 100000 reads: zero-step count, min step, backwards, step p50/p99/p99.9/max
+C1@333 empty call (ref)   ns 45.3 45.5 45.5 56.2 87.5 45.7 cyc 10
+C1@333 GetThreadId (ref)  ns 803.9 803.9 807.1 1000.0 1067.5 809.4 cyc 176
+C1@333 GetSystemTimeLow   ns 814.3 817.6 817.6 1009.8 1065.1 820.6 cyc 179 | zero 3227 min 1 back 0 step 1/2/2/91 us
+C1@333 GetSystemTimeWide  ns 1191.4 1195.3 1195.3 1429.7 1468.8 1202.1 cyc 262 | zero 0 min 1 back 0 step 1/2/2/93 us
+C1@333 GetSystemTime      ns 1222.7 1222.7 1226.6 1457.0 1503.9 1231.0 cyc 268 | zero 0 min 1 back 0 step 1/2/2/97 us
+C1@333 RtcGetCurrentTick  ns 1429.7 1433.6 1433.6 1664.1 1695.3 1440.7 cyc 314 | zero 0 min 1 back 0 step 2/2/2/105 us
+C1@333 LibcClock          ns 1574.2 1578.1 1578.1 1820.3 1867.2 1586.8 cyc 346 | zero 0 min 1 back 0 step 2/2/3/91 clock
+C1@333 LibcGettimeofday   ns 10992.2 11019.5 11402.3 11437.5 11539.1 11084.3 cyc 2413 | zero 0 min 11 back 0 step 11/12/53/106 us
+C1@333 Low vs Wide (low 32 bits), 10000 pairs read back to back: max |diff| 77 us
+C1@333 CP0 Count: no user-mode syscall (uOFW: InterruptManagerForKernel only); not tried
+--- C1 time sources at 222 (measured 219.6 MHz, set rc 0x00000000, getters 222/111) ---
+C1 columns: ns per call over 1500 batches (min p50 p90 p99 max mean), cycles at p50; back-to-back over 100000 reads: zero-step count, min step, backwards, step p50/p99/p99.9/max
+C1@222 empty call (ref)   ns 45.3 45.5 45.5 56.0 58.4 45.7 cyc 10
+C1@222 GetThreadId (ref)  ns 803.9 803.9 807.1 1000.0 1064.3 809.5 cyc 177
+C1@222 GetSystemTimeLow   ns 814.9 814.9 818.2 1009.7 1074.7 820.3 cyc 179 | zero 3220 min 1 back 0 step 1/2/2/96 us
+C1@222 GetSystemTimeWide  ns 1191.4 1195.3 1195.3 1429.7 1496.1 1201.8 cyc 262 | zero 0 min 1 back 0 step 1/2/2/91 us
+C1@222 GetSystemTime      ns 1222.7 1222.7 1226.6 1457.0 1558.6 1231.0 cyc 268 | zero 0 min 1 back 0 step 1/2/2/96 us
+C1@222 RtcGetCurrentTick  ns 1429.7 1433.6 1433.6 1668.0 1761.7 1440.7 cyc 315 | zero 0 min 1 back 0 step 2/2/2/140 us
+C1@222 LibcClock          ns 1574.2 1578.1 1578.1 1820.3 1910.2 1586.9 cyc 347 | zero 0 min 1 back 0 step 2/2/3/97 clock
+C1@222 LibcGettimeofday   ns 10996.1 11019.5 11406.2 11437.5 11558.6 11085.3 cyc 2420 | zero 0 min 11 back 0 step 11/12/52/101 us
+C1@222 Low vs Wide (low 32 bits), 10000 pairs read back to back: max |diff| 4 us
+C1@222 CP0 Count: no user-mode syscall (uOFW: InterruptManagerForKernel only); not tried
+clock back to 333: rc 0x00000000, measured 220.2 MHz, getters 222/111
+--- C2 zone cost (measured 220.2 MHz; 2000 zones x 101 repeats; empty loop subtracted) ---
+C2 columns: ns per zone min p50 p90 p99 max mean, cycles at p50, quick init calibration ns, quick vs p50 %
+C2 empty loop (ref)       ns 23.0 23.0 23.5 23.5 24.0 23.1 cyc 5 quick 25.0 (+8.7%)
+C2 2 timer reads          ns 1581.5 1581.5 1628.0 1633.5 1642.5 1591.2 cyc 348 quick 1580.0 (-0.1%)
+C2 zone, 12 B record      ns 1664.0 1664.5 1711.0 1716.5 1720.0 1674.4 cyc 367 quick 1665.0 (+0.0%)
+C2 zone, 8 B record       ns 1664.5 1665.0 1710.5 1715.0 1716.5 1674.5 cyc 367 quick 1665.0 (+0.0%)
+C2 4 nested, per zone     ns 1662.5 1663.0 1709.0 1713.5 1723.0 1672.4 cyc 366 quick 1665.0 (+0.1%)
+C2 cold D-cache           ns 2245.0 2855.0 2885.0 3475.0 3480.0 2865.5 cyc 629 quick -
+C2 sprof Scope            ns 2289.0 2290.0 2384.0 2405.0 2407.0 2306.1 cyc 504 quick 2290.0 (+0.0%)
+C2 sprof Scope + capture  ns 2433.0 2476.0 2612.0 2626.0 2626.0 2495.5 cyc 545 quick 2465.0 (-0.4%)
+C2 notes: cold = 200 x sceKernelDcacheWritebackInvalidateAll each followed by one zone, minus the flushes alone (paired repeats); sprof rows: 1000 Scopes per frame, frame open, empty loop subtracted
+--- C3 compensation (measured 220.2 MHz; 300 trees, 19500 events) ---
+C3 calibration: c_zone 1.870 us (quick, full zone), c_inner 0.879 us (mean recorded empty zone)
+C3 columns: zone, descendants, truth us, raw mean us (err %), compensated us (err %)
+C3 root          desc 64 truth   266.58 raw   388.92 (  +45.9%) comp   268.36 (   +0.7%)
+C3 L1            desc  0 truth     1.86 raw     2.60 (  +39.7%) comp     1.73 (   -7.5%)
+C3 L10           desc  0 truth    17.93 raw    18.77 (   +4.7%) comp    17.89 (   -0.2%)
+C3 L100          desc  0 truth   177.72 raw   179.44 (   +1.0%) comp   178.56 (   +0.5%)
+C3 M (50 empty)  desc 50 truth     1.15 raw    96.35 (+8278.0%) comp     1.97 (  +71.1%)
+C3 T (empty)     desc  0 truth     0.00 raw     0.88 (   +0.0%) comp     0.00 (   +0.0%)
+C3 A/B: tree 390.14 us with zones, 266.58 us without: overhead 123.56 us, predicted 65 x c_zone = 121.55 us (-1.6%)
+--- C4 -finstrument-functions hooks (measured 220.2 MHz; 100000 calls x 31 repeats, timestamp hooks 10000 calls) ---
+C4 columns: ns per call of the tiny function min p50 p90 p99 max, hook pair = p50 - plain p50 (ns, cycles)
+C4 plain            ns 54.3 54.3 55.4 55.8 55.8 pair 0.0 ns 0.0 cyc
+C4 empty hooks      ns 182.0 182.1 182.4 183.0 183.0 pair 127.8 ns 28.1 cyc
+C4 shadow stack     ns 277.1 278.0 278.1 278.1 278.1 pair 223.6 ns 49.2 cyc
+C4 timestamp hooks  ns 1860.2 1860.6 1863.7 1869.3 1869.3 pair 1806.2 ns 397.8 cyc
+C4 per-thread stacks ns 532.3 532.4 533.2 533.2 533.2 pair 478.0 ns 105.3 cyc
+C4 shadow quick calibration 221.8 ns per pair (-0.8% vs the long median); shadow depth after the run 0 (must be 0), overflows 0
+--- C9 memory counters ---
+C9 pattern: 1000 allocs / 1000 frees / 2042908 bytes expected; counted 1000 / 1000 / 2042908
+C9 leak of 37 x 1000 B: live count +37, mallinfo uordblks +37296 B
+C9 malloc(64)+free pair: wrapped 2082.6 ns, real 1837.9 ns, wrap cost 244.7 ns
+C9 cost per call: mallinfo 5.75 us, sceKernelMaxFreeMemSize 1.71 us, sceKernelTotalFreeMemSize 1.66 us
+C9 at the end: mallinfo arena 90112 uordblks 872 fordblks 89240; kernel max free 4194304 total free 4452352
+--- C10 Memory Stick I/O (reads of ms0:/PSP/GAME/PROFCAL/EBOOT.PBP only) ---
+C10 open+close x10: p50 11.24 ms, max 11.39 ms
+C10 counted: opens 11 (expected 11), closes 10 (expected 10 before the read pass), reads 102, seeks 1, bytes 402860 (the reads returned 402860); file 201430 B, first pass 8.69 MiB/s in 4 KB reads
+C10 sceIoLseek(SEEK_CUR): wrapped 14001 ns, real 9389 ns, wrap cost 4612 ns
+--- C5 shadow-stack sampler (measured 220.2 MHz) ---
+C5 truth us per call: fA 896.1 (self 716.7) fA_inner 179.4 fB 537.5 fC 332.4 fD 89.4
+C5 fixed  1999 us: samples 1907 drops 0, other 1; late us p50 12 p99 17 max 181; work off 3728730 on 3813510 us -> 44.46 us per sample, 2.22% CPU; worst share error 0.55 points
+C5 fixed  1999 fA (self)     self   745 = 39.07% (truth 38.63%)  incl   932 = 48.87% (truth 48.30%)
+C5 fixed  1999 fA_inner      self   187 =  9.81% (truth  9.67%)  incl   187 =  9.81% (truth  9.67%)
+C5 fixed  1999 fB            self   542 = 28.42% (truth 28.97%)  incl   542 = 28.42% (truth 28.97%)
+C5 fixed  1999 fC (+memset)  self   342 = 17.93% (truth 17.91%)  incl   342 = 17.93% (truth 17.91%)
+C5 fixed  1999 fD            self    90 =  4.72% (truth  4.82%)  incl    90 =  4.72% (truth  4.82%)
+C5 jitter 1999 us: samples 1912 drops 0, other 1; late us p50 12 p99 17 max 93; work off 3729460 on 3813702 us -> 44.06 us per sample, 2.21% CPU; worst share error 1.28 points
+C5 jitter 1999 fA (self)     self   714 = 37.34% (truth 38.63%)  incl   899 = 47.02% (truth 48.30%)
+C5 jitter 1999 fA_inner      self   185 =  9.68% (truth  9.67%)  incl   185 =  9.68% (truth  9.67%)
+C5 jitter 1999 fB            self   574 = 30.02% (truth 28.97%)  incl   574 = 30.02% (truth 28.97%)
+C5 jitter 1999 fC (+memset)  self   362 = 18.93% (truth 17.91%)  incl   362 = 18.93% (truth 17.91%)
+C5 jitter 1999 fD            self    76 =  3.97% (truth  4.82%)  incl    76 =  3.97% (truth  4.82%)
+C5 reg    1999 us: samples 2169 drops 0, other 2169; late us p50 4 p99 10 max 56; work off 4302190 on 4337613 us -> 16.33 us per sample, 0.82% CPU
+C5 fixed   997 us: samples 3869 drops 0, other 0; late us p50 12 p99 16 max 90; work off 3729700 on 3857909 us -> 33.14 us per sample, 3.32% CPU; worst share error 4.13 points
+C5 fixed   997 fA (self)     self  1415 = 36.57% (truth 38.63%)  incl  1887 = 48.77% (truth 48.30%)
+C5 fixed   997 fA_inner      self   472 = 12.20% (truth  9.67%)  incl   472 = 12.20% (truth  9.67%)
+C5 fixed   997 fB            self   971 = 25.10% (truth 28.97%)  incl   971 = 25.10% (truth 28.97%)
+C5 fixed   997 fC (+memset)  self   853 = 22.05% (truth 17.91%)  incl   853 = 22.05% (truth 17.91%)
+C5 fixed   997 fD            self   158 =  4.08% (truth  4.82%)  incl   158 =  4.08% (truth  4.82%)
+C5 jitter  997 us: samples 3845 drops 0, other 1; late us p50 12 p99 16 max 133; work off 3729310 on 3854978 us -> 32.68 us per sample, 3.26% CPU; worst share error 1.22 points
+C5 jitter  997 fA (self)     self  1484 = 38.60% (truth 38.63%)  incl  1872 = 48.69% (truth 48.30%)
+C5 jitter  997 fA_inner      self   388 = 10.09% (truth  9.67%)  incl   388 = 10.09% (truth  9.67%)
+C5 jitter  997 fB            self  1067 = 27.75% (truth 28.97%)  incl  1067 = 27.75% (truth 28.97%)
+C5 jitter  997 fC (+memset)  self   711 = 18.49% (truth 17.91%)  incl   711 = 18.49% (truth 17.91%)
+C5 jitter  997 fD            self   194 =  5.05% (truth  4.82%)  incl   194 =  5.05% (truth  4.82%)
+C5 reg     997 us: samples 4378 drops 0, other 4378; late us p50 4 p99 9 max 60; work off 4302200 on 4365218 us -> 14.39 us per sample, 1.44% CPU
+C5 fixed   499 us: samples 7866 drops 0, other 4; late us p50 5 p99 15 max 90; work off 3729240 on 3925445 us -> 24.94 us per sample, 5.00% CPU; worst share error 2.20 points
+C5 fixed   499 fA (self)     self  3041 = 38.66% (truth 38.63%)  incl  3828 = 48.67% (truth 48.30%)
+C5 fixed   499 fA_inner      self   787 = 10.01% (truth  9.67%)  incl   787 = 10.01% (truth  9.67%)
+C5 fixed   499 fB            self  2150 = 27.33% (truth 28.97%)  incl  2150 = 27.33% (truth 28.97%)
+C5 fixed   499 fC (+memset)  self  1582 = 20.11% (truth 17.91%)  incl  1582 = 20.11% (truth 17.91%)
+C5 fixed   499 fD            self   302 =  3.84% (truth  4.82%)  incl   302 =  3.84% (truth  4.82%)
+C5 jitter  499 us: samples 7864 drops 0, other 4; late us p50 5 p99 15 max 93; work off 3729880 on 3919002 us -> 24.05 us per sample, 4.83% CPU; worst share error 0.96 points
+C5 jitter  499 fA (self)     self  3113 = 39.59% (truth 38.63%)  incl  3799 = 48.31% (truth 48.30%)
+C5 jitter  499 fA_inner      self   686 =  8.72% (truth  9.67%)  incl   686 =  8.72% (truth  9.67%)
+C5 jitter  499 fB            self  2236 = 28.43% (truth 28.97%)  incl  2236 = 28.43% (truth 28.97%)
+C5 jitter  499 fC (+memset)  self  1463 = 18.60% (truth 17.91%)  incl  1463 = 18.60% (truth 17.91%)
+C5 jitter  499 fD            self   362 =  4.60% (truth  4.82%)  incl   362 =  4.60% (truth  4.82%)
+C5 reg     499 us: samples 8860 drops 0, other 8860; late us p50 4 p99 8 max 106; work off 4302210 on 4421286 us -> 13.44 us per sample, 2.69% CPU
+C5 fixed   251 us: samples 16147 drops 0, other 32; late us p50 4 p99 14 max 112; work off 3729060 on 4052983 us -> 20.06 us per sample, 7.99% CPU; worst share error 1.84 points
+C5 fixed   251 fA (self)     self  6318 = 39.13% (truth 38.63%)  incl  7583 = 46.96% (truth 48.30%)
+C5 fixed   251 fA_inner      self  1265 =  7.83% (truth  9.67%)  incl  1265 =  7.83% (truth  9.67%)
+C5 fixed   251 fB            self  4721 = 29.24% (truth 28.97%)  incl  4721 = 29.24% (truth 28.97%)
+C5 fixed   251 fC (+memset)  self  2877 = 17.82% (truth 17.91%)  incl  2877 = 17.82% (truth 17.91%)
+C5 fixed   251 fD            self   934 =  5.78% (truth  4.82%)  incl   934 =  5.78% (truth  4.82%)
+C5 jitter  251 us: samples 16140 drops 0, other 11; late us p50 5 p99 51 max 109; work off 3728090 on 4053719 us -> 20.18 us per sample, 8.03% CPU; worst share error 1.18 points
+C5 jitter  251 fA (self)     self  6113 = 37.87% (truth 38.63%)  incl  7611 = 47.16% (truth 48.30%)
+C5 jitter  251 fA_inner      self  1498 =  9.28% (truth  9.67%)  incl  1498 =  9.28% (truth  9.67%)
+C5 jitter  251 fB            self  4495 = 27.85% (truth 28.97%)  incl  4495 = 27.85% (truth 28.97%)
+C5 jitter  251 fC (+memset)  self  3081 = 19.09% (truth 17.91%)  incl  3081 = 19.09% (truth 17.91%)
+C5 jitter  251 fD            self   942 =  5.84% (truth  4.82%)  incl   942 =  5.84% (truth  4.82%)
+C5 reg     251 us: samples 18066 drops 0, other 18066; late us p50 4 p99 7 max 64; work off 4302130 on 4534716 us -> 12.87 us per sample, 5.13% CPU
+C5 handler body (incl. 2 timer reads ~1.1 us): 1.77 us mean over 1943 calls
+C5 part 2: 956 rounds in 6001467 us; samples 6026; tracked current: main 1819 worker 2560 none 1647 bad 0; current marked waiting 0; stack errors 0
+C5 part 2 shares, samples vs truth: worker 42.48% vs 43.74%; main 30.19% vs 32.27%; none 27.33% vs idle 23.99%; main in wait 69.81% vs 68.59%
+C5 part 2 tops: main samples with a workload function on top 1813 of 1819; worker samples in hk_worker_busy 2558 of 2560
+C7 run clocks over the window: main 1914166 us (31.89%; truth ~32.27%), worker 2636956 us (43.94%; truth 43.74%); main preempted by threads 0, by interrupts 0; worker releases 478; thread switches 2635
+C7 cost per call: sceKernelReferThreadRunStatus 3.26 us, sceKernelReferSystemStatus 1.99 us
+exit (HOME)
+

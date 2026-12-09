@@ -1,0 +1,4 @@
+# zstd built for the PSP from the release sources (tools/build_zstd.sh), not part of the repository
+zstd_psp/
+# build-check report
+me_check.txt

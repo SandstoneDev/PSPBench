@@ -1,0 +1,33 @@
+PROFK2A b1 - kernel frame read (K2a)
+Read-only kernel step. ~5 s.
+Do not press HOME or sleep the PSP until 'Done'.
+
+=== PROFK2A build 1 ===
+clock: rc 0x00000000, measured 332.0 MHz, getters 333/166
+spin_a 0x08804900..0x08804940 ret 0x08804950; spin_b 0x08804E00..0x08804E40 ret 0x08804E50
+profk2a.prx: start rc 0x043CEE07, block magic 0x4B324131 version 1, rec 328 words, cap 64
+module functions: start 0x88221300 stop 0x882212B0 read 0x88221200, ring 0x8822196C
+phase A spin_a ... 64 samples, 20992 words read
+phase A spin_a: 64 samples; EPC (mfc0 $14) in the spin range in 63; Status[0] 0x00008601 Cause[0] 0x10000000
+  ctrl reg 14: 0x88097580 (same in 64 of 64), frame window read in 64; handler $sp 0x88028490..0x88028490, stack window read in 64
+  frame-window offsets holding a spin-range value (word: samples): 14:63
+  frame-window offsets holding spin_x_ret ($ra): 47:63
+  stack-window offsets holding a spin-range value:
+  stack-window offsets holding spin_x_ret ($ra):
+phase B spin_b ... 64 samples, 20992 words read
+phase B spin_b: 64 samples; EPC (mfc0 $14) in the spin range in 64; Status[0] 0x00008601 Cause[0] 0x10000000
+  ctrl reg 14: 0x88097580 (same in 64 of 64), frame window read in 64; handler $sp 0x88028490..0x88028490, stack window read in 64
+  frame-window offsets holding a spin-range value (word: samples): 14:64
+  frame-window offsets holding spin_x_ret ($ra): 47:64
+  stack-window offsets holding a spin-range value:
+  stack-window offsets holding spin_x_ret ($ra):
+phase S sleep ... 64 samples, 20992 words read
+phase S sleep: 64 samples; EPC (mfc0 $14) in the spin range in 0; Status[0] 0x00008601 Cause[0] 0x10000000
+  ctrl reg 14: 0x88049680 (same in 64 of 64), frame window read in 64; handler $sp 0x88028490..0x88028490, stack window read in 64
+phase Y syscall loop ... 64 samples, 20992 words read
+phase Y syscall loop: 64 samples; EPC (mfc0 $14) in the spin range in 0; Status[0] 0x00008601 Cause[0] 0x10000000
+  ctrl reg 14: 0x88097580 (same in 64 of 64), frame window read in 64; handler $sp 0x88028490..0x88028490, stack window read in 64
+
+Done. Press X to exit.
+module stop rc 0x00000000, unload rc 0x043CEE07
+exit (X)

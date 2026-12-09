@@ -10,7 +10,7 @@ CFLAGS = -O2 -G0 -Wall -Wextra -DBUILD_NUM=$(BUILD_NUM) $(TEST_FLAGS)
 ASFLAGS = $(CFLAGS)
 LIBDIR =
 LDFLAGS =
-LIBS = -lpsppower -lpspctrl -lpspkubridge -lpspdebug -lpspdisplay
+LIBS = -lpsppower -lpspctrl -lpspkubridge -lpspdebug -lpspdisplay -lpspge
 
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = MEBENCH b$(BUILD_NUM) - Media Engine benchmark

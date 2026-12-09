@@ -17,12 +17,14 @@ None comes from an emulator.
 <td align="center"><a href="mebench/"><img src="docs/images/mebench_icon.png" width="144" alt="MEBENCH"></a><br><b>MEBENCH</b><br>Media Engine:<br>clock, memory, handoff, coherency</td>
 <td align="center"><a href="powerbench/"><img src="docs/images/powerbench_icon.png" width="144" alt="POWERBENCH"></a><br><b>POWERBENCH</b><br>Stability at each clock:<br>CPU, VFPU, GE, memory checks</td>
 <td align="center"><a href="memmap/"><img src="docs/images/memmap_icon.png" width="144" alt="MEMMAP"></a><br><b>MEMMAP</b><br>Memory map:<br>every byte beyond the heap</td>
+<td align="center"><a href="cmpbench/"><img src="docs/images/cmpbench_icon.png" width="144" alt="CMPBENCH"></a><br><b>CMPBENCH</b><br>Compression:<br>decode speed, RAM pools, ME</td>
 </tr>
 </table>
 
 **Download:** [latest release](https://github.com/SandstoneDev/PSPBench/releases/latest).
-It is one archive. Unzip it to the root of the Memory Stick, and the seven programs appear in the XMB under *Game*.
+It is one archive. Unzip it to the root of the Memory Stick, and the eight programs appear in the XMB under *Game*.
 MEBENCH uses kernel mode and needs one extra file to touch the Media Engine: read its [safety notes](mebench/README.md#safety-read-this-before-running-it) first.
+CMPBENCH runs in user mode unless you add its flag files (Media Engine, firmware decompressors): see its [safety notes](cmpbench/README.md#safety-read-this-before-creating-me_ontxt-or-sys_ontxt).
 
 ## Headline results
 
@@ -46,10 +48,36 @@ All measured on a **PSP-3008** (TA-095v2, firmware 6.61 with ARK), stock 333/166
 | User memory with ARK's "Use Extra Memory" at MAX / off | partition 2: **51 MiB** / 24 MiB; newlib heap 46 / 19 MiB with a 4 MiB reserve | — |
 | Memory a user-mode program gets beyond the heap | **+5.22 MB**: 4 MB volatile memory, 1.2 MB of VRAM, 16 KB scratchpad | — |
 | GE's automatic mip level (perspective, fovy 60) | log2(depth × texel density) − 5.68 + bias: **2.2 levels blurrier** than 1 texel per pixel at bias 0 | — |
+| Fastest decompression (LZ4, 2.5 MB of ten asset types) | **29 MB/s** = 29% of `memcpy`; zlib inflate 12.8, zstd 6.6 | — |
+| CPU + Media Engine decompressing LZ4 together | **58.4 MB/s** (1.94×) | — |
+| Main RAM the Media Engine can reach | **16 MB: 0x08000000–0x08FFFFFF**, on both models | — |
+
+### PSP-1000 vs PSP-3008
+
+GEBENCH, MEMBENCH, MEMMAP, MSBENCH, MEBENCH and CMPBENCH also ran on a **PSP-1000** (TA-081v2, firmware 6.61 with ARK-5).
+At 333 MHz it runs at the same speed as the PSP-3008: the GEBENCH main table within 0.34%, the other GEBENCH tables,
+memory and the Media Engine almost everywhere within 2% (the few exceptions are in the report). What differs is memory:
+
+| | PSP-1000 | PSP-3008 |
+|---|---|---|
+| Visible triangles per second (vertices in RAM) | 32.7 M | 32.7 M |
+| Skinned, lit character per 1000 vertices: CPU / VFPU / GE time | 1978 / 844 / 261 µs | 1978 / 844 / 261 µs |
+| Cache miss to main RAM | 218 ns | 218 ns |
+| Media Engine clock | 331.4 MHz | 331.4 MHz |
+| Main RAM / user partition | **32 MB** / 24 MB | 64 MB / 24 MB, 51 MB with ARK's extra memory |
+| VRAM (GE eDRAM) | **2 MB** | 2 MB, 4 MB from kernel mode |
+| Media Engine eDRAM window | **2 MB** | 4 MB |
+| ARK's "443" profile, measured | **440 MHz** | 454 MHz |
+| LZ4 decompression on the CPU (CMPBENCH) | 29.0 MB/s | 29.1 MB/s |
+| CPU + Media Engine, LZ4 | 58.4 MB/s | 58.4 MB/s |
+| Main RAM the Media Engine reaches | 0x08000000–0x08FFFFFF | 0x08000000–0x08FFFFFF |
+
+MSBENCH was not comparable (a nearly full card). Details, exceptions and the PSP-1000's hardware revisions:
+[report §10](docs/REPORT.md#10-psp-1000-vs-psp-3008-m).
 
 ## Screenshots from the PSP
 
-Taken by the programs themselves on the PSP-3008 (SELECT button), not by a camera. Click a picture to open it full size.
+Taken by the programs themselves on the PSP-3008 (SELECT button), not by a camera; the PSP-1000 set is at the end. Click a picture to open it full size.
 
 <table>
 <tr><th></th><th>333 MHz (stock)</th><th>ARK "443"</th></tr>
@@ -113,6 +141,21 @@ POWERBENCH, more runs (stability pages; the battery values POWERBENCH also shows
 <tr><td><b>MEMBENCH page 5</b></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_p5.png"><img src="screenshots/membench/psp3008_membench_b3_p5.png" width="400" alt="MEMBENCH page 5 333"></a></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_443_p5.png"><img src="screenshots/membench/psp3008_membench_b3_443_p5.png" width="400" alt="MEMBENCH page 5 443"></a></td></tr>
 <tr><td><b>MEMBENCH page 6</b></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_p6.png"><img src="screenshots/membench/psp3008_membench_b3_p6.png" width="400" alt="MEMBENCH page 6 333"></a></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_443_p6.png"><img src="screenshots/membench/psp3008_membench_b3_443_p6.png" width="400" alt="MEMBENCH page 6 443"></a></td></tr>
 <tr><td><b>MEMBENCH page 7</b></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_p7.png"><img src="screenshots/membench/psp3008_membench_b3_p7.png" width="400" alt="MEMBENCH page 7 333"></a></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_443_p7.png"><img src="screenshots/membench/psp3008_membench_b3_443_p7.png" width="400" alt="MEMBENCH page 7 443"></a></td></tr>
+</table>
+
+</details>
+
+<details>
+<summary><b>PSP-1000, 333 MHz</b></summary>
+
+<table>
+<tr><td align="center"><a href="screenshots/gebench/psp1000_b12_main_table_333.png"><img src="screenshots/gebench/psp1000_b12_main_table_333.png" width="400" alt="GEBENCH: main table"></a><br>GEBENCH: main table</td><td align="center"><a href="screenshots/gebench/psp1000_b12_vertex_formats_333.png"><img src="screenshots/gebench/psp1000_b12_vertex_formats_333.png" width="400" alt="GEBENCH: vertex formats"></a><br>GEBENCH: vertex formats</td></tr>
+<tr><td align="center"><a href="screenshots/gebench/psp1000_b12_offload_333_p1.png"><img src="screenshots/gebench/psp1000_b12_offload_333_p1.png" width="400" alt="GEBENCH: offload, p. 1"></a><br>GEBENCH: offload, p. 1</td><td align="center"><a href="screenshots/gebench/psp1000_b12_offload_333_p2.png"><img src="screenshots/gebench/psp1000_b12_offload_333_p2.png" width="400" alt="GEBENCH: offload, p. 2"></a><br>GEBENCH: offload, p. 2</td></tr>
+<tr><td align="center"><a href="screenshots/gebench/psp1000_b12_vertex_precision_333.png"><img src="screenshots/gebench/psp1000_b12_vertex_precision_333.png" width="400" alt="GEBENCH: vertex precision"></a><br>GEBENCH: vertex precision</td><td align="center"><a href="screenshots/membench/psp1000_membench_b3_p1.png"><img src="screenshots/membench/psp1000_membench_b3_p1.png" width="400" alt="MEMBENCH page 1"></a><br>MEMBENCH page 1</td></tr>
+<tr><td align="center"><a href="screenshots/membench/psp1000_membench_b3_p5.png"><img src="screenshots/membench/psp1000_membench_b3_p5.png" width="400" alt="MEMBENCH page 5: reads, latency"></a><br>MEMBENCH page 5: reads, latency</td><td align="center"><a href="screenshots/membench/psp1000_membench_b3_p7.png"><img src="screenshots/membench/psp1000_membench_b3_p7.png" width="400" alt="MEMBENCH page 7: free memory"></a><br>MEMBENCH page 7: free memory</td></tr>
+<tr><td align="center"><a href="screenshots/memmap/psp1000_memmap_b4_summary.png"><img src="screenshots/memmap/psp1000_memmap_b4_summary.png" width="400" alt="MEMMAP: summary"></a><br>MEMMAP: summary</td><td align="center"><a href="screenshots/memmap/psp1000_memmap_b4_heap_partition2.png"><img src="screenshots/memmap/psp1000_memmap_b4_heap_partition2.png" width="400" alt="MEMMAP: heap and partition 2"></a><br>MEMMAP: heap and partition 2</td></tr>
+<tr><td align="center"><a href="screenshots/mebench/psp1000_mebench_b11_333_p1.png"><img src="screenshots/mebench/psp1000_mebench_b11_333_p1.png" width="400" alt="MEBENCH: summary"></a><br>MEBENCH: summary</td><td align="center"><a href="screenshots/mebench/psp1000_mebench_b11_333_p6.png"><img src="screenshots/mebench/psp1000_mebench_b11_333_p6.png" width="400" alt="MEBENCH: T9 eDRAM"></a><br>MEBENCH: T9 eDRAM</td></tr>
+<tr><td align="center"><a href="screenshots/msbench/psp1000_msbench_b5_p1.png"><img src="screenshots/msbench/psp1000_msbench_b5_p1.png" width="400" alt="MSBENCH page 1 (not comparable, see the report)"></a><br>MSBENCH page 1 (not comparable, see the report)</td><td align="center"><a href="screenshots/msbench/psp1000_msbench_b5_p2.png"><img src="screenshots/msbench/psp1000_msbench_b5_p2.png" width="400" alt="MSBENCH page 2"></a><br>MSBENCH page 2</td></tr>
 </table>
 
 </details>
@@ -213,6 +256,70 @@ The raw logs, exactly as the PSP wrote them, are in [results/](results/).
   change nothing. Our PSP-3008 computed without a single error at 222, 333 and 454 MHz (POWERBENCH), but one console
   is not every console: test your whole program at the clock you ship for.
 
+### Compression: what to keep compressed, and how (CMPBENCH)
+
+Measured on a PSP-1000 and a PSP-3008 (they agree within 1%); every number links to the line of the log the PSP wrote.
+All ten data types together, 2.5 MB; MB/s of decompressed output, cold cache:
+
+| codec (decoder) | decode MB/s | size of the mix | decoder RAM | evidence (PSP-1000 b5, PSP-3008 b5) |
+|---|---|---|---|---|
+| `memcpy` (libc), for scale | 101.6 | 100 % | 0 | [psp1000_b5 L190](results/cmpbench/cmpbench_log_psp1000_b5.txt#L190), [psp3008_b5 L190](results/cmpbench/cmpbench_log_psp3008_b5.txt#L190) |
+| **LZ4HC 9, liblz4 `LZ4_decompress_safe`** | **29.0** | **57.9 %** | **0** | [psp1000_b5 L195](results/cmpbench/cmpbench_log_psp1000_b5.txt#L195), [psp3008_b5 L195](results/cmpbench/cmpbench_log_psp3008_b5.txt#L195) |
+| LZ4HC 9, ARK `LZ4_decompress_fast` (kernel call) | 31.5 | 57.9 % | 0 | [psp1000_b5 L206](results/cmpbench/cmpbench_log_psp1000_b5.txt#L206), [psp3008_b5 L206](results/cmpbench/cmpbench_log_psp3008_b5.txt#L206) |
+| LZ4 fast, liblz4 | 26.5 | 67.1 % | 0 | [psp1000_b5 L194](results/cmpbench/cmpbench_log_psp1000_b5.txt#L194), [psp3008_b5 L194](results/cmpbench/cmpbench_log_psp3008_b5.txt#L194) |
+| delta filter + LZ4HC | 19.2 | 50.4 % | 0 | [psp1000_b5 L198](results/cmpbench/cmpbench_log_psp1000_b5.txt#L198), [psp3008_b5 L198](results/cmpbench/cmpbench_log_psp3008_b5.txt#L198) |
+| deflate 9, zlib inflate | 12.8 | 49.4 % | 7 KB + 32 KB window | [psp1000_b5 L203](results/cmpbench/cmpbench_log_psp1000_b5.txt#L203), [psp3008_b5 L203](results/cmpbench/cmpbench_log_psp3008_b5.txt#L203) |
+| deflate 9, firmware `sceKernelDeflateDecompress` | 10.3 | 49.4 % | - | [psp1000_b5 L205](results/cmpbench/cmpbench_log_psp1000_b5.txt#L205), [psp3008_b5 L205](results/cmpbench/cmpbench_log_psp3008_b5.txt#L205) |
+| zstd 19, window 64 KB | 6.6 | 45.1 % | 94 KB | [psp1000_b5 L200](results/cmpbench/cmpbench_log_psp1000_b5.txt#L200), [psp3008_b5 L200](results/cmpbench/cmpbench_log_psp3008_b5.txt#L200) |
+| LZMA2 6, dictionary 256 KB | 2.05 | 39.5 % | 320 KB | [psp1000_b5 L204](results/cmpbench/cmpbench_log_psp1000_b5.txt#L204), [psp3008_b5 L204](results/cmpbench/cmpbench_log_psp3008_b5.txt#L204) |
+
+How much raw data fits in the memory a program typically has left, kept compressed:
+
+| codec | size of the mix | raw data in **7.5 MiB** (PSP-1000) | raw data in **23.4 MiB** (PSP-3008) | decode MB/s |
+|---|---|---|---|---|
+| none | 100 % | 7.5 MiB | 23.4 MiB | (`memcpy` 102) |
+| LZ4HC | 57.9 % | **12.9 MiB** | **40.5 MiB** | 29 |
+| delta + LZ4HC | 50.4 % | 14.8 MiB | 46.5 MiB | 19 |
+| zstd 19 | 45.1 % | 16.5 MiB | 51.9 MiB | 6.6 |
+| LZMA2 | 39.5 % | 18.9 MiB | 59.3 MiB | 2.0 |
+
+Free memory: what MEBENCH found free with its own 16 MiB heap in place: 7638 KB on the PSP-1000
+([mebench_log_psp1000_b11 L6](results/mebench/mebench_log_psp1000_b11.txt#L6)) and 24008 KB on the PSP-3008 ([mebench_log_psp3008_b13 L6](results/mebench/mebench_log_psp3008_b13.txt#L6)); the whole user
+partition is 24 MiB / 51 MiB with ARK's extra memory ([memmap_log_psp1000_b4 L3](results/memmap/memmap_log_psp1000_b4.txt#L3), [memmap_log_psp3008_b1 L3](results/memmap/memmap_log_psp3008_b1.txt#L3)).
+Capacity = free / size [I]. The sizes are the average of the ten synthetic data types; per type it ranges from 25 %
+(level records: x4) to 100 % (audio: x1). Subtract the decompressed-block cache (256 KB in T2) and the decode buffers.
+
+Loading from the Memory Stick, and splitting the work with the Media Engine:
+
+| load 2.5 MB from the Memory Stick | PSP-1000 | PSP-3008 | evidence |
+|---|---|---|---|
+| raw file | 15.5 MB/s (169 ms) | 14.8 MB/s | [psp1000_b5 L334](results/cmpbench/cmpbench_log_psp1000_b5.txt#L334), [psp3008_b5 L331](results/cmpbench/cmpbench_log_psp3008_b5.txt#L331) |
+| LZ4HC, read the file, then decode | 13.4 MB/s (196 ms): **slower than raw** | 13.1 | [psp1000_b5 L335](results/cmpbench/cmpbench_log_psp1000_b5.txt#L335), [psp3008_b5 L332](results/cmpbench/cmpbench_log_psp3008_b5.txt#L332) |
+| **LZ4HC, async reads overlapped with decoding** | **19.5 MB/s (134 ms): +26 %** | **18.9** | [psp1000_b5 L336](results/cmpbench/cmpbench_log_psp1000_b5.txt#L336), [psp3008_b5 L333](results/cmpbench/cmpbench_log_psp3008_b5.txt#L333) |
+| zstd 19, overlapped | 6.4 MB/s (409 ms) | 6.4 | [psp1000_b5 L338](results/cmpbench/cmpbench_log_psp1000_b5.txt#L338), [psp3008_b5 L335](results/cmpbench/cmpbench_log_psp3008_b5.txt#L335) |
+
+| LZ4 decode of 40 x 64 KB blocks | PSP-1000 | PSP-3008 | evidence |
+|---|---|---|---|
+| CPU alone | 30.2 MB/s | 30.2 MB/s | [psp1000_b5 L297](results/cmpbench/cmpbench_log_psp1000_b5.txt#L297), [psp3008_b5 L297](results/cmpbench/cmpbench_log_psp3008_b5.txt#L297) |
+| Media Engine alone | 29.9 MB/s | 29.9 MB/s | [psp1000_b5 L321](results/cmpbench/cmpbench_log_psp1000_b5.txt#L321), [psp3008_b5 L321](results/cmpbench/cmpbench_log_psp3008_b5.txt#L321) |
+| **CPU + Media Engine, half each** | **58.4 MB/s (1.94x)** | **58.4 MB/s** | [psp1000_b5 L323](results/cmpbench/cmpbench_log_psp1000_b5.txt#L323), [psp3008_b5 L323](results/cmpbench/cmpbench_log_psp3008_b5.txt#L323) |
+| CPU's memory-bound work slowed meanwhile | +2.9 % | +2.5 % | [psp1000_b5 L327](results/cmpbench/cmpbench_log_psp1000_b5.txt#L327), [psp3008_b5 L327](results/cmpbench/cmpbench_log_psp3008_b5.txt#L327) |
+| Media Engine's window into main RAM | 0x08000000-0x08FFFFFF | same | [psp1000_b5 L318](results/cmpbench/cmpbench_log_psp1000_b5.txt#L318), [psp3008_b5 L318](results/cmpbench/cmpbench_log_psp3008_b5.txt#L318) |
+
+- **Use LZ4 (LZ4HC 9 offline), decoded with liblz4.** zstd, deflate and LZMA save 15–32% more bytes but decode 2.3–14×
+  slower; on this CPU zstd is even slower than the Memory Stick.
+- **From the card, decode while the next blocks load** (asynchronous reads with the async priority raised above the
+  loader). Reading first and decoding after is slower than reading the raw file.
+- **In RAM, compress cold data in 4–16 KB blocks** (one miss costs 116–490 µs), keep a small cache of decompressed
+  blocks for data used together, and give records under 1 KB a shared 32 KB dictionary (256-byte text: 88% → 39%).
+- **Do not compress** audio (PCM and ADPCM stay at 91–100%), swizzled textures the GE reads directly, or anything you
+  would decompress every frame.
+- **The Media Engine decodes as fast as the CPU**, so it doubles the throughput at ~3% CPU cost, but only for buffers
+  below 0x09000000: allocate them first. Everything above makes the Media Engine stop with a bus error.
+
+Full tables, block sizes, dictionaries and cache effects: [cmpbench/RESULTS.md](cmpbench/RESULTS.md) and
+[report §11](docs/REPORT.md#11-cmpbench-compression-m).
+
 The full explanation, with every table, is in the **[report](docs/REPORT.md)**.
 More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emulator pitfalls, how to benchmark) are in
 **[docs/OBSERVATIONS.md](docs/OBSERVATIONS.md)**.
@@ -243,11 +350,15 @@ More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emu
 8. **The GE's automatic mip level ignores the screen.** It follows depth and the triangle's texel density, so with bias 0
    every texture is ~2.2 levels blurrier than 1:1 in a usual perspective; PPSSPP picks the level differently and shows
    it sharp.
+9. **The Media Engine sees only the first 16 MB of main RAM** (0x08000000–0x08FFFFFF, on the PSP-1000 and the
+   PSP-3008). A buffer above it stops the Media Engine with a data bus error that is reported late, at a later
+   instruction, so it first looked like a problem with unaligned stores
+   ([report §11](docs/REPORT.md#11-cmpbench-compression-m)).
 
 ## Running the benchmarks
 
 1. Unzip the release archive to the Memory Stick root, then launch **GEBENCH**, **MSBENCH**, **MEMBENCH**, **GESAMPV**,
-   **MEBENCH**, **POWERBENCH** or **MEMMAP** from the XMB. For MEBENCH, read its [safety notes](mebench/README.md#safety-read-this-before-running-it) first.
+   **MEBENCH**, **POWERBENCH**, **MEMMAP** or **CMPBENCH** from the XMB. For MEBENCH, read its [safety notes](mebench/README.md#safety-read-this-before-running-it) first.
 2. Wait until the results appear, without pressing anything. Each benchmark explains its own buttons on screen
    and in its README.
 3. Press **SELECT** on a results screen to save a screenshot (`shotNNN.bmp`) next to the program.
@@ -259,12 +370,14 @@ More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emu
 | MSBENCH | ~2 min per run (the first run also creates a 32 MiB file and 384 small ones; TRIANGLE twice deletes them) | [msbench/README.md](msbench/README.md) |
 | MEMBENCH | 2–4 min | [membench/README.md](membench/README.md) |
 | GESAMPV | ~15 s | [gesampv/README.md](gesampv/README.md) |
-| MEBENCH | ~1 min per clock; the Media Engine part runs only with an empty `me_on.txt` next to the EBOOT; power the PSP off afterwards | [mebench/README.md](mebench/README.md) |
+| MEBENCH | ~1 min per clock; the Media Engine part runs only with an empty `me_on.txt` next to the EBOOT; power the PSP off afterwards; keep the battery above 50% | [mebench/README.md](mebench/README.md) |
 | POWERBENCH | ~13 min per clock (four 180 s phases); hold TRIANGLE at launch for the 15-min stress run | [powerbench/README.md](powerbench/README.md) |
 | MEMMAP | ~15 s, then the results pages; the sleep and dialog tests on page 8 are by hand | [memmap/README.md](memmap/README.md) |
+| CMPBENCH | ~6 min (the first run also writes 5 MB to `data/`; TRIANGLE twice deletes it); the Media Engine and firmware rows run only with an empty `me_on.txt` / `sys_on.txt` next to the EBOOT; battery above 40% or AC | [cmpbench/README.md](cmpbench/README.md) |
 
 **Building from source:** install [pspdev](https://github.com/pspdev/pspdev), then run `make` in a benchmark folder.
-`./build_release.sh 1.4` builds all seven and packs the release archive; `./build_release.sh 1.4 dist/PSPBench-1.3.zip`
+CMPBENCH also needs the zstd 1.5.7 sources (`ZSTD_SRC=... cmpbench/tools/build_zstd.sh`).
+`./build_release.sh 1.4` builds all eight and packs the release archive; `./build_release.sh 1.4 dist/PSPBench-1.3.zip`
 takes the six programs of 1.3 unchanged from that archive and builds only MEMMAP.
 
 ## How we measured
@@ -274,10 +387,12 @@ takes the six programs of 1.3 unchanged from that archive and builds only MEMMAP
   A coverage check reads the frame back to confirm that the triangles really were drawn.
 - Every test runs several times; the tables show the best and the median.
 - The real CPU clock is checked with a fixed timing loop, because the firmware's clock getters lie under ARK overclocking.
-- Six programs run in user mode only. MEBENCH takes over the Media Engine through ARK's kubridge. It writes only the
-  registers listed in its README and never touches flash, NAND, IdStorage or syscon.
+- Six programs run in user mode only. MEBENCH takes over the Media Engine through ARK's kubridge; CMPBENCH does the
+  same with MEBENCH's first-phase writes, and calls two firmware decompressors through ARK, only when its flag files are
+  present. Both write only the registers listed in their READMEs and never touch flash, NAND, IdStorage or syscon.
 - Test console:
   - PSP-3008, TA-095v2, firmware 6.61 with ARK.
+  - PSP-1000, TA-081v2, firmware 6.61 with ARK-5 (GEBENCH, MEMBENCH, MEMMAP, MSBENCH, MEBENCH, CMPBENCH; [report §10](docs/REPORT.md#10-psp-1000-vs-psp-3008-m)).
   - Memory Stick: KIOXIA 64 GB microSDXC (UHS-I U1) in a microSD → Memory Stick PRO Duo adapter.
 
 ## Related

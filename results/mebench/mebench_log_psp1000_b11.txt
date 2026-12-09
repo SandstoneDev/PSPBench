@@ -1,0 +1,97 @@
+==== MEBENCH phase 1 + phase 2 (T2e, T9, conditional W5''), build 11 ====
+clock request 333/333/166 -> rc 00000000
+model 0  fw 06060110  clock 333/333/166  getters cpu 333 bus 166  battery --% AC
+stub 240 bytes (limit 512)  ME ON (me_on.txt found)
+T9 eDRAM tests OFF (no t9_on.txt)
+-- T9d memory: model 0 (0 = PSP-1000)  free 7638 KB total, largest block 7386 KB at start
+-- S1 main CPU dependent chains (best of 3, 100000 reps)
+  SC addu      0.2089/0.4025 us per rep -> 3.026 ns per op = 1.00 cycles
+  SC add.s     0.4876/0.9720 us per rep -> 15.138 ns per op = 5.00 cycles
+  SC mul.s     0.4873/0.9722 us per rep -> 15.154 ns per op = 5.01 cycles
+  SC mult+mflo 0.2088/0.4025 us per rep -> 12.107 ns per op = 4.00 cycles
+  SC clock by addu: 330.49 MHz (getters: cpu 333 bus 166)
+-- S2 main CPU cache-op cost per call (us, 200 calls; clean / dirty lines)
+     64 B: WB 0.79/0.72  INV 0.58/0.58  WBINV 0.51/0.53
+   1024 B: WB 0.76/1.49  INV 0.80/0.81  WBINV 0.74/1.48
+  16384 B: WB 4.50/14.49  INV 4.54/4.67  WBINV 4.50/14.54
+  WritebackInvalidateAll: 4.08 / 31.41 us (16 KB clean / dirty)
+-- R clock registers (read only): kcall 0  BC1000FC 01240901  BC100068 00000005  BC200000 01ff01ff  BC200004 01ff01ff  BC200008 01ff01ff  BC10004C 00000040
+-- R/E3 (read only, before the takeover): BC100040 30000001 (RAM bits 1: 1 = 32 MB, 2 = 64 MB)  BC100050 0000d41d  BD400008 00000000  BD400400 00000000
+-- T0 ME start / park, 20 cycles (us)
+==== MEBENCH phase 1 + phase 2 (T2e, T9, conditional W5''), build 11 ====
+clock request 333/333/166 -> rc 00000000
+model 0  fw 06060110  clock 333/333/166  getters cpu 333 bus 166  battery --% AC
+stub 240 bytes (limit 512)  ME ON (me_on.txt found)
+T9 eDRAM tests OFF (no t9_on.txt)
+-- T9d memory: model 0 (0 = PSP-1000)  free 7638 KB total, largest block 7386 KB at start
+-- S1 main CPU dependent chains (best of 3, 100000 reps)
+  SC addu      0.2088/0.4026 us per rep -> 3.027 ns per op = 1.00 cycles
+  SC add.s     0.4876/0.9717 us per rep -> 15.128 ns per op = 5.00 cycles
+  SC mul.s     0.4876/0.9722 us per rep -> 15.145 ns per op = 5.00 cycles
+  SC mult+mflo 0.2088/0.4025 us per rep -> 12.109 ns per op = 4.00 cycles
+  SC clock by addu: 330.36 MHz (getters: cpu 333 bus 166)
+-- S2 main CPU cache-op cost per call (us, 200 calls; clean / dirty lines)
+     64 B: WB 0.47/0.49  INV 0.59/0.58  WBINV 0.48/0.53
+   1024 B: WB 0.76/1.49  INV 0.82/0.81  WBINV 0.73/1.50
+  16384 B: WB 4.58/14.55  INV 4.62/4.63  WBINV 4.59/14.80
+  WritebackInvalidateAll: 4.09 / 31.50 us (16 KB clean / dirty)
+-- R clock registers (read only): kcall 0  BC1000FC 01240901  BC100068 00000005  BC200000 01ff01ff  BC200004 01ff01ff  BC200008 01ff01ff  BC10004C 00000040
+-- R/E3 (read only, before the takeover): BC100040 30000001 (RAM bits 1: 1 = 32 MB, 2 = 64 MB)  BC100050 0000d41d  BD400008 00000000  BD400400 00000000
+-- T0 ME start / park, 20 cycles (us)
+  T0a kernel call (stub copy + caches + release): best 147 median 148 max 211
+  T0a release -> first heartbeat: best 359 median 362 max 362
+  T0c exit request -> parked (state 2): best 4 median 5 max 6
+  T0d kuKernelCall(empty): 124.69 us per call (rc 0)
+ME running: 0xBC100040 was ffffffff, 0xBC100050 was ffffffff (as the ME read them); 0xBC10004C before the first start 00000040; scePowerLock 0
+ME: W4' wrote 1 to 0xBC100040; Config 00000480 -> I 8192 / D 8192 bytes of index range (expected 8192)
+-- E3 while the ME runs: BC100040 30000001  BC100050 0000d41d  BD400008 00000000  BD400400 00000000
+-- T1 ME clock: same chains as S1, timed by the main CPU (median of 3 x 200 ms)
+  ME addu      0.2086/0.4018 us per rep -> 3.018 ns per op = 1.00 ME cycles (SC 3.027 ns)
+  ME add.s     0.4863/0.9691 us per rep -> 15.087 ns per op = 5.00 ME cycles (SC 15.128 ns)
+  ME mul.s     0.4863/0.9691 us per rep -> 15.087 ns per op = 5.00 ME cycles (SC 15.145 ns)
+  ME mult+mflo 0.2087/0.4018 us per rep -> 12.069 ns per op = 4.00 ME cycles (SC 12.109 ns)
+  ME CORE CLOCK (addu, differential): 331.38 MHz; main CPU 330.36 MHz; ME/SC 1.0031
+  addu64 loop: 69.14 ME cycles per rep (64 ops + loop); SC 68.99
+  ME CP0 Count: 331.40 MHz (min 331.38 max 331.41 over 24 windows); Count / core 1.0001
+-- T2 main CPU <-> ME round trips
+  command (NOP) issue -> ack: 3.118 us mean over 10000
+  T2a echo, ME back-off     0 loops: round trip median 0.500 us, p99 0.500, max 0.500 (batch means)
+  T2b echo, ME back-off    64 loops: round trip median 1.460 us, p99 1.780, max 1.830 (batch means)
+  T2b echo, ME back-off  1024 loops: round trip median 18.790 us, p99 19.220, max 19.220 (batch means)
+  T2b echo, ME back-off  8192 loops: round trip median 148.530 us, p99 148.580, max 148.580 (batch means)
+  T2c main CPU sceKernelDelayThread(  0) between polls: round trip median 5 us, p99 225, max 244
+  T2c main CPU sceKernelDelayThread(  1) between polls: round trip median 220 us, p99 248, max 258
+  T2c main CPU sceKernelDelayThread(100) between polls: round trip median 220 us, p99 228, max 236
+  T2d publish 4 KB, ME cached + hit-writeback: issue -> verified median 77 us, max 122; OK (0 bad words)
+  T2d publish 4 KB, ME uncached stores: issue -> verified median 73 us, max 128; OK (0 bad words)
+-- T3 ME memory (main CPU asleep, GE idle; times by the ME Count)
+  T3 chase cached      4096 B: 15.1 ns per load (best 15.1)
+  T3 chase cached     16384 B: 15.1 ns per load (best 15.1)
+  T3 chase cached     32768 B: 212.9 ns per load (best 212.9)
+  T3 chase cached    262144 B: 213.0 ns per load (best 213.0)
+  T3 chase cached   4194304 B: 213.0 ns per load (best 213.0)
+  T3 chase UNCACHED   16384 B: 167.9 ns per load (best 167.9)
+  T3 read 1 MB lw cached:   208.7 MiB/s (best 208.8)
+  T3 read 1 MB lw UNCACHED: 32.6 MiB/s (best 32.6)
+  T3 write 1 MB cached + hit-writeback: 151.9 MiB/s (best 151.9)
+  T3 write 1 MB UNCACHED sw: 205.2 MiB/s (best 205.2)
+  T3 copy 1 MB RAM->RAM (words, unrolled 16): 92.6 MiB/s (best 92.6) OK
+-- T4 ME cache-op cost per call (ns, by the ME Count; not-cached / clean / dirty)
+  hit-WB       64B 58/54/92  1024B 371/371/991 16384B 5440/5444/14465
+  hit-INV      64B 57/59/57  1024B 374/374/376 16384B 5444/5444/5445
+  hit-WBINV    64B 68/66/103  1024B 383/383/993 16384B 5453/5454/14296
+  index-WBINV all (16 KB filled): 3532 / 3530 / 31166 ns
+-- T4 coherency probes (rule broken -> hazard count; rule followed -> must be 0 = OK)
+  P1 ME reads without invalidating:  1024 stale of 1024 words (hazard reproduced)
+  P1 ME invalidates before reading:     0 stale of 1024 words -> OK
+  P2 shared words in ONE line:      64 of 64 main-CPU words lost (hazard reproduced; ME words lost 0)
+  P2 shared words in separate lines:  0 of 64 main-CPU words lost -> OK (ME words lost 0)
+-- T2e wait for an ME job of 0/50/500 us: issue->seen minus job, us (median/p99, % under 50)
+  spin                 3/    5 100%     3/    5 100%     3/    5 100%
+  spin+Delay(0)      218/  257  48%   173/  227   0%   164/  206   0%
+  RotateReadyQueue     4/    6 100%     3/    5 100%     4/    5 100%
+  spin100+Delay(1)     3/    5 100%     3/    4 100%    40/   76  98%
+  vblank-paced     16682/16689   0% 16633/16638   0% 16183/16188   0%
+ME stopped: acknowledged (5 us), held in reset; power-callback parks 0
+-- R after: BC1000FC 01240901  BC100068 00000005  BC200000 01ff01ff  BC200004 01ff01ff  BC200008 01ff01ff  BC10004C 00000044
+==== DONE ====

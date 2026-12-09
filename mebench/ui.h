@@ -53,6 +53,30 @@ typedef struct Results {
 	int t4_probe_ok;
 	uint32_t t4_p1[2], t4_p2[2];  /* [0] rule broken, [1] rule followed */
 	int t4_p2_me_lost[2];
+	/* build 10: T9d / ME Config */
+	unsigned free_total_kb, free_max_kb;
+	uint32_t me_config;
+	int me_cache_ok;             /* Config says 16 KB 2-way I and D, as the stub assumes */
+	/* T2e: method x job (0/50/500 us) x (median us, p99 us, % under 50 us) */
+	int t2e_ok;
+	uint32_t t2e[5][3][3];
+	/* T9a verdict: [0] GE 2 MB mode, [1] GE 4 MB mode, [2] the W5'' = 7 rerun. 0 not run, 2 = 2 MB, 3 stalled /
+	   faulted, 4 = 4 MB, 6 unclear, 7 inactive (reads 0, ignores writes) */
+	int t9_verdict[3];
+	int t9_ge_hw;                /* sceGeEdramGetHwSize, or < 0 */
+	int t9_vram4;                /* T9c: 0 not run, 1 upper 2 MB real, 2 aliases */
+	/* T10 (build 12): ME eDRAM chase ns (4K 16K 64K 1M window), uncached 16K; MiB/s read c/u, write c/u,
+	   copy RAM->eDRAM, eDRAM->RAM; words changed after 5 s; independence 0 not run / 1 OK / 2 interference */
+	int t10_ok, t10_indep;
+	double t10_lat[5], t10_lat_u, t10_bw[6];
+	uint32_t t10_drift;
+	/* build 13: ME eDRAM liveness at P0 before SetSize(4 MB), P1 after it, P2 after the VRAM phase, P3 after
+	   SetSize(2 MB): 0 not run, 1 live, 2 dead; revive: 0 not needed, 1 a fresh 7-start brought it back, 2 still dead */
+	int t10_pt[4], t10_revive;
+	/* pages 6-8: the T9d / E3 / T2e / T9 / T10 lines as logged */
+#define P6_LINES 64
+	char p6[P6_LINES][128];
+	int p6_n;
 } Results;
 
 extern Results g_res;

@@ -10,6 +10,12 @@
  *   - every shared word is read/written through the uncached alias; buffers are 64-byte aligned.
  *
  * chain_run is also called by the main CPU, so both cores time the very same instructions.
+ *
+ * Phase 2 (build 12): the ONLY ME code that touches ME eDRAM is in cmd_edram_probe / cmd_edram_test /
+ * cmd_edram_ops (T10, E5: the whole window, only after a W5''' start)
+ * (tools/stub_check.py fails the build if a kseg1 eDRAM address 0xA000xxxx-0xA0FFxxxx appears anywhere
+ * else). Writes (E1): the six marker words of EDRAM_MARK_* at offsets 0x000000 0x100000 0x200000 0x300000
+ * 0x1FFFFC 0x3FFFFC, then their saved originals, all inside one command. Nothing past 0x3FFFFC.
  */
 #include "mebench.h"
 
@@ -84,6 +90,121 @@ __attribute__((noinline)) void chain_run(uint32_t variant, uint32_t reps)
 	else if (variant == CH_FMUL_64)  CHAIN_LOOP(INIT_FMUL, REPT(64, "mul.s $f0, $f0, $f1"), "$8", "$f0", "$f1");
 	else if (variant == CH_MULT_16)  CHAIN_LOOP(INIT_MULT, REPT(16, "mult $8, $9\n mflo $8"), "$8", "$9", "hi", "lo");
 	else if (variant == CH_MULT_32)  CHAIN_LOOP(INIT_MULT, REPT(32, "mult $8, $9\n mflo $8"), "$8", "$9", "hi", "lo");
+}
+
+/* ------------------------------------------------------------------ T9a: ME eDRAM (uncached, kseg1)
+ * word i = 0..5: the six marker words (E1). Build 11: nothing past 0x3FFFFC is ever accessed (build 10's read at
+ * 0x400000 was a data bus error - the window is decoded 0..0x3FFFFF). */
+static inline volatile uint32_t *edram_word(uint32_t i)
+{
+	/* arithmetic, not a table: the ME object must have no data section (me_check.py) */
+	uint32_t off;
+	if (i < 4) off = i << 20;                       /* 0x000000 0x100000 0x200000 0x300000 */
+	else off = ((i - 3u) << 21) - 4u;               /* 0x1FFFFC 0x3FFFFC */
+	return (volatile uint32_t *)(0xA0000000u | off);
+}
+
+/* one read of offset 0: does the ME reach its eDRAM at all? */
+__attribute__((noinline)) static uint32_t cmd_edram_probe(void)
+{
+	return *edram_word(0);
+}
+
+/* The whole T9a in ONE command, so the markers never outlive it:
+   save the six originals, pass A (writes ascending) + read-back, pass B (writes descending) + read-back,
+   three re-reads `gap` Count ticks apart (background rewriting?), restore the originals, read-back.
+   out = uncached main RAM, EDRAM_OUT_WORDS words (layout in mebench.h). */
+__attribute__((noinline)) static void cmd_edram_test(volatile uint32_t *out, uint32_t gap)
+{
+	for (uint32_t i = 0; i < EDRAM_N_MARK; i++) out[i] = *edram_word(i);
+	for (uint32_t i = 0; i < EDRAM_N_MARK; i++) *edram_word(i) = EDRAM_MARK_A | i;          /* E1 */
+	me_sync();
+	for (uint32_t i = 0; i < EDRAM_N_MARK; i++) out[6 + i] = *edram_word(i);
+	for (uint32_t i = EDRAM_N_MARK; i-- > 0;) *edram_word(i) = EDRAM_MARK_B | i;           /* E1 */
+	me_sync();
+	for (uint32_t i = 0; i < EDRAM_N_MARK; i++) out[12 + i] = *edram_word(i);
+	for (uint32_t k = 0; k < 3; k++) {
+		uint32_t t0 = cp0_count();
+		while (cp0_count() - t0 < gap) { }
+		for (uint32_t i = 0; i < EDRAM_N_MARK; i++) out[18 + k * 6 + i] = *edram_word(i);
+	}
+	for (uint32_t i = EDRAM_N_MARK; i-- > 0;) *edram_word(i) = out[i];                      /* E1: restore */
+	me_sync();
+	for (uint32_t i = 0; i < EDRAM_N_MARK; i++) out[36 + i] = *edram_word(i);
+	me_sync();
+}
+
+/* ------------------------------------------------------------------ T10 (build 12, E5): the ME's own eDRAM as memory
+ * Only run after a start with W5''' (0xBC100050 = 7: eDRAM live). Every access is inside [0, EDRAM_WINDOW_MAX)
+ * (the main CPU passes 0x200000 on a PSP-1000 through off/bytes); cached = kseg0 0x80000000 | off,
+ * uncached = kseg1 0xA0000000 | off. */
+__attribute__((noinline)) static uint32_t cmd_edram_ops(volatile MeCtl *c, uint32_t op, uint32_t off, uint32_t bytes,
+                                                        uint32_t arg, uint32_t flags)
+{
+	uint32_t r0 = 0, r1 = 0xFFFFFFFFu;
+	off &= ~63u;
+	bytes &= ~63u;
+	if (off >= EDRAM_WINDOW_MAX) { c->err = 2; return 0; }
+	if (bytes > EDRAM_WINDOW_MAX - off) bytes = EDRAM_WINDOW_MAX - off;          /* never past 0x3FFFFF */
+	uintptr_t base = (flags & EF_UNCACHED) ? 0xA0000000u : 0x80000000u;
+	uintptr_t a = base | off;
+	volatile uint32_t *p = (volatile uint32_t *)a;
+	uint32_t n = bytes / 4u;
+	if (op == EOP_CHASE_BUILD) {
+		/* lines = a power of two; an odd step visits every line once: a full cycle without any table.
+		   Built through the uncached alias, so no cache line of the old content survives. */
+		uint32_t lines = bytes / 64u, step = ((lines * 5u) / 8u) | 1u, i = 0;
+		volatile uint32_t *u = (volatile uint32_t *)(0xA0000000u | off);
+		if (lines >= 2 && (lines & (lines - 1)) == 0) {
+			for (uint32_t k = 0; k < lines; k++) {
+				uint32_t nx = (i + step) & (lines - 1);
+				u[i * 16u] = (uint32_t)(base | (off + nx * 64u));
+				i = nx;
+			}
+			r0 = (uint32_t)a;
+		} else {
+			c->err = 3;
+		}
+	} else if (op == EOP_FILL) {
+		for (uint32_t i = 0; i < n; i++) p[i] = arg ^ ((off + i * 4u) * 0x9E3779B1u);
+		if (!(flags & EF_UNCACHED)) d_hit_wb(a, bytes);
+	} else if (op == EOP_CHECK) {
+		for (uint32_t i = 0; i < n; i++)
+			if (p[i] != (arg ^ ((off + i * 4u) * 0x9E3779B1u))) { if (!r0) r1 = off + i * 4u; r0++; }
+	} else if (op == EOP_READ) {
+		uint32_t s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+		for (uint32_t r = 0; r < arg; r++)
+			for (uint32_t i = 0; i < n; i += 8) {
+				s0 += p[i]; s1 += p[i + 1]; s2 += p[i + 2]; s3 += p[i + 3];
+				s0 += p[i + 4]; s1 += p[i + 5]; s2 += p[i + 6]; s3 += p[i + 7];
+			}
+		r0 = s0 ^ s1 ^ s2 ^ s3;
+	} else if (op == EOP_WRITE) {
+		for (uint32_t r = 0; r < arg; r++) {
+			for (uint32_t i = 0; i < n; i += 8) {
+				p[i] = r; p[i + 1] = r; p[i + 2] = r; p[i + 3] = r;
+				p[i + 4] = r; p[i + 5] = r; p[i + 6] = r; p[i + 7] = r;
+			}
+			if (!(flags & EF_UNCACHED)) d_hit_wb(a, bytes);
+		}
+	} else if (op == EOP_COPY_FROM_RAM || op == EOP_COPY_TO_RAM) {
+		volatile uint32_t *ram = (volatile uint32_t *)arg;
+		volatile uint32_t *d = op == EOP_COPY_FROM_RAM ? p : ram;
+		const volatile uint32_t *s = op == EOP_COPY_FROM_RAM ? ram : p;
+		for (uint32_t i = 0; i < n; i += 8) {
+			uint32_t t0 = s[i], t1 = s[i + 1], t2 = s[i + 2], t3 = s[i + 3];
+			uint32_t t4 = s[i + 4], t5 = s[i + 5], t6 = s[i + 6], t7 = s[i + 7];
+			d[i] = t0; d[i + 1] = t1; d[i + 2] = t2; d[i + 3] = t3;
+			d[i + 4] = t4; d[i + 5] = t5; d[i + 6] = t6; d[i + 7] = t7;
+		}
+		if (op == EOP_COPY_TO_RAM) d_hit_wb(arg, bytes);
+		else if (!(flags & EF_UNCACHED)) d_hit_wb(a, bytes);
+	} else {
+		c->err = 1;
+	}
+	c->r1 = r1;
+	me_sync();
+	return r0;
 }
 
 /* ------------------------------------------------------------------ commands */
@@ -243,6 +364,14 @@ static void run(volatile MeCtl *c)
 		for (uint32_t i = 0; i < a1; i++) *(volatile uint32_t *)(a0 + i * 64u) = a2;
 	} else if (cmd == CMD_WB) {
 		d_hit_wb(a0, a1);
+	} else if (cmd == CMD_JOB) {
+		while (cp0_count() - t0 < a0) { }
+	} else if (cmd == CMD_EDRAM_PROBE) {
+		r0 = cmd_edram_probe();
+	} else if (cmd == CMD_EDRAM_TEST) {
+		cmd_edram_test((volatile uint32_t *)a0, a1);
+	} else if (cmd == CMD_EDRAM_OPS) {
+		r0 = cmd_edram_ops(c, a0, a1, a2, a3, a4);
 	} else {
 		c->err = 1;
 	}
@@ -259,6 +388,9 @@ static void run(volatile MeCtl *c)
 void me_main(volatile MeCtl *c)
 {
 	__asm__ volatile("mtc0 $0, $9\n sync");   /* CP0 Count is frozen after reset until written */
+	uint32_t cfg;
+	__asm__ volatile("mfc0 %0, $16" : "=r"(cfg));   /* CP0 Config: cache sizes (read only) */
+	c->config = cfg;
 	c->boots = c->boots + 1;
 	c->state = 1;
 	me_sync();

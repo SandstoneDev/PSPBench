@@ -1,0 +1,11 @@
+# profk2a.prx exports: only the mandatory syslib block (as sdbg.prx). The EBOOT reaches the module's
+# functions through the addresses module_start writes into its block, with kuKernelCall.
+PSP_BEGIN_EXPORTS
+
+PSP_EXPORT_START(syslib, 0, 0x8000)
+PSP_EXPORT_FUNC_HASH(module_start)
+PSP_EXPORT_VAR_HASH(module_info)
+PSP_EXPORT_FUNC(module_stop)
+PSP_EXPORT_END
+
+PSP_END_EXPORTS

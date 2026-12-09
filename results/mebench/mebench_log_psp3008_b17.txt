@@ -1,0 +1,144 @@
+==== MEBENCH phase 1 + phase 2 (T2e, T9, T10 ME eDRAM), build 17 ====
+clock request 333/333/166 -> rc 00000000
+model 8  fw 06060110  clock 333/333/166  getters cpu 333 bus 166  battery --% AC
+stub 240 bytes (limit 512)  ME ON (me_on.txt found)
+T9 eDRAM tests ON (t9_on.txt found); T10 ME eDRAM memory tests ON (t10_on.txt found)
+-- T9d memory: model 8 (0 = PSP-1000)  free 24009 KB total, largest block 23757 KB at start
+-- S1 main CPU dependent chains (best of 3, 100000 reps)
+  SC addu      0.2088/0.4026 us per rep -> 3.028 ns per op = 1.00 cycles
+  SC add.s     0.4876/0.9716 us per rep -> 15.124 ns per op = 5.00 cycles
+  SC mul.s     0.4876/0.9716 us per rep -> 15.125 ns per op = 5.00 cycles
+  SC mult+mflo 0.2088/0.4025 us per rep -> 12.107 ns per op = 4.00 cycles
+  SC clock by addu: 330.29 MHz (getters: cpu 333 bus 166)
+-- S2 main CPU cache-op cost per call (us, 200 calls; clean / dirty lines)
+     64 B: WB 0.50/0.47  INV 0.59/0.59  WBINV 0.49/0.51
+   1024 B: WB 0.74/1.46  INV 0.75/0.80  WBINV 0.70/1.44
+  16384 B: WB 4.50/13.94  INV 4.62/4.67  WBINV 4.49/14.04
+  WritebackInvalidateAll: 4.12 / 31.48 us (16 KB clean / dirty)
+-- R clock registers (read only): kcall 0  BC1000FC 01221100  BC100068 00000005  BC200000 01ff01ff  BC200004 01ff01ff  BC200008 01ff01ff  BC10004C 00000040
+-- R/E3 (read only, before the takeover): BC100040 82000002 (RAM bits 2: 1 = 32 MB, 2 = 64 MB)  BC100050 0000d41d  BD400008 00000000  BD400400 00000000
+-- T0 ME start / park, 20 cycles (us)
+  T0 cycle 0: start
+    [T0 trace] before scePowerLock(0)
+    [T0 trace] before k_start (stub copy, release; W5 = 6)
+    [T0 trace] k_start returned; ME released, waiting for the heartbeat (<= 100 ms)
+    [T0 trace] ME alive (heartbeat ticking)
+  T0 cycle  0: kernel call 159 us, alive 1 us, parked 5 us (traced, not in the stats)
+  T0 cycle 1: start
+    [T0 trace] scePowerLock already held
+    [T0 trace] before k_start (stub copy, release; W5 = 6)
+    [T0 trace] k_start returned; ME released, waiting for the heartbeat (<= 100 ms)
+    [T0 trace] ME alive (heartbeat ticking)
+  T0 cycle  1: kernel call 219 us, alive 2 us, parked 4 us (traced, not in the stats)
+  T0 cycle  2: kernel call 197 us, alive 319 us, parked 5 us
+  T0 cycle  3: kernel call 157 us, alive 362 us, parked 6 us
+  T0 cycle  4: kernel call 156 us, alive 362 us, parked 6 us
+  T0 cycle  5: kernel call 155 us, alive 363 us, parked 5 us
+  T0 cycle  6: kernel call 155 us, alive 362 us, parked 5 us
+  T0 cycle  7: kernel call 157 us, alive 361 us, parked 5 us
+  T0 cycle  8: kernel call 157 us, alive 362 us, parked 6 us
+  T0 cycle  9: kernel call 156 us, alive 363 us, parked 5 us
+  T0 cycle 10: kernel call 157 us, alive 362 us, parked 6 us
+  T0 cycle 11: kernel call 157 us, alive 362 us, parked 6 us
+  T0 cycle 12: kernel call 158 us, alive 362 us, parked 5 us
+  T0 cycle 13: kernel call 156 us, alive 362 us, parked 5 us
+  T0 cycle 14: kernel call 156 us, alive 362 us, parked 6 us
+  T0 cycle 15: kernel call 157 us, alive 362 us, parked 5 us
+  T0 cycle 16: kernel call 156 us, alive 363 us, parked 6 us
+  T0 cycle 17: kernel call 157 us, alive 362 us, parked 6 us
+  T0 cycle 18: kernel call 158 us, alive 361 us, parked 4 us
+  T0 cycle 19: kernel call 156 us, alive 362 us, parked 5 us
+  T0a kernel call (stub copy + caches + release): best 155 median 157 max 197
+  T0a release -> first heartbeat: best 319 median 362 max 363
+  T0c exit request -> parked (state 2): best 4 median 5 max 6
+  T0d kuKernelCall(empty): 124.46 us per call (rc 0)
+ME running: 0xBC100040 was ffffffff, 0xBC100050 was ffffffff (as the ME read them); 0xBC10004C before the first start 00000040; scePowerLock 0
+ME: W4' wrote 2 to 0xBC100040; Config 00000480 -> I 8192 / D 8192 bytes of index range (expected 8192)
+-- E3 while the ME runs: BC100040 82000002  BC100050 0000d41d  BD400008 00000000  BD400400 00000000
+-- T1 ME clock: same chains as S1, timed by the main CPU (median of 3 x 200 ms)
+  ME addu      0.2087/0.4018 us per rep -> 3.018 ns per op = 1.00 ME cycles (SC 3.028 ns)
+  ME add.s     0.4864/0.9692 us per rep -> 15.090 ns per op = 5.00 ME cycles (SC 15.124 ns)
+  ME mul.s     0.4864/0.9693 us per rep -> 15.090 ns per op = 5.00 ME cycles (SC 15.125 ns)
+  ME mult+mflo 0.2087/0.4019 us per rep -> 12.072 ns per op = 4.00 ME cycles (SC 12.107 ns)
+  ME CORE CLOCK (addu, differential): 331.36 MHz; main CPU 330.29 MHz; ME/SC 1.0032
+  addu64 loop: 69.15 ME cycles per rep (64 ops + loop); SC 68.97
+  ME CP0 Count: 331.36 MHz (min 331.36 max 331.37 over 24 windows); Count / core 1.0000
+-- T2 main CPU <-> ME round trips
+  command (NOP) issue -> ack: 3.111 us mean over 10000
+  T2a echo, ME back-off     0 loops: round trip median 0.350 us, p99 0.720, max 0.970 (batch means)
+  T2b echo, ME back-off    64 loops: round trip median 1.470 us, p99 1.870, max 2.050 (batch means)
+  T2b echo, ME back-off  1024 loops: round trip median 18.800 us, p99 19.180, max 19.180 (batch means)
+  T2b echo, ME back-off  8192 loops: round trip median 148.570 us, p99 148.580, max 148.580 (batch means)
+  T2c main CPU sceKernelDelayThread(  0) between polls: round trip median 219 us, p99 223, max 224
+  T2c main CPU sceKernelDelayThread(  1) between polls: round trip median 221 us, p99 265, max 268
+  T2c main CPU sceKernelDelayThread(100) between polls: round trip median 221 us, p99 226, max 248
+  T2d publish 4 KB, ME cached + hit-writeback: issue -> verified median 77 us, max 141; OK (0 bad words)
+  T2d publish 4 KB, ME uncached stores: issue -> verified median 73 us, max 137; OK (0 bad words)
+-- T3 ME memory (main CPU asleep, GE idle; times by the ME Count)
+  T3 chase cached      4096 B: 15.1 ns per load (best 15.1)
+  T3 chase cached     16384 B: 15.1 ns per load (best 15.1)
+  T3 chase cached     32768 B: 213.4 ns per load (best 213.4)
+  T3 chase cached    262144 B: 214.0 ns per load (best 213.9)
+  T3 chase cached   4194304 B: 213.8 ns per load (best 213.8)
+  T3 chase UNCACHED   16384 B: 167.3 ns per load (best 167.3)
+  T3 read 1 MB lw cached:   206.3 MiB/s (best 206.4)
+  T3 read 1 MB lw UNCACHED: 31.9 MiB/s (best 31.9)
+  T3 write 1 MB cached + hit-writeback: 151.2 MiB/s (best 151.2)
+  T3 write 1 MB UNCACHED sw: 201.1 MiB/s (best 201.1)
+  T3 copy 1 MB RAM->RAM (words, unrolled 16): 92.4 MiB/s (best 92.4) OK
+-- T4 ME cache-op cost per call (ns, by the ME Count; not-cached / clean / dirty)
+  hit-WB       64B 58/56/91  1024B 371/371/1176 16384B 5441/5441/13831
+  hit-INV      64B 57/59/59  1024B 374/374/374 16384B 5444/5444/5444
+  hit-WBINV    64B 66/66/107  1024B 383/383/1015 16384B 5453/5453/13798
+  index-WBINV all (16 KB filled): 3533 / 3531 / 31881 ns
+-- T4 coherency probes (rule broken -> hazard count; rule followed -> must be 0 = OK)
+  P1 ME reads without invalidating:  1024 stale of 1024 words (hazard reproduced)
+  P1 ME invalidates before reading:     0 stale of 1024 words -> OK
+  P2 shared words in ONE line:      64 of 64 main-CPU words lost (hazard reproduced; ME words lost 0)
+  P2 shared words in separate lines:  0 of 64 main-CPU words lost -> OK (ME words lost 0)
+-- T2e wait for an ME job of 0/50/500 us: issue->seen minus job, us (median/p99, % under 50)
+  spin                 3/    5 100%     3/    4 100%     3/   41 100%
+  spin+Delay(0)      220/  230  37%   173/  200   0%   164/  174   0%
+  RotateReadyQueue     4/    6 100%     4/    5 100%     4/    6 100%
+  spin100+Delay(1)     3/    5 100%     3/    5 100%    40/   66  99%
+  vblank-paced     16682/16688   0% 16632/16638   0% 16182/16188   0%
+-- T9b GE eDRAM (reads): BD400008 00000000  BD400400 00000000  user GetSize 00200000
+  sceGe_driver: GetHwSize 00400000  GetSize 00200000 (slim firmware hard-codes HwSize 4 MB)
+-- T9a ME eDRAM aliasing (GE 2 MB mode; W5 = 6)
+  probe: eDRAM offset 0 reads 00000000
+  saved  00000000 00000000 00000000 00000000 00000000 00000000
+  pass A 00000000 00000000 00000000 00000000 00000000 00000000
+  pass B 00000000 00000000 00000000 00000000 00000000 00000000
+  after restore 00000000 00000000 00000000 00000000 00000000 00000000
+  ME eDRAM: INACTIVE: reads 0, ignores writes; drift 0/18; restored 6/6
+-- W5'': the eDRAM read only zeros with W5 = 6 - one start with 0xBC100050 = 7, T9a only
+  ME restarted (W5'' = 7): running, W5 stored 7
+-- T9a ME eDRAM aliasing (W5'' = 7; W5 = 7)
+  probe: eDRAM offset 0 reads 00000000
+  saved  00000000 00000000 00000000 00000000 00000000 00000000
+  pass A 00000000 00000000 00000000 00000000 00000000 00000000
+  pass B 00000000 00000000 00000000 00000000 00000000 00000000
+  after restore 00000000 00000000 00000000 00000000 00000000 00000000
+  ME eDRAM: INACTIVE: reads 0, ignores writes; drift 0/18; restored 6/6
+  W5'' T9a done (verdict 7); ME parked; back to W5 = 6
+  ME restarted (back to W5 = 6): running, W5 stored 6
+-- T9c sceGeEdramSetSize(4 MB) rc 00000000, GetSize 00400000
+  VRAM +0 reads 6e3a0000, +2 MB reads 6e3b0002: 4 MB GE eDRAM, upper 2 MB is real memory; restored yes
+-- T9a ME eDRAM aliasing (GE 4 MB mode; W5 = 6)
+  probe: eDRAM offset 0 reads 00000000
+  saved  00000000 00000000 00000000 00000000 00000000 00000000
+  pass A 00000000 00000000 00000000 00000000 00000000 00000000
+  pass B 00000000 00000000 00000000 00000000 00000000 00000000
+  after restore 00000000 00000000 00000000 00000000 00000000 00000000
+  ME eDRAM: INACTIVE: reads 0, ignores writes; drift 0/18; restored 6/6
+  sceGeEdramSetSize(2 MB) rc 00000000, GetSize 00200000
+-- T10 ME eDRAM as memory (window 4096 KB, model 8): one start with W5''' = 7
+  [start trace] scePowerLock already held
+  [start trace] before k_start (stub copy, release; W5 = 7)
+  [start trace] k_start returned; ME released, waiting for the heartbeat (<= 100 ms)
+  [start trace] ME alive (heartbeat ticking)
+  ME restarted (W5''' = 7): running, W5 stored 7
+  eDRAM NOT live with W5 = 7 (1024 of 1024 words wrong) - T10 stopped
+ME stopped: acknowledged (5 us), held in reset; power-callback parks 0
+-- R after: BC1000FC 01221100  BC100068 00000005  BC200000 01ff01ff  BC200004 01ff01ff  BC200008 01ff01ff  BC10004C 00000044
+==== DONE ====

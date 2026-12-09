@@ -1,0 +1,2226 @@
+      0 === boot PROFGE b4, devkit 0x06060110
+    168 clock 333/166 rc 0
+    179 gen meshes
+    192 gesamp start
+    203 bake passes
+   3247 run start: groups G1=1 G2=1 G3=1 G4=0 G5=1 trace=0 cpu 333 bus 166
+   3259 truth fill
+   3369 truth strips
+   3458 truth sprites
+   3490 truth clear
+   3521 truth vb
+   3840 truth j16
+   3962 G1 case F3 start (3 passes, built fast)
+   3975 G1 F3 #0 draw, probe pass
+   3993 G1 F3 #0 drawn, pass probe
+   4028 G1 F3 #1 draw, probe frame
+   4046 G1 F3 #1 drawn, frame probe
+   4065 G1 F3 #2 draw, probe none
+   4079 G1 F3 #3 draw, probe pass
+   4097 G1 F3 #3 drawn, pass probe
+   4131 G1 F3 #4 draw, probe frame
+   4149 G1 F3 #4 drawn, frame probe
+   4167 G1 F3 #5 draw, probe none
+   4181 G1 F3 #6 draw, probe pass
+   4199 G1 F3 #6 drawn, pass probe
+   4233 G1 F3 #7 draw, probe frame
+   4251 G1 F3 #7 drawn, frame probe
+   4269 G1 F3 #8 draw, probe none
+   4283 G1 F3 #9 draw, probe pass
+   4300 G1 F3 #9 drawn, pass probe
+   4335 G1 F3 #10 draw, probe frame
+   4353 G1 F3 #10 drawn, frame probe
+   4373 G1 F3 #11 draw, probe none
+   4386 G1 F3 #12 draw, probe pass
+   4404 G1 F3 #12 drawn, pass probe
+   4438 G1 F3 #13 draw, probe frame
+   4456 G1 F3 #13 drawn, frame probe
+   4474 G1 F3 #14 draw, probe none
+   4488 G1 F3 #15 draw, probe pass
+   4506 G1 F3 #15 drawn, pass probe
+   4540 G1 F3 #16 draw, probe frame
+   4558 G1 F3 #16 drawn, frame probe
+   4575 G1 F3 #17 draw, probe none
+   4589 G1 F3 #18 draw, probe pass
+   4607 G1 F3 #18 drawn, pass probe
+   4641 G1 F3 #19 draw, probe frame
+   4661 G1 F3 #19 drawn, frame probe
+   4679 G1 F3 #20 draw, probe none
+   4693 G1 F3 #21 draw, probe pass
+   4710 G1 F3 #21 drawn, pass probe
+   4745 G1 F3 #22 draw, probe frame
+   4763 G1 F3 #22 drawn, frame probe
+   4780 G1 F3 #23 draw, probe none
+   4794 G1 F3 #24 draw, probe pass
+   4812 G1 F3 #24 drawn, pass probe
+   4846 G1 F3 #25 draw, probe frame
+   4864 G1 F3 #25 drawn, frame probe
+   4882 G1 F3 #26 draw, probe none
+   4896 G1 F3 #27 draw, probe pass
+   4914 G1 F3 #27 drawn, pass probe
+   4948 G1 F3 #28 draw, probe frame
+   4968 G1 F3 #28 drawn, frame probe
+   4986 G1 F3 #29 draw, probe none
+   4999 G1 case F3 done: pass probes ok 10/10 (last ok), frame probes ok 10/10, img 0 ctx 0 patch 0 late 0 runaway 0
+   5011 G1 case F3s start (3 passes, CPU-starved 20us/draw)
+   5024 G1 F3s #0 draw, probe pass
+   5042 G1 F3s #0 drawn, pass probe
+   5076 G1 F3s #1 draw, probe frame
+   5094 G1 F3s #1 drawn, frame probe
+   5112 G1 F3s #2 draw, probe none
+   5126 G1 F3s #3 draw, probe pass
+   5144 G1 F3s #3 drawn, pass probe
+   5180 G1 F3s #4 draw, probe frame
+   5198 G1 F3s #4 drawn, frame probe
+   5216 G1 F3s #5 draw, probe none
+   5230 G1 F3s #6 draw, probe pass
+   5247 G1 F3s #6 drawn, pass probe
+   5282 G1 F3s #7 draw, probe frame
+   5300 G1 F3s #7 drawn, frame probe
+   5317 G1 F3s #8 draw, probe none
+   5331 G1 F3s #9 draw, probe pass
+   5349 G1 F3s #9 drawn, pass probe
+   5383 G1 F3s #10 draw, probe frame
+   5401 G1 F3s #10 drawn, frame probe
+   5419 G1 F3s #11 draw, probe none
+   5433 G1 F3s #12 draw, probe pass
+   5453 G1 F3s #12 drawn, pass probe
+   5487 G1 F3s #13 draw, probe frame
+   5505 G1 F3s #13 drawn, frame probe
+   5523 G1 F3s #14 draw, probe none
+   5537 G1 F3s #15 draw, probe pass
+   5555 G1 F3s #15 drawn, pass probe
+   5589 G1 F3s #16 draw, probe frame
+   5607 G1 F3s #16 drawn, frame probe
+   5625 G1 F3s #17 draw, probe none
+   5639 G1 F3s #18 draw, probe pass
+   5657 G1 F3s #18 drawn, pass probe
+   5691 G1 F3s #19 draw, probe frame
+   5709 G1 F3s #19 drawn, frame probe
+   5727 G1 F3s #20 draw, probe none
+   5743 G1 F3s #21 draw, probe pass
+   5761 G1 F3s #21 drawn, pass probe
+   5795 G1 F3s #22 draw, probe frame
+   5813 G1 F3s #22 drawn, frame probe
+   5831 G1 F3s #23 draw, probe none
+   5845 G1 F3s #24 draw, probe pass
+   5863 G1 F3s #24 drawn, pass probe
+   5897 G1 F3s #25 draw, probe frame
+   5915 G1 F3s #25 drawn, frame probe
+   5933 G1 F3s #26 draw, probe none
+   5947 G1 F3s #27 draw, probe pass
+   5965 G1 F3s #27 drawn, pass probe
+   5999 G1 F3s #28 draw, probe frame
+   6017 G1 F3s #28 drawn, frame probe
+   6037 G1 F3s #29 draw, probe none
+   6051 G1 case F3s done: pass probes ok 10/10 (last ok), frame probes ok 10/10, img 0 ctx 0 patch 0 late 0 runaway 0
+   6062 G1 case F3c start (3 passes as CALLs + other SIGNAL)
+   6076 G1 F3c #0 draw, probe pass
+   6094 G1 F3c #0 drawn, pass probe
+   6128 G1 F3c #1 draw, probe frame
+   6146 G1 F3c #1 drawn, frame probe
+   6163 G1 F3c #2 draw, probe none
+   6177 G1 F3c #3 draw, probe pass
+   6195 G1 F3c #3 drawn, pass probe
+   6229 G1 F3c #4 draw, probe frame
+   6249 G1 F3c #4 drawn, frame probe
+   6267 G1 F3c #5 draw, probe none
+   6281 G1 F3c #6 draw, probe pass
+   6299 G1 F3c #6 drawn, pass probe
+   6333 G1 F3c #7 draw, probe frame
+   6351 G1 F3c #7 drawn, frame probe
+   6369 G1 F3c #8 draw, probe none
+   6382 G1 F3c #9 draw, probe pass
+   6400 G1 F3c #9 drawn, pass probe
+   6434 G1 F3c #10 draw, probe frame
+   6452 G1 F3c #10 drawn, frame probe
+   6470 G1 F3c #11 draw, probe none
+   6484 G1 F3c #12 draw, probe pass
+   6502 G1 F3c #12 drawn, pass probe
+   6536 G1 F3c #13 draw, probe frame
+   6556 G1 F3c #13 drawn, frame probe
+   6574 G1 F3c #14 draw, probe none
+   6588 G1 F3c #15 draw, probe pass
+   6605 G1 F3c #15 drawn, pass probe
+   6640 G1 F3c #16 draw, probe frame
+   6658 G1 F3c #16 drawn, frame probe
+   6676 G1 F3c #17 draw, probe none
+   6689 G1 F3c #18 draw, probe pass
+   6707 G1 F3c #18 drawn, pass probe
+   6741 G1 F3c #19 draw, probe frame
+   6759 G1 F3c #19 drawn, frame probe
+   6777 G1 F3c #20 draw, probe none
+   6790 G1 F3c #21 draw, probe pass
+   6808 G1 F3c #21 drawn, pass probe
+   6843 G1 F3c #22 draw, probe frame
+   6860 G1 F3c #22 drawn, frame probe
+   6878 G1 F3c #23 draw, probe none
+   6892 G1 F3c #24 draw, probe pass
+   6910 G1 F3c #24 drawn, pass probe
+   6944 G1 F3c #25 draw, probe frame
+   6962 G1 F3c #25 drawn, frame probe
+   6980 G1 F3c #26 draw, probe none
+   6993 G1 F3c #27 draw, probe pass
+   7011 G1 F3c #27 drawn, pass probe
+   7045 G1 F3c #28 draw, probe frame
+   7063 G1 F3c #28 drawn, frame probe
+   7081 G1 F3c #29 draw, probe none
+   7096 G1 case F3c done: pass probes ok 10/10 (last ok), frame probes ok 10/10, img 0 ctx 0 patch 0 late 0 runaway 0
+   7108 G1 case F3k start (3 passes as CALLs, no other SIGNAL)
+   7121 G1 F3k #0 draw, probe pass
+   7139 G1 F3k #0 drawn, pass probe
+   7173 G1 F3k #1 draw, probe frame
+   7191 G1 F3k #1 drawn, frame probe
+   7209 G1 F3k #2 draw, probe none
+   7222 G1 F3k #3 draw, probe pass
+   7240 G1 F3k #3 drawn, pass probe
+   7274 G1 F3k #4 draw, probe frame
+   7292 G1 F3k #4 drawn, frame probe
+   7310 G1 F3k #5 draw, probe none
+   7325 G1 F3k #6 draw, probe pass
+   7343 G1 F3k #6 drawn, pass probe
+   7377 G1 F3k #7 draw, probe frame
+   7395 G1 F3k #7 drawn, frame probe
+   7412 G1 F3k #8 draw, probe none
+   7426 G1 F3k #9 draw, probe pass
+   7443 G1 F3k #9 drawn, pass probe
+   7477 G1 F3k #10 draw, probe frame
+   7495 G1 F3k #10 drawn, frame probe
+   7513 G1 F3k #11 draw, probe none
+   7526 G1 F3k #12 draw, probe pass
+   7544 G1 F3k #12 drawn, pass probe
+   7578 G1 F3k #13 draw, probe frame
+   7595 G1 F3k #13 drawn, frame probe
+   7615 G1 F3k #14 draw, probe none
+   7629 G1 F3k #15 draw, probe pass
+   7647 G1 F3k #15 drawn, pass probe
+   7681 G1 F3k #16 draw, probe frame
+   7699 G1 F3k #16 drawn, frame probe
+   7717 G1 F3k #17 draw, probe none
+   7730 G1 F3k #18 draw, probe pass
+   7748 G1 F3k #18 drawn, pass probe
+   7782 G1 F3k #19 draw, probe frame
+   7800 G1 F3k #19 drawn, frame probe
+   7818 G1 F3k #20 draw, probe none
+   7831 G1 F3k #21 draw, probe pass
+   7849 G1 F3k #21 drawn, pass probe
+   7883 G1 F3k #22 draw, probe frame
+   7903 G1 F3k #22 drawn, frame probe
+   7921 G1 F3k #23 draw, probe none
+   7935 G1 F3k #24 draw, probe pass
+   7953 G1 F3k #24 drawn, pass probe
+   7987 G1 F3k #25 draw, probe frame
+   8005 G1 F3k #25 drawn, frame probe
+   8023 G1 F3k #26 draw, probe none
+   8036 G1 F3k #27 draw, probe pass
+   8054 G1 F3k #27 drawn, pass probe
+   8088 G1 F3k #28 draw, probe frame
+   8106 G1 F3k #28 drawn, frame probe
+   8124 G1 F3k #29 draw, probe none
+   8138 G1 case F3k done: pass probes ok 10/10 (last ok), frame probes ok 10/10, img 0 ctx 0 patch 0 late 0 runaway 0
+   8151 G1 case F3a start (3 passes + SIGNAL next to marker 1)
+   8165 G1 F3a #0 draw, probe pass
+   8182 G1 F3a #0 drawn, pass probe
+   8217 G1 F3a #1 draw, probe frame
+   8235 G1 F3a #1 drawn, frame probe
+   8252 G1 F3a #2 draw, probe none
+   8266 G1 F3a #3 draw, probe pass
+   8284 G1 F3a #3 drawn, pass probe
+   8318 G1 F3a #4 draw, probe frame
+   8336 G1 F3a #4 drawn, frame probe
+   8354 G1 F3a #5 draw, probe none
+   8368 G1 F3a #6 draw, probe pass
+   8387 G1 F3a #6 drawn, pass probe
+   8422 G1 F3a #7 draw, probe frame
+   8439 G1 F3a #7 drawn, frame probe
+   8457 G1 F3a #8 draw, probe none
+   8471 G1 F3a #9 draw, probe pass
+   8489 G1 F3a #9 drawn, pass probe
+   8523 G1 F3a #10 draw, probe frame
+   8541 G1 F3a #10 drawn, frame probe
+   8559 G1 F3a #11 draw, probe none
+   8572 G1 F3a #12 draw, probe pass
+   8590 G1 F3a #12 drawn, pass probe
+   8625 G1 F3a #13 draw, probe frame
+   8642 G1 F3a #13 drawn, frame probe
+   8660 G1 F3a #14 draw, probe none
+   8676 G1 F3a #15 draw, probe pass
+   8694 G1 F3a #15 drawn, pass probe
+   8728 G1 F3a #16 draw, probe frame
+   8746 G1 F3a #16 drawn, frame probe
+   8763 G1 F3a #17 draw, probe none
+   8777 G1 F3a #18 draw, probe pass
+   8795 G1 F3a #18 drawn, pass probe
+   8829 G1 F3a #19 draw, probe frame
+   8847 G1 F3a #19 drawn, frame probe
+   8865 G1 F3a #20 draw, probe none
+   8878 G1 F3a #21 draw, probe pass
+   8896 G1 F3a #21 drawn, pass probe
+   8930 G1 F3a #22 draw, probe frame
+   8948 G1 F3a #22 drawn, frame probe
+   8968 G1 F3a #23 draw, probe none
+   8981 G1 F3a #24 draw, probe pass
+   8999 G1 F3a #24 drawn, pass probe
+   9033 G1 F3a #25 draw, probe frame
+   9051 G1 F3a #25 drawn, frame probe
+   9069 G1 F3a #26 draw, probe none
+   9083 G1 F3a #27 draw, probe pass
+   9101 G1 F3a #27 drawn, pass probe
+   9135 G1 F3a #28 draw, probe frame
+   9153 G1 F3a #28 drawn, frame probe
+   9171 G1 F3a #29 draw, probe none
+   9184 G1 case F3a done: pass probes ok 10/10 (last ok), frame probes ok 10/10, img 0 ctx 0 patch 0 late 0 runaway 0
+   9197 G1 case F2L start (3 passes over 2 lists)
+   9211 G1 F2L #0 draw, probe pass
+   9229 G1 F2L #0 drawn, pass probe
+   9263 G1 F2L #1 draw, probe frame
+   9281 G1 F2L #1 drawn, frame probe
+   9298 G1 F2L #2 draw, probe none
+   9312 G1 F2L #3 draw, probe pass
+   9330 G1 F2L #3 drawn, pass probe
+   9364 G1 F2L #4 draw, probe frame
+   9382 G1 F2L #4 drawn, frame probe
+   9399 G1 F2L #5 draw, probe none
+   9413 G1 F2L #6 draw, probe pass
+   9431 G1 F2L #6 drawn, pass probe
+   9467 G1 F2L #7 draw, probe frame
+   9485 G1 F2L #7 drawn, frame probe
+   9503 G1 F2L #8 draw, probe none
+   9517 G1 F2L #9 draw, probe pass
+   9535 G1 F2L #9 drawn, pass probe
+   9569 G1 F2L #10 draw, probe frame
+   9587 G1 F2L #10 drawn, frame probe
+   9605 G1 F2L #11 draw, probe none
+   9619 G1 F2L #12 draw, probe pass
+   9636 G1 F2L #12 drawn, pass probe
+   9671 G1 F2L #13 draw, probe frame
+   9689 G1 F2L #13 drawn, frame probe
+   9707 G1 F2L #14 draw, probe none
+   9721 G1 F2L #15 draw, probe pass
+   9738 G1 F2L #15 drawn, pass probe
+   9775 G1 F2L #16 draw, probe frame
+   9793 G1 F2L #16 drawn, frame probe
+   9811 G1 F2L #17 draw, probe none
+   9825 G1 F2L #18 draw, probe pass
+   9843 G1 F2L #18 drawn, pass probe
+   9877 G1 F2L #19 draw, probe frame
+   9895 G1 F2L #19 drawn, frame probe
+   9913 G1 F2L #20 draw, probe none
+   9927 G1 F2L #21 draw, probe pass
+   9945 G1 F2L #21 drawn, pass probe
+   9979 G1 F2L #22 draw, probe frame
+   9997 G1 F2L #22 drawn, frame probe
+  10015 G1 F2L #23 draw, probe none
+  10031 G1 F2L #24 draw, probe pass
+  10049 G1 F2L #24 drawn, pass probe
+  10083 G1 F2L #25 draw, probe frame
+  10101 G1 F2L #25 drawn, frame probe
+  10120 G1 F2L #26 draw, probe none
+  10133 G1 F2L #27 draw, probe pass
+  10151 G1 F2L #27 drawn, pass probe
+  10186 G1 F2L #28 draw, probe frame
+  10204 G1 F2L #28 drawn, frame probe
+  10222 G1 F2L #29 draw, probe none
+  10236 G1 case F2L done: pass probes ok 10/10 (last ok), frame probes ok 10/10, img 0 ctx 0 patch 0 late 0 runaway 0
+  10247 G1 case VB start (clear + 4x64 strips (vertex))
+  10263 G1 VB #0 draw, probe pass
+  10282 G1 VB #0 drawn, pass probe
+  10307 G1 VB #1 draw, probe frame
+  10326 G1 VB #1 drawn, frame probe
+  10345 G1 VB #2 draw, probe none
+  10359 G1 VB #3 draw, probe pass
+  10377 G1 VB #3 drawn, pass probe
+  10403 G1 VB #4 draw, probe frame
+  10421 G1 VB #4 drawn, frame probe
+  10440 G1 VB #5 draw, probe none
+  10454 G1 VB #6 draw, probe pass
+  10473 G1 VB #6 drawn, pass probe
+  10499 G1 VB #7 draw, probe frame
+  10517 G1 VB #7 drawn, frame probe
+  10538 G1 VB #8 draw, probe none
+  10552 G1 VB #9 draw, probe pass
+  10570 G1 VB #9 drawn, pass probe
+  10596 G1 VB #10 draw, probe frame
+  10615 G1 VB #10 drawn, frame probe
+  10633 G1 VB #11 draw, probe none
+  10647 G1 VB #12 draw, probe pass
+  10666 G1 VB #12 drawn, pass probe
+  10692 G1 VB #13 draw, probe frame
+  10710 G1 VB #13 drawn, frame probe
+  10729 G1 VB #14 draw, probe none
+  10743 G1 VB #15 draw, probe pass
+  10761 G1 VB #15 drawn, pass probe
+  10787 G1 VB #16 draw, probe frame
+  10806 G1 VB #16 drawn, frame probe
+  10826 G1 VB #17 draw, probe none
+  10841 G1 VB #18 draw, probe pass
+  10859 G1 VB #18 drawn, pass probe
+  10885 G1 VB #19 draw, probe frame
+  10903 G1 VB #19 drawn, frame probe
+  10922 G1 VB #20 draw, probe none
+  10936 G1 VB #21 draw, probe pass
+  10955 G1 VB #21 drawn, pass probe
+  10981 G1 VB #22 draw, probe frame
+  10999 G1 VB #22 drawn, frame probe
+  11018 G1 VB #23 draw, probe none
+  11032 G1 VB #24 draw, probe pass
+  11050 G1 VB #24 drawn, pass probe
+  11076 G1 VB #25 draw, probe frame
+  11097 G1 VB #25 drawn, frame probe
+  11115 G1 VB #26 draw, probe none
+  11130 G1 VB #27 draw, probe pass
+  11148 G1 VB #27 drawn, pass probe
+  11174 G1 VB #28 draw, probe frame
+  11192 G1 VB #28 drawn, frame probe
+  11211 G1 VB #29 draw, probe none
+  11225 G1 case VB done: pass probes ok 10/10 (last ok), frame probes ok 10/10, img 0 ctx 0 patch 0 late 0 runaway 0
+  11237 G1 case J16 start (clear + 4x 128px carpet (fill))
+  11250 G1 J16 #0 draw, probe pass
+  11267 G1 J16 #0 drawn, pass probe
+  11291 G1 J16 #1 draw, probe frame
+  11308 G1 J16 #1 drawn, frame probe
+  11325 G1 J16 #2 draw, probe none
+  11338 G1 J16 #3 draw, probe pass
+  11355 G1 J16 #3 drawn, pass probe
+  11378 G1 J16 #4 draw, probe frame
+  11395 G1 J16 #4 drawn, frame probe
+  11412 G1 J16 #5 draw, probe none
+  11425 G1 J16 #6 draw, probe pass
+  11442 G1 J16 #6 drawn, pass probe
+  11464 G1 J16 #7 draw, probe frame
+  11481 G1 J16 #7 drawn, frame probe
+  11498 G1 J16 #8 draw, probe none
+  11511 G1 J16 #9 draw, probe pass
+  11528 G1 J16 #9 drawn, pass probe
+  11552 G1 J16 #10 draw, probe frame
+  11569 G1 J16 #10 drawn, frame probe
+  11587 G1 J16 #11 draw, probe none
+  11600 G1 J16 #12 draw, probe pass
+  11617 G1 J16 #12 drawn, pass probe
+  11639 G1 J16 #13 draw, probe frame
+  11656 G1 J16 #13 drawn, frame probe
+  11673 G1 J16 #14 draw, probe none
+  11686 G1 J16 #15 draw, probe pass
+  11703 G1 J16 #15 drawn, pass probe
+  11725 G1 J16 #16 draw, probe frame
+  11742 G1 J16 #16 drawn, frame probe
+  11759 G1 J16 #17 draw, probe none
+  11772 G1 J16 #18 draw, probe pass
+  11791 G1 J16 #18 drawn, pass probe
+  11813 G1 J16 #19 draw, probe frame
+  11830 G1 J16 #19 drawn, frame probe
+  11848 G1 J16 #20 draw, probe none
+  11860 G1 J16 #21 draw, probe pass
+  11878 G1 J16 #21 drawn, pass probe
+  11900 G1 J16 #22 draw, probe frame
+  11917 G1 J16 #22 drawn, frame probe
+  11934 G1 J16 #23 draw, probe none
+  11947 G1 J16 #24 draw, probe pass
+  11964 G1 J16 #24 drawn, pass probe
+  11986 G1 J16 #25 draw, probe frame
+  12003 G1 J16 #25 drawn, frame probe
+  12023 G1 J16 #26 draw, probe none
+  12036 G1 J16 #27 draw, probe pass
+  12053 G1 J16 #27 drawn, pass probe
+  12075 G1 J16 #28 draw, probe frame
+  12092 G1 J16 #28 drawn, frame probe
+  12109 G1 J16 #29 draw, probe none
+  12122 G1 case J16 done: pass probes ok 10/10 (last ok), frame probes ok 10/10, img 0 ctx 0 patch 0 late 0 runaway 0
+  12134 G1 case NOMK start (3 passes, no markers)
+  12147 G1 NOMK #0 draw, probe pass
+  12165 G1 NOMK #0 drawn, pass probe
+  12188 G1 NOMK #1 draw, probe frame
+  12206 G1 NOMK #1 drawn, frame probe
+  12226 G1 NOMK #2 draw, probe none
+  12239 G1 NOMK #3 draw, probe pass
+  12257 G1 NOMK #3 drawn, pass probe
+  12280 G1 NOMK #4 draw, probe frame
+  12298 G1 NOMK #4 drawn, frame probe
+  12316 G1 NOMK #5 draw, probe none
+  12329 G1 NOMK #6 draw, probe pass
+  12347 G1 NOMK #6 drawn, pass probe
+  12370 G1 NOMK #7 draw, probe frame
+  12388 G1 NOMK #7 drawn, frame probe
+  12406 G1 NOMK #8 draw, probe none
+  12420 G1 NOMK #9 draw, probe pass
+  12438 G1 NOMK #9 drawn, pass probe
+  12461 G1 NOMK #10 draw, probe frame
+  12481 G1 NOMK #10 drawn, frame probe
+  12498 G1 NOMK #11 draw, probe none
+  12512 G1 NOMK #12 draw, probe pass
+  12530 G1 NOMK #12 drawn, pass probe
+  12553 G1 NOMK #13 draw, probe frame
+  12570 G1 NOMK #13 drawn, frame probe
+  12588 G1 NOMK #14 draw, probe none
+  12602 G1 NOMK #15 draw, probe pass
+  12620 G1 NOMK #15 drawn, pass probe
+  12643 G1 NOMK #16 draw, probe frame
+  12660 G1 NOMK #16 drawn, frame probe
+  12678 G1 NOMK #17 draw, probe none
+  12692 G1 NOMK #18 draw, probe pass
+  12712 G1 NOMK #18 drawn, pass probe
+  12735 G1 NOMK #19 draw, probe frame
+  12753 G1 NOMK #19 drawn, frame probe
+  12771 G1 NOMK #20 draw, probe none
+  12784 G1 NOMK #21 draw, probe pass
+  12802 G1 NOMK #21 drawn, pass probe
+  12825 G1 NOMK #22 draw, probe frame
+  12843 G1 NOMK #22 drawn, frame probe
+  12861 G1 NOMK #23 draw, probe none
+  12874 G1 NOMK #24 draw, probe pass
+  12892 G1 NOMK #24 drawn, pass probe
+  12915 G1 NOMK #25 draw, probe frame
+  12933 G1 NOMK #25 drawn, frame probe
+  12951 G1 NOMK #26 draw, probe none
+  12966 G1 NOMK #27 draw, probe pass
+  12984 G1 NOMK #27 drawn, pass probe
+  13007 G1 NOMK #28 draw, probe frame
+  13025 G1 NOMK #28 drawn, frame probe
+  13043 G1 NOMK #29 draw, probe none
+  13056 G1 case NOMK done: pass probes ok 10/10 (last ok), frame probes ok 10/10, img 0 ctx 0 patch 0 late 0 runaway 0
+  13068 G2 case F3 start (3 passes, built fast)
+  13081 G2 F3 #0 draw, probe pass+fill
+  13099 G2 F3 #0 drawn, pass probe
+  13137 G2 F3 #1 draw, probe none
+  13151 G2 F3 #2 draw, probe none
+  13166 G2 F3 #3 draw, probe pass+fill
+  13184 G2 F3 #3 drawn, pass probe
+  13222 G2 F3 #4 draw, probe none
+  13235 G2 F3 #5 draw, probe none
+  13249 G2 F3 #6 draw, probe pass+fill
+  13266 G2 F3 #6 drawn, pass probe
+  13304 G2 F3 #7 draw, probe none
+  13318 G2 F3 #8 draw, probe none
+  13331 G2 F3 #9 draw, probe pass+fill
+  13349 G2 F3 #9 drawn, pass probe
+  13387 G2 F3 #10 draw, probe none
+  13400 G2 F3 #11 draw, probe none
+  13414 G2 F3 #12 draw, probe pass+fill
+  13431 G2 F3 #12 drawn, pass probe
+  13471 G2 F3 #13 draw, probe none
+  13485 G2 F3 #14 draw, probe none
+  13498 G2 F3 #15 draw, probe pass+fill
+  13516 G2 F3 #15 drawn, pass probe
+  13554 G2 F3 #16 draw, probe none
+  13567 G2 F3 #17 draw, probe none
+  13581 G2 F3 #18 draw, probe pass+fill
+  13598 G2 F3 #18 drawn, pass probe
+  13636 G2 F3 #19 draw, probe none
+  13650 G2 F3 #20 draw, probe none
+  13663 G2 F3 #21 draw, probe pass+fill
+  13681 G2 F3 #21 drawn, pass probe
+  13719 G2 F3 #22 draw, probe none
+  13732 G2 F3 #23 draw, probe none
+  13746 G2 F3 #24 draw, probe pass+fill
+  13765 G2 F3 #24 drawn, pass probe
+  13803 G2 F3 #25 draw, probe none
+  13817 G2 F3 #26 draw, probe none
+  13830 G2 F3 #27 draw, probe pass+fill
+  13848 G2 F3 #27 drawn, pass probe
+  13886 G2 F3 #28 draw, probe none
+  13900 G2 F3 #29 draw, probe none
+  13913 G2 case F3 done: pass probes ok 10/10 (last ok), frame probes ok 0/0, img 0 ctx 0 patch 0 late 0 runaway 0
+  13924 G2 case F3s start (3 passes, CPU-starved 20us/draw)
+  13938 G2 F3s #0 draw, probe pass+fill
+  13956 G2 F3s #0 drawn, pass probe
+  13996 G2 F3s #1 draw, probe none
+  14010 G2 F3s #2 draw, probe none
+  14024 G2 F3s #3 draw, probe pass+fill
+  14041 G2 F3s #3 drawn, pass probe
+  14080 G2 F3s #4 draw, probe none
+  14093 G2 F3s #5 draw, probe none
+  14107 G2 F3s #6 draw, probe pass+fill
+  14125 G2 F3s #6 drawn, pass probe
+  14163 G2 F3s #7 draw, probe none
+  14177 G2 F3s #8 draw, probe none
+  14191 G2 F3s #9 draw, probe pass+fill
+  14209 G2 F3s #9 drawn, pass probe
+  14247 G2 F3s #10 draw, probe none
+  14261 G2 F3s #11 draw, probe none
+  14276 G2 F3s #12 draw, probe pass+fill
+  14294 G2 F3s #12 drawn, pass probe
+  14332 G2 F3s #13 draw, probe none
+  14346 G2 F3s #14 draw, probe none
+  14360 G2 F3s #15 draw, probe pass+fill
+  14378 G2 F3s #15 drawn, pass probe
+  14416 G2 F3s #16 draw, probe none
+  14430 G2 F3s #17 draw, probe none
+  14443 G2 F3s #18 draw, probe pass+fill
+  14461 G2 F3s #18 drawn, pass probe
+  14499 G2 F3s #19 draw, probe none
+  14513 G2 F3s #20 draw, probe none
+  14527 G2 F3s #21 draw, probe pass+fill
+  14547 G2 F3s #21 drawn, pass probe
+  14585 G2 F3s #22 draw, probe none
+  14598 G2 F3s #23 draw, probe none
+  14612 G2 F3s #24 draw, probe pass+fill
+  14630 G2 F3s #24 drawn, pass probe
+  14668 G2 F3s #25 draw, probe none
+  14682 G2 F3s #26 draw, probe none
+  14695 G2 F3s #27 draw, probe pass+fill
+  14713 G2 F3s #27 drawn, pass probe
+  14751 G2 F3s #28 draw, probe none
+  14765 G2 F3s #29 draw, probe none
+  14779 G2 case F3s done: pass probes ok 10/10 (last ok), frame probes ok 0/0, img 0 ctx 0 patch 0 late 0 runaway 0
+  14792 G2 case F3c start (3 passes as CALLs + other SIGNAL)
+  14806 G2 F3c #0 draw, probe pass+fill
+  14824 G2 F3c #0 drawn, pass probe
+  14862 G2 F3c #1 draw, probe none
+  14875 G2 F3c #2 draw, probe none
+  14889 G2 F3c #3 draw, probe pass+fill
+  14907 G2 F3c #3 drawn, pass probe
+  14945 G2 F3c #4 draw, probe none
+  14958 G2 F3c #5 draw, probe none
+  14972 G2 F3c #6 draw, probe pass+fill
+  14990 G2 F3c #6 drawn, pass probe
+  15028 G2 F3c #7 draw, probe none
+  15041 G2 F3c #8 draw, probe none
+  15057 G2 F3c #9 draw, probe pass+fill
+  15075 G2 F3c #9 drawn, pass probe
+  15113 G2 F3c #10 draw, probe none
+  15127 G2 F3c #11 draw, probe none
+  15140 G2 F3c #12 draw, probe pass+fill
+  15158 G2 F3c #12 drawn, pass probe
+  15196 G2 F3c #13 draw, probe none
+  15210 G2 F3c #14 draw, probe none
+  15223 G2 F3c #15 draw, probe pass+fill
+  15241 G2 F3c #15 drawn, pass probe
+  15279 G2 F3c #16 draw, probe none
+  15293 G2 F3c #17 draw, probe none
+  15306 G2 F3c #18 draw, probe pass+fill
+  15324 G2 F3c #18 drawn, pass probe
+  15364 G2 F3c #19 draw, probe none
+  15378 G2 F3c #20 draw, probe none
+  15391 G2 F3c #21 draw, probe pass+fill
+  15409 G2 F3c #21 drawn, pass probe
+  15447 G2 F3c #22 draw, probe none
+  15461 G2 F3c #23 draw, probe none
+  15474 G2 F3c #24 draw, probe pass+fill
+  15492 G2 F3c #24 drawn, pass probe
+  15530 G2 F3c #25 draw, probe none
+  15543 G2 F3c #26 draw, probe none
+  15557 G2 F3c #27 draw, probe pass+fill
+  15574 G2 F3c #27 drawn, pass probe
+  15612 G2 F3c #28 draw, probe none
+  15626 G2 F3c #29 draw, probe none
+  15642 G2 case F3c done: pass probes ok 10/10 (last ok), frame probes ok 0/0, img 0 ctx 0 patch 0 late 0 runaway 0
+  15653 G2 case F3k start (3 passes as CALLs, no other SIGNAL)
+  15666 G2 F3k #0 draw, probe pass+fill
+  15684 G2 F3k #0 drawn, pass probe
+  15722 G2 F3k #1 draw, probe none
+  15736 G2 F3k #2 draw, probe none
+  15749 G2 F3k #3 draw, probe pass+fill
+  15767 G2 F3k #3 drawn, pass probe
+  15805 G2 F3k #4 draw, probe none
+  15818 G2 F3k #5 draw, probe none
+  15832 G2 F3k #6 draw, probe pass+fill
+  15852 G2 F3k #6 drawn, pass probe
+  15890 G2 F3k #7 draw, probe none
+  15903 G2 F3k #8 draw, probe none
+  15917 G2 F3k #9 draw, probe pass+fill
+  15935 G2 F3k #9 drawn, pass probe
+  15973 G2 F3k #10 draw, probe none
+  15986 G2 F3k #11 draw, probe none
+  16000 G2 F3k #12 draw, probe pass+fill
+  16018 G2 F3k #12 drawn, pass probe
+  16056 G2 F3k #13 draw, probe none
+  16069 G2 F3k #14 draw, probe none
+  16083 G2 F3k #15 draw, probe pass+fill
+  16101 G2 F3k #15 drawn, pass probe
+  16139 G2 F3k #16 draw, probe none
+  16152 G2 F3k #17 draw, probe none
+  16166 G2 F3k #18 draw, probe pass+fill
+  16184 G2 F3k #18 drawn, pass probe
+  16222 G2 F3k #19 draw, probe none
+  16235 G2 F3k #20 draw, probe none
+  16249 G2 F3k #21 draw, probe pass+fill
+  16267 G2 F3k #21 drawn, pass probe
+  16305 G2 F3k #22 draw, probe none
+  16318 G2 F3k #23 draw, probe none
+  16332 G2 F3k #24 draw, probe pass+fill
+  16350 G2 F3k #24 drawn, pass probe
+  16388 G2 F3k #25 draw, probe none
+  16401 G2 F3k #26 draw, probe none
+  16417 G2 F3k #27 draw, probe pass+fill
+  16435 G2 F3k #27 drawn, pass probe
+  16473 G2 F3k #28 draw, probe none
+  16486 G2 F3k #29 draw, probe none
+  16500 G2 case F3k done: pass probes ok 10/10 (last ok), frame probes ok 0/0, img 0 ctx 0 patch 0 late 0 runaway 0
+  16511 G2 case F3a start (3 passes + SIGNAL next to marker 1)
+  16525 G2 F3a #0 draw, probe pass+fill
+  16543 G2 F3a #0 drawn, pass probe
+  16581 G2 F3a #1 draw, probe none
+  16594 G2 F3a #2 draw, probe none
+  16608 G2 F3a #3 draw, probe pass+fill
+  16628 G2 F3a #3 drawn, pass probe
+  16666 G2 F3a #4 draw, probe none
+  16680 G2 F3a #5 draw, probe none
+  16693 G2 F3a #6 draw, probe pass+fill
+  16711 G2 F3a #6 drawn, pass probe
+  16750 G2 F3a #7 draw, probe none
+  16763 G2 F3a #8 draw, probe none
+  16777 G2 F3a #9 draw, probe pass+fill
+  16795 G2 F3a #9 drawn, pass probe
+  16833 G2 F3a #10 draw, probe none
+  16847 G2 F3a #11 draw, probe none
+  16860 G2 F3a #12 draw, probe pass+fill
+  16878 G2 F3a #12 drawn, pass probe
+  16916 G2 F3a #13 draw, probe none
+  16932 G2 F3a #14 draw, probe none
+  16946 G2 F3a #15 draw, probe pass+fill
+  16963 G2 F3a #15 drawn, pass probe
+  17002 G2 F3a #16 draw, probe none
+  17015 G2 F3a #17 draw, probe none
+  17029 G2 F3a #18 draw, probe pass+fill
+  17047 G2 F3a #18 drawn, pass probe
+  17085 G2 F3a #19 draw, probe none
+  17098 G2 F3a #20 draw, probe none
+  17112 G2 F3a #21 draw, probe pass+fill
+  17130 G2 F3a #21 drawn, pass probe
+  17168 G2 F3a #22 draw, probe none
+  17182 G2 F3a #23 draw, probe none
+  17195 G2 F3a #24 draw, probe pass+fill
+  17215 G2 F3a #24 drawn, pass probe
+  17253 G2 F3a #25 draw, probe none
+  17267 G2 F3a #26 draw, probe none
+  17280 G2 F3a #27 draw, probe pass+fill
+  17298 G2 F3a #27 drawn, pass probe
+  17337 G2 F3a #28 draw, probe none
+  17350 G2 F3a #29 draw, probe none
+  17364 G2 case F3a done: pass probes ok 10/10 (last ok), frame probes ok 0/0, img 0 ctx 0 patch 0 late 0 runaway 0
+  17375 G2 case F2L start (3 passes over 2 lists)
+  17389 G2 F2L #0 draw, probe pass+fill
+  17407 G2 F2L #0 drawn, pass probe
+  17447 G2 F2L #1 draw, probe none
+  17460 G2 F2L #2 draw, probe none
+  17474 G2 F2L #3 draw, probe pass+fill
+  17492 G2 F2L #3 drawn, pass probe
+  17530 G2 F2L #4 draw, probe none
+  17544 G2 F2L #5 draw, probe none
+  17557 G2 F2L #6 draw, probe pass+fill
+  17575 G2 F2L #6 drawn, pass probe
+  17613 G2 F2L #7 draw, probe none
+  17627 G2 F2L #8 draw, probe none
+  17640 G2 F2L #9 draw, probe pass+fill
+  17658 G2 F2L #9 drawn, pass probe
+  17696 G2 F2L #10 draw, probe none
+  17710 G2 F2L #11 draw, probe none
+  17726 G2 F2L #12 draw, probe pass+fill
+  17744 G2 F2L #12 drawn, pass probe
+  17782 G2 F2L #13 draw, probe none
+  17796 G2 F2L #14 draw, probe none
+  17810 G2 F2L #15 draw, probe pass+fill
+  17828 G2 F2L #15 drawn, pass probe
+  17866 G2 F2L #16 draw, probe none
+  17880 G2 F2L #17 draw, probe none
+  17893 G2 F2L #18 draw, probe pass+fill
+  17911 G2 F2L #18 drawn, pass probe
+  17950 G2 F2L #19 draw, probe none
+  17963 G2 F2L #20 draw, probe none
+  17977 G2 F2L #21 draw, probe pass+fill
+  17995 G2 F2L #21 drawn, pass probe
+  18036 G2 F2L #22 draw, probe none
+  18049 G2 F2L #23 draw, probe none
+  18063 G2 F2L #24 draw, probe pass+fill
+  18081 G2 F2L #24 drawn, pass probe
+  18120 G2 F2L #25 draw, probe none
+  18133 G2 F2L #26 draw, probe none
+  18147 G2 F2L #27 draw, probe pass+fill
+  18165 G2 F2L #27 drawn, pass probe
+  18204 G2 F2L #28 draw, probe none
+  18217 G2 F2L #29 draw, probe none
+  18231 G2 case F2L done: pass probes ok 10/10 (last ok), frame probes ok 0/0, img 0 ctx 0 patch 0 late 0 runaway 0
+  18245 G2 case VB start (clear + 4x64 strips (vertex))
+  18259 G2 VB #0 draw, probe pass+fill
+  18278 G2 VB #0 drawn, pass probe
+  18310 G2 VB #1 draw, probe none
+  18325 G2 VB #2 draw, probe none
+  18339 G2 VB #3 draw, probe pass+fill
+  18357 G2 VB #3 drawn, pass probe
+  18390 G2 VB #4 draw, probe none
+  18404 G2 VB #5 draw, probe none
+  18418 G2 VB #6 draw, probe pass+fill
+  18437 G2 VB #6 drawn, pass probe
+  18469 G2 VB #7 draw, probe none
+  18483 G2 VB #8 draw, probe none
+  18497 G2 VB #9 draw, probe pass+fill
+  18518 G2 VB #9 drawn, pass probe
+  18550 G2 VB #10 draw, probe none
+  18565 G2 VB #11 draw, probe none
+  18584 G2 VB #12 draw, probe pass+fill
+  18603 G2 VB #12 drawn, pass probe
+  18635 G2 VB #13 draw, probe none
+  18649 G2 VB #14 draw, probe none
+  18664 G2 VB #15 draw, probe pass+fill
+  18682 G2 VB #15 drawn, pass probe
+  18714 G2 VB #16 draw, probe none
+  18729 G2 VB #17 draw, probe none
+  18743 G2 VB #18 draw, probe pass+fill
+  18762 G2 VB #18 drawn, pass probe
+  18794 G2 VB #19 draw, probe none
+  18811 G2 VB #20 draw, probe none
+  18825 G2 VB #21 draw, probe pass+fill
+  18843 G2 VB #21 drawn, pass probe
+  18876 G2 VB #22 draw, probe none
+  18890 G2 VB #23 draw, probe none
+  18905 G2 VB #24 draw, probe pass+fill
+  18923 G2 VB #24 drawn, pass probe
+  18955 G2 VB #25 draw, probe none
+  18969 G2 VB #26 draw, probe none
+  18984 G2 VB #27 draw, probe pass+fill
+  19002 G2 VB #27 drawn, pass probe
+  19035 G2 VB #28 draw, probe none
+  19049 G2 VB #29 draw, probe none
+  19063 G2 case VB done: pass probes ok 10/10 (last ok), frame probes ok 0/0, img 0 ctx 0 patch 0 late 0 runaway 0
+  19077 G2 case J16 start (clear + 4x 128px carpet (fill))
+  19090 G2 J16 #0 draw, probe pass+fill
+  19107 G2 J16 #0 drawn, pass probe
+  19130 G2 J16 #1 draw, probe none
+  19144 G2 J16 #2 draw, probe none
+  19157 G2 J16 #3 draw, probe pass+fill
+  19174 G2 J16 #3 drawn, pass probe
+  19197 G2 J16 #4 draw, probe none
+  19210 G2 J16 #5 draw, probe none
+  19223 G2 J16 #6 draw, probe pass+fill
+  19241 G2 J16 #6 drawn, pass probe
+  19266 G2 J16 #7 draw, probe none
+  19279 G2 J16 #8 draw, probe none
+  19292 G2 J16 #9 draw, probe pass+fill
+  19309 G2 J16 #9 drawn, pass probe
+  19333 G2 J16 #10 draw, probe none
+  19346 G2 J16 #11 draw, probe none
+  19359 G2 J16 #12 draw, probe pass+fill
+  19376 G2 J16 #12 drawn, pass probe
+  19399 G2 J16 #13 draw, probe none
+  19412 G2 J16 #14 draw, probe none
+  19425 G2 J16 #15 draw, probe pass+fill
+  19442 G2 J16 #15 drawn, pass probe
+  19466 G2 J16 #16 draw, probe none
+  19479 G2 J16 #17 draw, probe none
+  19494 G2 J16 #18 draw, probe pass+fill
+  19511 G2 J16 #18 drawn, pass probe
+  19534 G2 J16 #19 draw, probe none
+  19547 G2 J16 #20 draw, probe none
+  19560 G2 J16 #21 draw, probe pass+fill
+  19577 G2 J16 #21 drawn, pass probe
+  19601 G2 J16 #22 draw, probe none
+  19614 G2 J16 #23 draw, probe none
+  19627 G2 J16 #24 draw, probe pass+fill
+  19644 G2 J16 #24 drawn, pass probe
+  19667 G2 J16 #25 draw, probe none
+  19680 G2 J16 #26 draw, probe none
+  19693 G2 J16 #27 draw, probe pass+fill
+  19710 G2 J16 #27 drawn, pass probe
+  19736 G2 J16 #28 draw, probe none
+  19748 G2 J16 #29 draw, probe none
+  19761 G2 case J16 done: pass probes ok 10/10 (last ok), frame probes ok 0/0, img 0 ctx 0 patch 0 late 0 runaway 0
+  19773 G2 case NOMK start (3 passes, no markers)
+  19786 G2 NOMK #0 draw, probe pass+fill
+  19804 G2 NOMK #0 drawn, pass probe
+  19828 G2 NOMK #1 draw, probe none
+  19842 G2 NOMK #2 draw, probe none
+  19855 G2 NOMK #3 draw, probe pass+fill
+  19873 G2 NOMK #3 drawn, pass probe
+  19897 G2 NOMK #4 draw, probe none
+  19913 G2 NOMK #5 draw, probe none
+  19926 G2 NOMK #6 draw, probe pass+fill
+  19944 G2 NOMK #6 drawn, pass probe
+  19969 G2 NOMK #7 draw, probe none
+  19982 G2 NOMK #8 draw, probe none
+  19996 G2 NOMK #9 draw, probe pass+fill
+  20014 G2 NOMK #9 drawn, pass probe
+  20039 G2 NOMK #10 draw, probe none
+  20052 G2 NOMK #11 draw, probe none
+  20065 G2 NOMK #12 draw, probe pass+fill
+  20083 G2 NOMK #12 drawn, pass probe
+  20108 G2 NOMK #13 draw, probe none
+  20121 G2 NOMK #14 draw, probe none
+  20135 G2 NOMK #15 draw, probe pass+fill
+  20155 G2 NOMK #15 drawn, pass probe
+  20179 G2 NOMK #16 draw, probe none
+  20193 G2 NOMK #17 draw, probe none
+  20206 G2 NOMK #18 draw, probe pass+fill
+  20224 G2 NOMK #18 drawn, pass probe
+  20249 G2 NOMK #19 draw, probe none
+  20262 G2 NOMK #20 draw, probe none
+  20276 G2 NOMK #21 draw, probe pass+fill
+  20294 G2 NOMK #21 drawn, pass probe
+  20318 G2 NOMK #22 draw, probe none
+  20332 G2 NOMK #23 draw, probe none
+  20345 G2 NOMK #24 draw, probe pass+fill
+  20363 G2 NOMK #24 drawn, pass probe
+  20391 G2 NOMK #25 draw, probe none
+  20405 G2 NOMK #26 draw, probe none
+  20418 G2 NOMK #27 draw, probe pass+fill
+  20436 G2 NOMK #27 drawn, pass probe
+  20461 G2 NOMK #28 draw, probe none
+  20474 G2 NOMK #29 draw, probe none
+  20488 G2 case NOMK done: pass probes ok 10/10 (last ok), frame probes ok 0/0, img 0 ctx 0 patch 0 late 0 runaway 0
+  20499 G3 start: 1000 pass replays, reps 1, fill
+  20510 G3 F3 #0 draw, probe pass+fill
+  20540 G3 F3s #1 draw, probe pass+fill
+  20570 G3 F3c #2 draw, probe pass+fill
+  20602 G3 F3k #3 draw, probe pass+fill
+  20632 G3 F3a #4 draw, probe pass+fill
+  20662 G3 F2L #5 draw, probe pass+fill
+  20692 G3 VB #6 draw, probe pass+fill
+  20720 G3 J16 #7 draw, probe pass+fill
+  20744 G3 NOMK #8 draw, probe pass+fill
+  20770 G3 F3 #9 draw, probe pass+fill
+  20799 G3 F3s #10 draw, probe pass+fill
+  20829 G3 F3c #11 draw, probe pass+fill
+  20859 G3 F3k #12 draw, probe pass+fill
+  20889 G3 F3a #13 draw, probe pass+fill
+  20919 G3 F2L #14 draw, probe pass+fill
+  20951 G3 VB #15 draw, probe pass+fill
+  20979 G3 J16 #16 draw, probe pass+fill
+  21004 G3 NOMK #17 draw, probe pass+fill
+  21029 G3 F3 #18 draw, probe pass+fill
+  21059 G3 F3s #19 draw, probe pass+fill
+  21089 G3 F3c #20 draw, probe pass+fill
+  21119 G3 F3k #21 draw, probe pass+fill
+  21148 G3 F3a #22 draw, probe pass+fill
+  21178 G3 F2L #23 draw, probe pass+fill
+  21208 G3 VB #24 draw, probe pass+fill
+  21237 G3 J16 #25 draw, probe pass+fill
+  21261 G3 NOMK #26 draw, probe pass+fill
+  21286 G3 F3 #27 draw, probe pass+fill
+  21318 G3 F3s #28 draw, probe pass+fill
+  21348 G3 F3c #29 draw, probe pass+fill
+  21378 G3 F3k #30 draw, probe pass+fill
+  21408 G3 F3a #31 draw, probe pass+fill
+  21438 G3 F2L #32 draw, probe pass+fill
+  21468 G3 VB #33 draw, probe pass+fill
+  21496 G3 J16 #34 draw, probe pass+fill
+  21520 G3 NOMK #35 draw, probe pass+fill
+  21546 G3 F3 #36 draw, probe pass+fill
+  21576 G3 F3s #37 draw, probe pass+fill
+  21606 G3 F3c #38 draw, probe pass+fill
+  21635 G3 F3k #39 draw, probe pass+fill
+  21665 G3 F3a #40 draw, probe pass+fill
+  21697 G3 F2L #41 draw, probe pass+fill
+  21727 G3 VB #42 draw, probe pass+fill
+  21755 G3 J16 #43 draw, probe pass+fill
+  21779 G3 NOMK #44 draw, probe pass+fill
+  21805 G3 F3 #45 draw, probe pass+fill
+  21835 G3 F3s #46 draw, probe pass+fill
+  21865 G3 F3c #47 draw, probe pass+fill
+  21894 G3 F3k #48 draw, probe pass+fill
+  21924 G3 F3a #49 draw, probe pass+fill
+  21954 G3 F2L #50 draw, probe pass+fill
+  21984 G3 VB #51 draw, probe pass+fill
+  22012 G3 J16 #52 draw, probe pass+fill
+  22038 G3 NOMK #53 draw, probe pass+fill
+  22064 G3 F3 #54 draw, probe pass+fill
+  22093 G3 F3s #55 draw, probe pass+fill
+  22123 G3 F3c #56 draw, probe pass+fill
+  22153 G3 F3k #57 draw, probe pass+fill
+  22183 G3 F3a #58 draw, probe pass+fill
+  22213 G3 F2L #59 draw, probe pass+fill
+  22242 G3 VB #60 draw, probe pass+fill
+  22271 G3 J16 #61 draw, probe pass+fill
+  22295 G3 NOMK #62 draw, probe pass+fill
+  22320 G3 F3 #63 draw, probe pass+fill
+  22350 G3 F3s #64 draw, probe pass+fill
+  22380 G3 F3c #65 draw, probe pass+fill
+  22412 G3 F3k #66 draw, probe pass+fill
+  22441 G3 F3a #67 draw, probe pass+fill
+  22471 G3 F2L #68 draw, probe pass+fill
+  22501 G3 VB #69 draw, probe pass+fill
+  22530 G3 J16 #70 draw, probe pass+fill
+  22554 G3 NOMK #71 draw, probe pass+fill
+  22579 G3 F3 #72 draw, probe pass+fill
+  22609 G3 F3s #73 draw, probe pass+fill
+  22639 G3 F3c #74 draw, probe pass+fill
+  22669 G3 F3k #75 draw, probe pass+fill
+  22699 G3 F3a #76 draw, probe pass+fill
+  22729 G3 F2L #77 draw, probe pass+fill
+  22761 G3 VB #78 draw, probe pass+fill
+  22789 G3 J16 #79 draw, probe pass+fill
+  22813 G3 NOMK #80 draw, probe pass+fill
+  22839 G3 F3 #81 draw, probe pass+fill
+  22869 G3 F3s #82 draw, probe pass+fill
+  22898 G3 F3c #83 draw, probe pass+fill
+  22928 G3 F3k #84 draw, probe pass+fill
+  22958 G3 F3a #85 draw, probe pass+fill
+  22988 G3 F2L #86 draw, probe pass+fill
+  23018 G3 VB #87 draw, probe pass+fill
+  23046 G3 J16 #88 draw, probe pass+fill
+  23070 G3 NOMK #89 draw, probe pass+fill
+  23096 G3 F3 #90 draw, probe pass+fill
+  23128 G3 F3s #91 draw, probe pass+fill
+  23158 G3 F3c #92 draw, probe pass+fill
+  23187 G3 F3k #93 draw, probe pass+fill
+  23217 G3 F3a #94 draw, probe pass+fill
+  23247 G3 F2L #95 draw, probe pass+fill
+  23277 G3 VB #96 draw, probe pass+fill
+  23305 G3 J16 #97 draw, probe pass+fill
+  23329 G3 NOMK #98 draw, probe pass+fill
+  23355 G3 F3 #99 draw, probe pass+fill
+  23385 G3 F3s #100 draw, probe pass+fill
+  23415 G3 F3c #101 draw, probe pass+fill
+  23444 G3 F3k #102 draw, probe pass+fill
+  23476 G3 F3a #103 draw, probe pass+fill
+  23506 G3 F2L #104 draw, probe pass+fill
+  23536 G3 VB #105 draw, probe pass+fill
+  23564 G3 J16 #106 draw, probe pass+fill
+  23589 G3 NOMK #107 draw, probe pass+fill
+  23614 G3 F3 #108 draw, probe pass+fill
+  23644 G3 F3s #109 draw, probe pass+fill
+  23674 G3 F3c #110 draw, probe pass+fill
+  23704 G3 F3k #111 draw, probe pass+fill
+  23734 G3 F3a #112 draw, probe pass+fill
+  23763 G3 F2L #113 draw, probe pass+fill
+  23793 G3 VB #114 draw, probe pass+fill
+  23824 G3 J16 #115 draw, probe pass+fill
+  23848 G3 NOMK #116 draw, probe pass+fill
+  23873 G3 F3 #117 draw, probe pass+fill
+  23903 G3 F3s #118 draw, probe pass+fill
+  23933 G3 F3c #119 draw, probe pass+fill
+  23963 G3 F3k #120 draw, probe pass+fill
+  23993 G3 F3a #121 draw, probe pass+fill
+  24022 G3 F2L #122 draw, probe pass+fill
+  24052 G3 VB #123 draw, probe pass+fill
+  24081 G3 J16 #124 draw, probe pass+fill
+  24105 G3 NOMK #125 draw, probe pass+fill
+  24131 G3 F3 #126 draw, probe pass+fill
+  24161 G3 F3s #127 draw, probe pass+fill
+  24193 G3 F3c #128 draw, probe pass+fill
+  24222 G3 F3k #129 draw, probe pass+fill
+  24252 G3 F3a #130 draw, probe pass+fill
+  24282 G3 F2L #131 draw, probe pass+fill
+  24312 G3 VB #132 draw, probe pass+fill
+  24340 G3 J16 #133 draw, probe pass+fill
+  24364 G3 NOMK #134 draw, probe pass+fill
+  24390 G3 F3 #135 draw, probe pass+fill
+  24420 G3 F3s #136 draw, probe pass+fill
+  24449 G3 F3c #137 draw, probe pass+fill
+  24479 G3 F3k #138 draw, probe pass+fill
+  24509 G3 F3a #139 draw, probe pass+fill
+  24541 G3 F2L #140 draw, probe pass+fill
+  24571 G3 VB #141 draw, probe pass+fill
+  24599 G3 J16 #142 draw, probe pass+fill
+  24623 G3 NOMK #143 draw, probe pass+fill
+  24649 G3 F3 #144 draw, probe pass+fill
+  24678 G3 F3s #145 draw, probe pass+fill
+  24708 G3 F3c #146 draw, probe pass+fill
+  24738 G3 F3k #147 draw, probe pass+fill
+  24768 G3 F3a #148 draw, probe pass+fill
+  24798 G3 F2L #149 draw, probe pass+fill
+  24828 G3 VB #150 draw, probe pass+fill
+  24856 G3 J16 #151 draw, probe pass+fill
+  24882 G3 NOMK #152 draw, probe pass+fill
+  24907 G3 F3 #153 draw, probe pass+fill
+  24937 G3 F3s #154 draw, probe pass+fill
+  24967 G3 F3c #155 draw, probe pass+fill
+  24997 G3 F3k #156 draw, probe pass+fill
+  25027 G3 F3a #157 draw, probe pass+fill
+  25056 G3 F2L #158 draw, probe pass+fill
+  25086 G3 VB #159 draw, probe pass+fill
+  25114 G3 J16 #160 draw, probe pass+fill
+  25138 G3 NOMK #161 draw, probe pass+fill
+  25164 G3 F3 #162 draw, probe pass+fill
+  25193 G3 F3s #163 draw, probe pass+fill
+  25225 G3 F3c #164 draw, probe pass+fill
+  25255 G3 F3k #165 draw, probe pass+fill
+  25285 G3 F3a #166 draw, probe pass+fill
+  25315 G3 F2L #167 draw, probe pass+fill
+  25345 G3 VB #168 draw, probe pass+fill
+  25373 G3 J16 #169 draw, probe pass+fill
+  25397 G3 NOMK #170 draw, probe pass+fill
+  25422 G3 F3 #171 draw, probe pass+fill
+  25452 G3 F3s #172 draw, probe pass+fill
+  25482 G3 F3c #173 draw, probe pass+fill
+  25511 G3 F3k #174 draw, probe pass+fill
+  25542 G3 F3a #175 draw, probe pass+fill
+  25573 G3 F2L #176 draw, probe pass+fill
+  25603 G3 VB #177 draw, probe pass+fill
+  25632 G3 J16 #178 draw, probe pass+fill
+  25656 G3 NOMK #179 draw, probe pass+fill
+  25681 G3 F3 #180 draw, probe pass+fill
+  25711 G3 F3s #181 draw, probe pass+fill
+  25741 G3 F3c #182 draw, probe pass+fill
+  25771 G3 F3k #183 draw, probe pass+fill
+  25801 G3 F3a #184 draw, probe pass+fill
+  25830 G3 F2L #185 draw, probe pass+fill
+  25860 G3 VB #186 draw, probe pass+fill
+  25888 G3 J16 #187 draw, probe pass+fill
+  25913 G3 NOMK #188 draw, probe pass+fill
+  25940 G3 F3 #189 draw, probe pass+fill
+  25970 G3 F3s #190 draw, probe pass+fill
+  26000 G3 F3c #191 draw, probe pass+fill
+  26029 G3 F3k #192 draw, probe pass+fill
+  26059 G3 F3a #193 draw, probe pass+fill
+  26089 G3 F2L #194 draw, probe pass+fill
+  26119 G3 VB #195 draw, probe pass+fill
+  26147 G3 J16 #196 draw, probe pass+fill
+  26171 G3 NOMK #197 draw, probe pass+fill
+  26197 G3 F3 #198 draw, probe pass+fill
+  26227 G3 F3s #199 draw, probe pass+fill
+  26257 G3 F3c #200 draw, probe pass+fill
+  26289 G3 F3k #201 draw, probe pass+fill
+  26319 G3 F3a #202 draw, probe pass+fill
+  26348 G3 F2L #203 draw, probe pass+fill
+  26378 G3 VB #204 draw, probe pass+fill
+  26406 G3 J16 #205 draw, probe pass+fill
+  26431 G3 NOMK #206 draw, probe pass+fill
+  26456 G3 F3 #207 draw, probe pass+fill
+  26486 G3 F3s #208 draw, probe pass+fill
+  26515 G3 F3c #209 draw, probe pass+fill
+  26545 G3 F3k #210 draw, probe pass+fill
+  26575 G3 F3a #211 draw, probe pass+fill
+  26605 G3 F2L #212 draw, probe pass+fill
+  26637 G3 VB #213 draw, probe pass+fill
+  26665 G3 J16 #214 draw, probe pass+fill
+  26689 G3 NOMK #215 draw, probe pass+fill
+  26714 G3 F3 #216 draw, probe pass+fill
+  26744 G3 F3s #217 draw, probe pass+fill
+  26774 G3 F3c #218 draw, probe pass+fill
+  26804 G3 F3k #219 draw, probe pass+fill
+  26834 G3 F3a #220 draw, probe pass+fill
+  26864 G3 F2L #221 draw, probe pass+fill
+  26893 G3 VB #222 draw, probe pass+fill
+  26922 G3 J16 #223 draw, probe pass+fill
+  26946 G3 NOMK #224 draw, probe pass+fill
+  26974 G3 F3 #225 draw, probe pass+fill
+  27004 G3 F3s #226 draw, probe pass+fill
+  27033 G3 F3c #227 draw, probe pass+fill
+  27063 G3 F3k #228 draw, probe pass+fill
+  27093 G3 F3a #229 draw, probe pass+fill
+  27123 G3 F2L #230 draw, probe pass+fill
+  27152 G3 VB #231 draw, probe pass+fill
+  27181 G3 J16 #232 draw, probe pass+fill
+  27205 G3 NOMK #233 draw, probe pass+fill
+  27230 G3 F3 #234 draw, probe pass+fill
+  27260 G3 F3s #235 draw, probe pass+fill
+  27290 G3 F3c #236 draw, probe pass+fill
+  27320 G3 F3k #237 draw, probe pass+fill
+  27351 G3 F3a #238 draw, probe pass+fill
+  27381 G3 F2L #239 draw, probe pass+fill
+  27411 G3 VB #240 draw, probe pass+fill
+  27439 G3 J16 #241 draw, probe pass+fill
+  27463 G3 NOMK #242 draw, probe pass+fill
+  27488 G3 F3 #243 draw, probe pass+fill
+  27518 G3 F3s #244 draw, probe pass+fill
+  27548 G3 F3c #245 draw, probe pass+fill
+  27578 G3 F3k #246 draw, probe pass+fill
+  27607 G3 F3a #247 draw, probe pass+fill
+  27637 G3 F2L #248 draw, probe pass+fill
+  27667 G3 VB #249 draw, probe pass+fill
+  27697 G3 J16 #250 draw, probe pass+fill
+  27721 G3 NOMK #251 draw, probe pass+fill
+  27747 G3 F3 #252 draw, probe pass+fill
+  27777 G3 F3s #253 draw, probe pass+fill
+  27806 G3 F3c #254 draw, probe pass+fill
+  27836 G3 F3k #255 draw, probe pass+fill
+  27866 G3 F3a #256 draw, probe pass+fill
+  27896 G3 F2L #257 draw, probe pass+fill
+  27926 G3 VB #258 draw, probe pass+fill
+  27954 G3 J16 #259 draw, probe pass+fill
+  27983 G3 NOMK #260 draw, probe pass+fill
+  28009 G3 F3 #261 draw, probe pass+fill
+  28041 G3 F3s #262 draw, probe pass+fill
+  28071 G3 F3c #263 draw, probe pass+fill
+  28100 G3 F3k #264 draw, probe pass+fill
+  28130 G3 F3a #265 draw, probe pass+fill
+  28160 G3 F2L #266 draw, probe pass+fill
+  28190 G3 VB #267 draw, probe pass+fill
+  28218 G3 J16 #268 draw, probe pass+fill
+  28243 G3 NOMK #269 draw, probe pass+fill
+  28268 G3 F3 #270 draw, probe pass+fill
+  28298 G3 F3s #271 draw, probe pass+fill
+  28328 G3 F3c #272 draw, probe pass+fill
+  28358 G3 F3k #273 draw, probe pass+fill
+  28390 G3 F3a #274 draw, probe pass+fill
+  28420 G3 F2L #275 draw, probe pass+fill
+  28450 G3 VB #276 draw, probe pass+fill
+  28479 G3 J16 #277 draw, probe pass+fill
+  28503 G3 NOMK #278 draw, probe pass+fill
+  28528 G3 F3 #279 draw, probe pass+fill
+  28558 G3 F3s #280 draw, probe pass+fill
+  28588 G3 F3c #281 draw, probe pass+fill
+  28618 G3 F3k #282 draw, probe pass+fill
+  28648 G3 F3a #283 draw, probe pass+fill
+  28678 G3 F2L #284 draw, probe pass+fill
+  28708 G3 VB #285 draw, probe pass+fill
+  28738 G3 J16 #286 draw, probe pass+fill
+  28763 G3 NOMK #287 draw, probe pass+fill
+  28788 G3 F3 #288 draw, probe pass+fill
+  28818 G3 F3s #289 draw, probe pass+fill
+  28848 G3 F3c #290 draw, probe pass+fill
+  28878 G3 F3k #291 draw, probe pass+fill
+  28907 G3 F3a #292 draw, probe pass+fill
+  28937 G3 F2L #293 draw, probe pass+fill
+  28967 G3 VB #294 draw, probe pass+fill
+  28996 G3 J16 #295 draw, probe pass+fill
+  29020 G3 NOMK #296 draw, probe pass+fill
+  29045 G3 F3 #297 draw, probe pass+fill
+  29075 G3 F3s #298 draw, probe pass+fill
+  29107 G3 F3c #299 draw, probe pass+fill
+  29138 G3 F3k #300 draw, probe pass+fill
+  29168 G3 F3a #301 draw, probe pass+fill
+  29198 G3 F2L #302 draw, probe pass+fill
+  29228 G3 VB #303 draw, probe pass+fill
+  29256 G3 J16 #304 draw, probe pass+fill
+  29280 G3 NOMK #305 draw, probe pass+fill
+  29306 G3 F3 #306 draw, probe pass+fill
+  29336 G3 F3s #307 draw, probe pass+fill
+  29365 G3 F3c #308 draw, probe pass+fill
+  29395 G3 F3k #309 draw, probe pass+fill
+  29425 G3 F3a #310 draw, probe pass+fill
+  29457 G3 F2L #311 draw, probe pass+fill
+  29487 G3 VB #312 draw, probe pass+fill
+  29516 G3 J16 #313 draw, probe pass+fill
+  29540 G3 NOMK #314 draw, probe pass+fill
+  29565 G3 F3 #315 draw, probe pass+fill
+  29595 G3 F3s #316 draw, probe pass+fill
+  29625 G3 F3c #317 draw, probe pass+fill
+  29655 G3 F3k #318 draw, probe pass+fill
+  29685 G3 F3a #319 draw, probe pass+fill
+  29715 G3 F2L #320 draw, probe pass+fill
+  29745 G3 VB #321 draw, probe pass+fill
+  29773 G3 J16 #322 draw, probe pass+fill
+  29799 G3 NOMK #323 draw, probe pass+fill
+  29825 G3 F3 #324 draw, probe pass+fill
+  29855 G3 F3s #325 draw, probe pass+fill
+  29885 G3 F3c #326 draw, probe pass+fill
+  29915 G3 F3k #327 draw, probe pass+fill
+  29945 G3 F3a #328 draw, probe pass+fill
+  29974 G3 F2L #329 draw, probe pass+fill
+  30004 G3 VB #330 draw, probe pass+fill
+  30033 G3 J16 #331 draw, probe pass+fill
+  30057 G3 NOMK #332 draw, probe pass+fill
+  30082 G3 F3 #333 draw, probe pass+fill
+  30112 G3 F3s #334 draw, probe pass+fill
+  30144 G3 F3c #335 draw, probe pass+fill
+  30174 G3 F3k #336 draw, probe pass+fill
+  30204 G3 F3a #337 draw, probe pass+fill
+  30233 G3 F2L #338 draw, probe pass+fill
+  30263 G3 VB #339 draw, probe pass+fill
+  30292 G3 J16 #340 draw, probe pass+fill
+  30316 G3 NOMK #341 draw, probe pass+fill
+  30341 G3 F3 #342 draw, probe pass+fill
+  30371 G3 F3s #343 draw, probe pass+fill
+  30401 G3 F3c #344 draw, probe pass+fill
+  30430 G3 F3k #345 draw, probe pass+fill
+  30460 G3 F3a #346 draw, probe pass+fill
+  30490 G3 F2L #347 draw, probe pass+fill
+  30522 G3 VB #348 draw, probe pass+fill
+  30550 G3 J16 #349 draw, probe pass+fill
+  30574 G3 NOMK #350 draw, probe pass+fill
+  30600 G3 F3 #351 draw, probe pass+fill
+  30629 G3 F3s #352 draw, probe pass+fill
+  30659 G3 F3c #353 draw, probe pass+fill
+  30689 G3 F3k #354 draw, probe pass+fill
+  30719 G3 F3a #355 draw, probe pass+fill
+  30748 G3 F2L #356 draw, probe pass+fill
+  30778 G3 VB #357 draw, probe pass+fill
+  30807 G3 J16 #358 draw, probe pass+fill
+  30831 G3 NOMK #359 draw, probe pass+fill
+  30858 G3 F3 #360 draw, probe pass+fill
+  30888 G3 F3s #361 draw, probe pass+fill
+  30918 G3 F3c #362 draw, probe pass+fill
+  30948 G3 F3k #363 draw, probe pass+fill
+  30978 G3 F3a #364 draw, probe pass+fill
+  31007 G3 F2L #365 draw, probe pass+fill
+  31037 G3 VB #366 draw, probe pass+fill
+  31066 G3 J16 #367 draw, probe pass+fill
+  31090 G3 NOMK #368 draw, probe pass+fill
+  31115 G3 F3 #369 draw, probe pass+fill
+  31145 G3 F3s #370 draw, probe pass+fill
+  31175 G3 F3c #371 draw, probe pass+fill
+  31207 G3 F3k #372 draw, probe pass+fill
+  31237 G3 F3a #373 draw, probe pass+fill
+  31267 G3 F2L #374 draw, probe pass+fill
+  31297 G3 VB #375 draw, probe pass+fill
+  31326 G3 J16 #376 draw, probe pass+fill
+  31350 G3 NOMK #377 draw, probe pass+fill
+  31375 G3 F3 #378 draw, probe pass+fill
+  31405 G3 F3s #379 draw, probe pass+fill
+  31435 G3 F3c #380 draw, probe pass+fill
+  31465 G3 F3k #381 draw, probe pass+fill
+  31495 G3 F3a #382 draw, probe pass+fill
+  31525 G3 F2L #383 draw, probe pass+fill
+  31557 G3 VB #384 draw, probe pass+fill
+  31585 G3 J16 #385 draw, probe pass+fill
+  31609 G3 NOMK #386 draw, probe pass+fill
+  31634 G3 F3 #387 draw, probe pass+fill
+  31664 G3 F3s #388 draw, probe pass+fill
+  31694 G3 F3c #389 draw, probe pass+fill
+  31724 G3 F3k #390 draw, probe pass+fill
+  31754 G3 F3a #391 draw, probe pass+fill
+  31784 G3 F2L #392 draw, probe pass+fill
+  31814 G3 VB #393 draw, probe pass+fill
+  31842 G3 J16 #394 draw, probe pass+fill
+  31866 G3 NOMK #395 draw, probe pass+fill
+  31894 G3 F3 #396 draw, probe pass+fill
+  31924 G3 F3s #397 draw, probe pass+fill
+  31953 G3 F3c #398 draw, probe pass+fill
+  31983 G3 F3k #399 draw, probe pass+fill
+  32013 G3 F3a #400 draw, probe pass+fill
+  32043 G3 F2L #401 draw, probe pass+fill
+  32073 G3 VB #402 draw, probe pass+fill
+  32101 G3 J16 #403 draw, probe pass+fill
+  32126 G3 NOMK #404 draw, probe pass+fill
+  32151 G3 F3 #405 draw, probe pass+fill
+  32181 G3 F3s #406 draw, probe pass+fill
+  32211 G3 F3c #407 draw, probe pass+fill
+  32240 G3 F3k #408 draw, probe pass+fill
+  32272 G3 F3a #409 draw, probe pass+fill
+  32302 G3 F2L #410 draw, probe pass+fill
+  32332 G3 VB #411 draw, probe pass+fill
+  32360 G3 J16 #412 draw, probe pass+fill
+  32385 G3 NOMK #413 draw, probe pass+fill
+  32410 G3 F3 #414 draw, probe pass+fill
+  32440 G3 F3s #415 draw, probe pass+fill
+  32470 G3 F3c #416 draw, probe pass+fill
+  32500 G3 F3k #417 draw, probe pass+fill
+  32529 G3 F3a #418 draw, probe pass+fill
+  32559 G3 F2L #419 draw, probe pass+fill
+  32589 G3 VB #420 draw, probe pass+fill
+  32620 G3 J16 #421 draw, probe pass+fill
+  32644 G3 NOMK #422 draw, probe pass+fill
+  32669 G3 F3 #423 draw, probe pass+fill
+  32699 G3 F3s #424 draw, probe pass+fill
+  32729 G3 F3c #425 draw, probe pass+fill
+  32759 G3 F3k #426 draw, probe pass+fill
+  32789 G3 F3a #427 draw, probe pass+fill
+  32819 G3 F2L #428 draw, probe pass+fill
+  32849 G3 VB #429 draw, probe pass+fill
+  32877 G3 J16 #430 draw, probe pass+fill
+  32901 G3 NOMK #431 draw, probe pass+fill
+  32926 G3 F3 #432 draw, probe pass+fill
+  32958 G3 F3s #433 draw, probe pass+fill
+  32988 G3 F3c #434 draw, probe pass+fill
+  33018 G3 F3k #435 draw, probe pass+fill
+  33048 G3 F3a #436 draw, probe pass+fill
+  33078 G3 F2L #437 draw, probe pass+fill
+  33107 G3 VB #438 draw, probe pass+fill
+  33136 G3 J16 #439 draw, probe pass+fill
+  33160 G3 NOMK #440 draw, probe pass+fill
+  33185 G3 F3 #441 draw, probe pass+fill
+  33215 G3 F3s #442 draw, probe pass+fill
+  33245 G3 F3c #443 draw, probe pass+fill
+  33274 G3 F3k #444 draw, probe pass+fill
+  33306 G3 F3a #445 draw, probe pass+fill
+  33336 G3 F2L #446 draw, probe pass+fill
+  33366 G3 VB #447 draw, probe pass+fill
+  33394 G3 J16 #448 draw, probe pass+fill
+  33418 G3 NOMK #449 draw, probe pass+fill
+  33444 G3 F3 #450 draw, probe pass+fill
+  33473 G3 F3s #451 draw, probe pass+fill
+  33503 G3 F3c #452 draw, probe pass+fill
+  33533 G3 F3k #453 draw, probe pass+fill
+  33562 G3 F3a #454 draw, probe pass+fill
+  33592 G3 F2L #455 draw, probe pass+fill
+  33622 G3 VB #456 draw, probe pass+fill
+  33651 G3 J16 #457 draw, probe pass+fill
+  33677 G3 NOMK #458 draw, probe pass+fill
+  33702 G3 F3 #459 draw, probe pass+fill
+  33732 G3 F3s #460 draw, probe pass+fill
+  33762 G3 F3c #461 draw, probe pass+fill
+  33791 G3 F3k #462 draw, probe pass+fill
+  33821 G3 F3a #463 draw, probe pass+fill
+  33851 G3 F2L #464 draw, probe pass+fill
+  33881 G3 VB #465 draw, probe pass+fill
+  33909 G3 J16 #466 draw, probe pass+fill
+  33934 G3 NOMK #467 draw, probe pass+fill
+  33959 G3 F3 #468 draw, probe pass+fill
+  33989 G3 F3s #469 draw, probe pass+fill
+  34021 G3 F3c #470 draw, probe pass+fill
+  34050 G3 F3k #471 draw, probe pass+fill
+  34080 G3 F3a #472 draw, probe pass+fill
+  34110 G3 F2L #473 draw, probe pass+fill
+  34140 G3 VB #474 draw, probe pass+fill
+  34169 G3 J16 #475 draw, probe pass+fill
+  34193 G3 NOMK #476 draw, probe pass+fill
+  34218 G3 F3 #477 draw, probe pass+fill
+  34248 G3 F3s #478 draw, probe pass+fill
+  34278 G3 F3c #479 draw, probe pass+fill
+  34308 G3 F3k #480 draw, probe pass+fill
+  34338 G3 F3a #481 draw, probe pass+fill
+  34370 G3 F2L #482 draw, probe pass+fill
+  34400 G3 VB #483 draw, probe pass+fill
+  34428 G3 J16 #484 draw, probe pass+fill
+  34452 G3 NOMK #485 draw, probe pass+fill
+  34478 G3 F3 #486 draw, probe pass+fill
+  34507 G3 F3s #487 draw, probe pass+fill
+  34537 G3 F3c #488 draw, probe pass+fill
+  34567 G3 F3k #489 draw, probe pass+fill
+  34597 G3 F3a #490 draw, probe pass+fill
+  34627 G3 F2L #491 draw, probe pass+fill
+  34656 G3 VB #492 draw, probe pass+fill
+  34685 G3 J16 #493 draw, probe pass+fill
+  34711 G3 NOMK #494 draw, probe pass+fill
+  34737 G3 F3 #495 draw, probe pass+fill
+  34766 G3 F3s #496 draw, probe pass+fill
+  34796 G3 F3c #497 draw, probe pass+fill
+  34826 G3 F3k #498 draw, probe pass+fill
+  34856 G3 F3a #499 draw, probe pass+fill
+  34886 G3 F2L #500 draw, probe pass+fill
+  34916 G3 VB #501 draw, probe pass+fill
+  34945 G3 J16 #502 draw, probe pass+fill
+  34969 G3 NOMK #503 draw, probe pass+fill
+  34994 G3 F3 #504 draw, probe pass+fill
+  35024 G3 F3s #505 draw, probe pass+fill
+  35056 G3 F3c #506 draw, probe pass+fill
+  35086 G3 F3k #507 draw, probe pass+fill
+  35115 G3 F3a #508 draw, probe pass+fill
+  35145 G3 F2L #509 draw, probe pass+fill
+  35175 G3 VB #510 draw, probe pass+fill
+  35204 G3 J16 #511 draw, probe pass+fill
+  35228 G3 NOMK #512 draw, probe pass+fill
+  35253 G3 F3 #513 draw, probe pass+fill
+  35283 G3 F3s #514 draw, probe pass+fill
+  35313 G3 F3c #515 draw, probe pass+fill
+  35343 G3 F3k #516 draw, probe pass+fill
+  35373 G3 F3a #517 draw, probe pass+fill
+  35402 G3 F2L #518 draw, probe pass+fill
+  35434 G3 VB #519 draw, probe pass+fill
+  35463 G3 J16 #520 draw, probe pass+fill
+  35487 G3 NOMK #521 draw, probe pass+fill
+  35512 G3 F3 #522 draw, probe pass+fill
+  35542 G3 F3s #523 draw, probe pass+fill
+  35572 G3 F3c #524 draw, probe pass+fill
+  35602 G3 F3k #525 draw, probe pass+fill
+  35632 G3 F3a #526 draw, probe pass+fill
+  35662 G3 F2L #527 draw, probe pass+fill
+  35692 G3 VB #528 draw, probe pass+fill
+  35720 G3 J16 #529 draw, probe pass+fill
+  35744 G3 NOMK #530 draw, probe pass+fill
+  35772 G3 F3 #531 draw, probe pass+fill
+  35801 G3 F3s #532 draw, probe pass+fill
+  35831 G3 F3c #533 draw, probe pass+fill
+  35861 G3 F3k #534 draw, probe pass+fill
+  35891 G3 F3a #535 draw, probe pass+fill
+  35920 G3 F2L #536 draw, probe pass+fill
+  35950 G3 VB #537 draw, probe pass+fill
+  35978 G3 J16 #538 draw, probe pass+fill
+  36003 G3 NOMK #539 draw, probe pass+fill
+  36028 G3 F3 #540 draw, probe pass+fill
+  36058 G3 F3s #541 draw, probe pass+fill
+  36088 G3 F3c #542 draw, probe pass+fill
+  36119 G3 F3k #543 draw, probe pass+fill
+  36149 G3 F3a #544 draw, probe pass+fill
+  36179 G3 F2L #545 draw, probe pass+fill
+  36209 G3 VB #546 draw, probe pass+fill
+  36237 G3 J16 #547 draw, probe pass+fill
+  36261 G3 NOMK #548 draw, probe pass+fill
+  36287 G3 F3 #549 draw, probe pass+fill
+  36317 G3 F3s #550 draw, probe pass+fill
+  36347 G3 F3c #551 draw, probe pass+fill
+  36377 G3 F3k #552 draw, probe pass+fill
+  36406 G3 F3a #553 draw, probe pass+fill
+  36436 G3 F2L #554 draw, probe pass+fill
+  36468 G3 VB #555 draw, probe pass+fill
+  36497 G3 J16 #556 draw, probe pass+fill
+  36521 G3 NOMK #557 draw, probe pass+fill
+  36546 G3 F3 #558 draw, probe pass+fill
+  36576 G3 F3s #559 draw, probe pass+fill
+  36606 G3 F3c #560 draw, probe pass+fill
+  36636 G3 F3k #561 draw, probe pass+fill
+  36666 G3 F3a #562 draw, probe pass+fill
+  36696 G3 F2L #563 draw, probe pass+fill
+  36726 G3 VB #564 draw, probe pass+fill
+  36754 G3 J16 #565 draw, probe pass+fill
+  36778 G3 NOMK #566 draw, probe pass+fill
+  36804 G3 F3 #567 draw, probe pass+fill
+  36836 G3 F3s #568 draw, probe pass+fill
+  36866 G3 F3c #569 draw, probe pass+fill
+  36896 G3 F3k #570 draw, probe pass+fill
+  36925 G3 F3a #571 draw, probe pass+fill
+  36955 G3 F2L #572 draw, probe pass+fill
+  36985 G3 VB #573 draw, probe pass+fill
+  37014 G3 J16 #574 draw, probe pass+fill
+  37038 G3 NOMK #575 draw, probe pass+fill
+  37063 G3 F3 #576 draw, probe pass+fill
+  37093 G3 F3s #577 draw, probe pass+fill
+  37123 G3 F3c #578 draw, probe pass+fill
+  37153 G3 F3k #579 draw, probe pass+fill
+  37185 G3 F3a #580 draw, probe pass+fill
+  37215 G3 F2L #581 draw, probe pass+fill
+  37245 G3 VB #582 draw, probe pass+fill
+  37273 G3 J16 #583 draw, probe pass+fill
+  37297 G3 NOMK #584 draw, probe pass+fill
+  37323 G3 F3 #585 draw, probe pass+fill
+  37352 G3 F3s #586 draw, probe pass+fill
+  37382 G3 F3c #587 draw, probe pass+fill
+  37412 G3 F3k #588 draw, probe pass+fill
+  37442 G3 F3a #589 draw, probe pass+fill
+  37472 G3 F2L #590 draw, probe pass+fill
+  37502 G3 VB #591 draw, probe pass+fill
+  37532 G3 J16 #592 draw, probe pass+fill
+  37557 G3 NOMK #593 draw, probe pass+fill
+  37582 G3 F3 #594 draw, probe pass+fill
+  37612 G3 F3s #595 draw, probe pass+fill
+  37642 G3 F3c #596 draw, probe pass+fill
+  37672 G3 F3k #597 draw, probe pass+fill
+  37701 G3 F3a #598 draw, probe pass+fill
+  37731 G3 F2L #599 draw, probe pass+fill
+  37762 G3 VB #600 draw, probe pass+fill
+  37790 G3 J16 #601 draw, probe pass+fill
+  37814 G3 NOMK #602 draw, probe pass+fill
+  37840 G3 F3 #603 draw, probe pass+fill
+  37872 G3 F3s #604 draw, probe pass+fill
+  37902 G3 F3c #605 draw, probe pass+fill
+  37932 G3 F3k #606 draw, probe pass+fill
+  37962 G3 F3a #607 draw, probe pass+fill
+  37991 G3 F2L #608 draw, probe pass+fill
+  38021 G3 VB #609 draw, probe pass+fill
+  38050 G3 J16 #610 draw, probe pass+fill
+  38074 G3 NOMK #611 draw, probe pass+fill
+  38099 G3 F3 #612 draw, probe pass+fill
+  38129 G3 F3s #613 draw, probe pass+fill
+  38159 G3 F3c #614 draw, probe pass+fill
+  38189 G3 F3k #615 draw, probe pass+fill
+  38221 G3 F3a #616 draw, probe pass+fill
+  38251 G3 F2L #617 draw, probe pass+fill
+  38281 G3 VB #618 draw, probe pass+fill
+  38309 G3 J16 #619 draw, probe pass+fill
+  38334 G3 NOMK #620 draw, probe pass+fill
+  38359 G3 F3 #621 draw, probe pass+fill
+  38389 G3 F3s #622 draw, probe pass+fill
+  38419 G3 F3c #623 draw, probe pass+fill
+  38449 G3 F3k #624 draw, probe pass+fill
+  38479 G3 F3a #625 draw, probe pass+fill
+  38509 G3 F2L #626 draw, probe pass+fill
+  38539 G3 VB #627 draw, probe pass+fill
+  38567 G3 J16 #628 draw, probe pass+fill
+  38598 G3 NOMK #629 draw, probe pass+fill
+  38624 G3 F3 #630 draw, probe pass+fill
+  38654 G3 F3s #631 draw, probe pass+fill
+  38683 G3 F3c #632 draw, probe pass+fill
+  38713 G3 F3k #633 draw, probe pass+fill
+  38743 G3 F3a #634 draw, probe pass+fill
+  38773 G3 F2L #635 draw, probe pass+fill
+  38803 G3 VB #636 draw, probe pass+fill
+  38831 G3 J16 #637 draw, probe pass+fill
+  38855 G3 NOMK #638 draw, probe pass+fill
+  38881 G3 F3 #639 draw, probe pass+fill
+  38911 G3 F3s #640 draw, probe pass+fill
+  38943 G3 F3c #641 draw, probe pass+fill
+  38973 G3 F3k #642 draw, probe pass+fill
+  39002 G3 F3a #643 draw, probe pass+fill
+  39032 G3 F2L #644 draw, probe pass+fill
+  39063 G3 VB #645 draw, probe pass+fill
+  39091 G3 J16 #646 draw, probe pass+fill
+  39115 G3 NOMK #647 draw, probe pass+fill
+  39141 G3 F3 #648 draw, probe pass+fill
+  39170 G3 F3s #649 draw, probe pass+fill
+  39201 G3 F3c #650 draw, probe pass+fill
+  39231 G3 F3k #651 draw, probe pass+fill
+  39261 G3 F3a #652 draw, probe pass+fill
+  39293 G3 F2L #653 draw, probe pass+fill
+  39323 G3 VB #654 draw, probe pass+fill
+  39351 G3 J16 #655 draw, probe pass+fill
+  39376 G3 NOMK #656 draw, probe pass+fill
+  39401 G3 F3 #657 draw, probe pass+fill
+  39431 G3 F3s #658 draw, probe pass+fill
+  39461 G3 F3c #659 draw, probe pass+fill
+  39491 G3 F3k #660 draw, probe pass+fill
+  39521 G3 F3a #661 draw, probe pass+fill
+  39551 G3 F2L #662 draw, probe pass+fill
+  39581 G3 VB #663 draw, probe pass+fill
+  39610 G3 J16 #664 draw, probe pass+fill
+  39636 G3 NOMK #665 draw, probe pass+fill
+  39662 G3 F3 #666 draw, probe pass+fill
+  39692 G3 F3s #667 draw, probe pass+fill
+  39722 G3 F3c #668 draw, probe pass+fill
+  39752 G3 F3k #669 draw, probe pass+fill
+  39782 G3 F3a #670 draw, probe pass+fill
+  39812 G3 F2L #671 draw, probe pass+fill
+  39842 G3 VB #672 draw, probe pass+fill
+  39870 G3 J16 #673 draw, probe pass+fill
+  39895 G3 NOMK #674 draw, probe pass+fill
+  39921 G3 F3 #675 draw, probe pass+fill
+  39951 G3 F3s #676 draw, probe pass+fill
+  39981 G3 F3c #677 draw, probe pass+fill
+  40013 G3 F3k #678 draw, probe pass+fill
+  40043 G3 F3a #679 draw, probe pass+fill
+  40073 G3 F2L #680 draw, probe pass+fill
+  40103 G3 VB #681 draw, probe pass+fill
+  40132 G3 J16 #682 draw, probe pass+fill
+  40156 G3 NOMK #683 draw, probe pass+fill
+  40182 G3 F3 #684 draw, probe pass+fill
+  40212 G3 F3s #685 draw, probe pass+fill
+  40242 G3 F3c #686 draw, probe pass+fill
+  40272 G3 F3k #687 draw, probe pass+fill
+  40302 G3 F3a #688 draw, probe pass+fill
+  40332 G3 F2L #689 draw, probe pass+fill
+  40364 G3 VB #690 draw, probe pass+fill
+  40392 G3 J16 #691 draw, probe pass+fill
+  40417 G3 NOMK #692 draw, probe pass+fill
+  40442 G3 F3 #693 draw, probe pass+fill
+  40472 G3 F3s #694 draw, probe pass+fill
+  40502 G3 F3c #695 draw, probe pass+fill
+  40533 G3 F3k #696 draw, probe pass+fill
+  40563 G3 F3a #697 draw, probe pass+fill
+  40593 G3 F2L #698 draw, probe pass+fill
+  40623 G3 VB #699 draw, probe pass+fill
+  40652 G3 J16 #700 draw, probe pass+fill
+  40676 G3 NOMK #701 draw, probe pass+fill
+  40704 G3 F3 #702 draw, probe pass+fill
+  40734 G3 F3s #703 draw, probe pass+fill
+  40764 G3 F3c #704 draw, probe pass+fill
+  40794 G3 F3k #705 draw, probe pass+fill
+  40824 G3 F3a #706 draw, probe pass+fill
+  40854 G3 F2L #707 draw, probe pass+fill
+  40884 G3 VB #708 draw, probe pass+fill
+  40912 G3 J16 #709 draw, probe pass+fill
+  40937 G3 NOMK #710 draw, probe pass+fill
+  40962 G3 F3 #711 draw, probe pass+fill
+  40992 G3 F3s #712 draw, probe pass+fill
+  41022 G3 F3c #713 draw, probe pass+fill
+  41055 G3 F3k #714 draw, probe pass+fill
+  41085 G3 F3a #715 draw, probe pass+fill
+  41115 G3 F2L #716 draw, probe pass+fill
+  41145 G3 VB #717 draw, probe pass+fill
+  41173 G3 J16 #718 draw, probe pass+fill
+  41198 G3 NOMK #719 draw, probe pass+fill
+  41223 G3 F3 #720 draw, probe pass+fill
+  41253 G3 F3s #721 draw, probe pass+fill
+  41283 G3 F3c #722 draw, probe pass+fill
+  41313 G3 F3k #723 draw, probe pass+fill
+  41343 G3 F3a #724 draw, probe pass+fill
+  41374 G3 F2L #725 draw, probe pass+fill
+  41406 G3 VB #726 draw, probe pass+fill
+  41434 G3 J16 #727 draw, probe pass+fill
+  41459 G3 NOMK #728 draw, probe pass+fill
+  41484 G3 F3 #729 draw, probe pass+fill
+  41514 G3 F3s #730 draw, probe pass+fill
+  41544 G3 F3c #731 draw, probe pass+fill
+  41574 G3 F3k #732 draw, probe pass+fill
+  41604 G3 F3a #733 draw, probe pass+fill
+  41634 G3 F2L #734 draw, probe pass+fill
+  41664 G3 VB #735 draw, probe pass+fill
+  41692 G3 J16 #736 draw, probe pass+fill
+  41716 G3 NOMK #737 draw, probe pass+fill
+  41742 G3 F3 #738 draw, probe pass+fill
+  41774 G3 F3s #739 draw, probe pass+fill
+  41804 G3 F3c #740 draw, probe pass+fill
+  41834 G3 F3k #741 draw, probe pass+fill
+  41863 G3 F3a #742 draw, probe pass+fill
+  41893 G3 F2L #743 draw, probe pass+fill
+  41923 G3 VB #744 draw, probe pass+fill
+  41951 G3 J16 #745 draw, probe pass+fill
+  41975 G3 NOMK #746 draw, probe pass+fill
+  42001 G3 F3 #747 draw, probe pass+fill
+  42030 G3 F3s #748 draw, probe pass+fill
+  42060 G3 F3c #749 draw, probe pass+fill
+  42090 G3 F3k #750 draw, probe pass+fill
+  42122 G3 F3a #751 draw, probe pass+fill
+  42152 G3 F2L #752 draw, probe pass+fill
+  42182 G3 VB #753 draw, probe pass+fill
+  42211 G3 J16 #754 draw, probe pass+fill
+  42235 G3 NOMK #755 draw, probe pass+fill
+  42260 G3 F3 #756 draw, probe pass+fill
+  42290 G3 F3s #757 draw, probe pass+fill
+  42320 G3 F3c #758 draw, probe pass+fill
+  42350 G3 F3k #759 draw, probe pass+fill
+  42380 G3 F3a #760 draw, probe pass+fill
+  42409 G3 F2L #761 draw, probe pass+fill
+  42439 G3 VB #762 draw, probe pass+fill
+  42470 G3 J16 #763 draw, probe pass+fill
+  42494 G3 NOMK #764 draw, probe pass+fill
+  42519 G3 F3 #765 draw, probe pass+fill
+  42549 G3 F3s #766 draw, probe pass+fill
+  42579 G3 F3c #767 draw, probe pass+fill
+  42609 G3 F3k #768 draw, probe pass+fill
+  42639 G3 F3a #769 draw, probe pass+fill
+  42669 G3 F2L #770 draw, probe pass+fill
+  42699 G3 VB #771 draw, probe pass+fill
+  42727 G3 J16 #772 draw, probe pass+fill
+  42751 G3 NOMK #773 draw, probe pass+fill
+  42777 G3 F3 #774 draw, probe pass+fill
+  42810 G3 F3s #775 draw, probe pass+fill
+  42840 G3 F3c #776 draw, probe pass+fill
+  42870 G3 F3k #777 draw, probe pass+fill
+  42900 G3 F3a #778 draw, probe pass+fill
+  42930 G3 F2L #779 draw, probe pass+fill
+  42960 G3 VB #780 draw, probe pass+fill
+  42988 G3 J16 #781 draw, probe pass+fill
+  43012 G3 NOMK #782 draw, probe pass+fill
+  43038 G3 F3 #783 draw, probe pass+fill
+  43067 G3 F3s #784 draw, probe pass+fill
+  43097 G3 F3c #785 draw, probe pass+fill
+  43127 G3 F3k #786 draw, probe pass+fill
+  43157 G3 F3a #787 draw, probe pass+fill
+  43189 G3 F2L #788 draw, probe pass+fill
+  43219 G3 VB #789 draw, probe pass+fill
+  43247 G3 J16 #790 draw, probe pass+fill
+  43271 G3 NOMK #791 draw, probe pass+fill
+  43297 G3 F3 #792 draw, probe pass+fill
+  43327 G3 F3s #793 draw, probe pass+fill
+  43357 G3 F3c #794 draw, probe pass+fill
+  43387 G3 F3k #795 draw, probe pass+fill
+  43416 G3 F3a #796 draw, probe pass+fill
+  43446 G3 F2L #797 draw, probe pass+fill
+  43476 G3 VB #798 draw, probe pass+fill
+  43504 G3 J16 #799 draw, probe pass+fill
+  43531 G3 NOMK #800 draw, probe pass+fill
+  43556 G3 F3 #801 draw, probe pass+fill
+  43586 G3 F3s #802 draw, probe pass+fill
+  43616 G3 F3c #803 draw, probe pass+fill
+  43646 G3 F3k #804 draw, probe pass+fill
+  43675 G3 F3a #805 draw, probe pass+fill
+  43705 G3 F2L #806 draw, probe pass+fill
+  43735 G3 VB #807 draw, probe pass+fill
+  43764 G3 J16 #808 draw, probe pass+fill
+  43788 G3 NOMK #809 draw, probe pass+fill
+  43813 G3 F3 #810 draw, probe pass+fill
+  43843 G3 F3s #811 draw, probe pass+fill
+  43875 G3 F3c #812 draw, probe pass+fill
+  43905 G3 F3k #813 draw, probe pass+fill
+  43935 G3 F3a #814 draw, probe pass+fill
+  43965 G3 F2L #815 draw, probe pass+fill
+  43994 G3 VB #816 draw, probe pass+fill
+  44023 G3 J16 #817 draw, probe pass+fill
+  44047 G3 NOMK #818 draw, probe pass+fill
+  44072 G3 F3 #819 draw, probe pass+fill
+  44102 G3 F3s #820 draw, probe pass+fill
+  44132 G3 F3c #821 draw, probe pass+fill
+  44162 G3 F3k #822 draw, probe pass+fill
+  44192 G3 F3a #823 draw, probe pass+fill
+  44223 G3 F2L #824 draw, probe pass+fill
+  44254 G3 VB #825 draw, probe pass+fill
+  44282 G3 J16 #826 draw, probe pass+fill
+  44306 G3 NOMK #827 draw, probe pass+fill
+  44331 G3 F3 #828 draw, probe pass+fill
+  44361 G3 F3s #829 draw, probe pass+fill
+  44391 G3 F3c #830 draw, probe pass+fill
+  44421 G3 F3k #831 draw, probe pass+fill
+  44450 G3 F3a #832 draw, probe pass+fill
+  44480 G3 F2L #833 draw, probe pass+fill
+  44510 G3 VB #834 draw, probe pass+fill
+  44538 G3 J16 #835 draw, probe pass+fill
+  44564 G3 NOMK #836 draw, probe pass+fill
+  44589 G3 F3 #837 draw, probe pass+fill
+  44619 G3 F3s #838 draw, probe pass+fill
+  44649 G3 F3c #839 draw, probe pass+fill
+  44679 G3 F3k #840 draw, probe pass+fill
+  44708 G3 F3a #841 draw, probe pass+fill
+  44738 G3 F2L #842 draw, probe pass+fill
+  44768 G3 VB #843 draw, probe pass+fill
+  44796 G3 J16 #844 draw, probe pass+fill
+  44820 G3 NOMK #845 draw, probe pass+fill
+  44846 G3 F3 #846 draw, probe pass+fill
+  44875 G3 F3s #847 draw, probe pass+fill
+  44905 G3 F3c #848 draw, probe pass+fill
+  44937 G3 F3k #849 draw, probe pass+fill
+  44967 G3 F3a #850 draw, probe pass+fill
+  44997 G3 F2L #851 draw, probe pass+fill
+  45027 G3 VB #852 draw, probe pass+fill
+  45055 G3 J16 #853 draw, probe pass+fill
+  45080 G3 NOMK #854 draw, probe pass+fill
+  45105 G3 F3 #855 draw, probe pass+fill
+  45135 G3 F3s #856 draw, probe pass+fill
+  45165 G3 F3c #857 draw, probe pass+fill
+  45194 G3 F3k #858 draw, probe pass+fill
+  45224 G3 F3a #859 draw, probe pass+fill
+  45254 G3 F2L #860 draw, probe pass+fill
+  45286 G3 VB #861 draw, probe pass+fill
+  45314 G3 J16 #862 draw, probe pass+fill
+  45338 G3 NOMK #863 draw, probe pass+fill
+  45364 G3 F3 #864 draw, probe pass+fill
+  45394 G3 F3s #865 draw, probe pass+fill
+  45424 G3 F3c #866 draw, probe pass+fill
+  45454 G3 F3k #867 draw, probe pass+fill
+  45483 G3 F3a #868 draw, probe pass+fill
+  45513 G3 F2L #869 draw, probe pass+fill
+  45543 G3 VB #870 draw, probe pass+fill
+  45572 G3 J16 #871 draw, probe pass+fill
+  45596 G3 NOMK #872 draw, probe pass+fill
+  45623 G3 F3 #873 draw, probe pass+fill
+  45653 G3 F3s #874 draw, probe pass+fill
+  45683 G3 F3c #875 draw, probe pass+fill
+  45713 G3 F3k #876 draw, probe pass+fill
+  45743 G3 F3a #877 draw, probe pass+fill
+  45773 G3 F2L #878 draw, probe pass+fill
+  45803 G3 VB #879 draw, probe pass+fill
+  45831 G3 J16 #880 draw, probe pass+fill
+  45855 G3 NOMK #881 draw, probe pass+fill
+  45881 G3 F3 #882 draw, probe pass+fill
+  45911 G3 F3s #883 draw, probe pass+fill
+  45940 G3 F3c #884 draw, probe pass+fill
+  45972 G3 F3k #885 draw, probe pass+fill
+  46002 G3 F3a #886 draw, probe pass+fill
+  46032 G3 F2L #887 draw, probe pass+fill
+  46062 G3 VB #888 draw, probe pass+fill
+  46090 G3 J16 #889 draw, probe pass+fill
+  46114 G3 NOMK #890 draw, probe pass+fill
+  46140 G3 F3 #891 draw, probe pass+fill
+  46170 G3 F3s #892 draw, probe pass+fill
+  46199 G3 F3c #893 draw, probe pass+fill
+  46229 G3 F3k #894 draw, probe pass+fill
+  46259 G3 F3a #895 draw, probe pass+fill
+  46289 G3 F2L #896 draw, probe pass+fill
+  46319 G3 VB #897 draw, probe pass+fill
+  46349 G3 J16 #898 draw, probe pass+fill
+  46373 G3 NOMK #899 draw, probe pass+fill
+  46399 G3 F3 #900 draw, probe pass+fill
+  46429 G3 F3s #901 draw, probe pass+fill
+  46459 G3 F3c #902 draw, probe pass+fill
+  46488 G3 F3k #903 draw, probe pass+fill
+  46518 G3 F3a #904 draw, probe pass+fill
+  46548 G3 F2L #905 draw, probe pass+fill
+  46578 G3 VB #906 draw, probe pass+fill
+  46606 G3 J16 #907 draw, probe pass+fill
+  46631 G3 NOMK #908 draw, probe pass+fill
+  46656 G3 F3 #909 draw, probe pass+fill
+  46688 G3 F3s #910 draw, probe pass+fill
+  46718 G3 F3c #911 draw, probe pass+fill
+  46747 G3 F3k #912 draw, probe pass+fill
+  46777 G3 F3a #913 draw, probe pass+fill
+  46807 G3 F2L #914 draw, probe pass+fill
+  46837 G3 VB #915 draw, probe pass+fill
+  46865 G3 J16 #916 draw, probe pass+fill
+  46890 G3 NOMK #917 draw, probe pass+fill
+  46915 G3 F3 #918 draw, probe pass+fill
+  46945 G3 F3s #919 draw, probe pass+fill
+  46975 G3 F3c #920 draw, probe pass+fill
+  47005 G3 F3k #921 draw, probe pass+fill
+  47036 G3 F3a #922 draw, probe pass+fill
+  47066 G3 F2L #923 draw, probe pass+fill
+  47096 G3 VB #924 draw, probe pass+fill
+  47125 G3 J16 #925 draw, probe pass+fill
+  47149 G3 NOMK #926 draw, probe pass+fill
+  47174 G3 F3 #927 draw, probe pass+fill
+  47204 G3 F3s #928 draw, probe pass+fill
+  47233 G3 F3c #929 draw, probe pass+fill
+  47263 G3 F3k #930 draw, probe pass+fill
+  47293 G3 F3a #931 draw, probe pass+fill
+  47323 G3 F2L #932 draw, probe pass+fill
+  47352 G3 VB #933 draw, probe pass+fill
+  47383 G3 J16 #934 draw, probe pass+fill
+  47407 G3 NOMK #935 draw, probe pass+fill
+  47432 G3 F3 #936 draw, probe pass+fill
+  47462 G3 F3s #937 draw, probe pass+fill
+  47492 G3 F3c #938 draw, probe pass+fill
+  47521 G3 F3k #939 draw, probe pass+fill
+  47551 G3 F3a #940 draw, probe pass+fill
+  47581 G3 F2L #941 draw, probe pass+fill
+  47611 G3 VB #942 draw, probe pass+fill
+  47639 G3 J16 #943 draw, probe pass+fill
+  47663 G3 NOMK #944 draw, probe pass+fill
+  47688 G3 F3 #945 draw, probe pass+fill
+  47720 G3 F3s #946 draw, probe pass+fill
+  47750 G3 F3c #947 draw, probe pass+fill
+  47780 G3 F3k #948 draw, probe pass+fill
+  47809 G3 F3a #949 draw, probe pass+fill
+  47839 G3 F2L #950 draw, probe pass+fill
+  47869 G3 VB #951 draw, probe pass+fill
+  47898 G3 J16 #952 draw, probe pass+fill
+  47922 G3 NOMK #953 draw, probe pass+fill
+  47947 G3 F3 #954 draw, probe pass+fill
+  47977 G3 F3s #955 draw, probe pass+fill
+  48007 G3 F3c #956 draw, probe pass+fill
+  48037 G3 F3k #957 draw, probe pass+fill
+  48066 G3 F3a #958 draw, probe pass+fill
+  48098 G3 F2L #959 draw, probe pass+fill
+  48128 G3 VB #960 draw, probe pass+fill
+  48157 G3 J16 #961 draw, probe pass+fill
+  48181 G3 NOMK #962 draw, probe pass+fill
+  48206 G3 F3 #963 draw, probe pass+fill
+  48236 G3 F3s #964 draw, probe pass+fill
+  48266 G3 F3c #965 draw, probe pass+fill
+  48296 G3 F3k #966 draw, probe pass+fill
+  48325 G3 F3a #967 draw, probe pass+fill
+  48355 G3 F2L #968 draw, probe pass+fill
+  48385 G3 VB #969 draw, probe pass+fill
+  48413 G3 J16 #970 draw, probe pass+fill
+  48440 G3 NOMK #971 draw, probe pass+fill
+  48465 G3 F3 #972 draw, probe pass+fill
+  48495 G3 F3s #973 draw, probe pass+fill
+  48525 G3 F3c #974 draw, probe pass+fill
+  48555 G3 F3k #975 draw, probe pass+fill
+  48584 G3 F3a #976 draw, probe pass+fill
+  48614 G3 F2L #977 draw, probe pass+fill
+  48644 G3 VB #978 draw, probe pass+fill
+  48673 G3 J16 #979 draw, probe pass+fill
+  48697 G3 NOMK #980 draw, probe pass+fill
+  48722 G3 F3 #981 draw, probe pass+fill
+  48752 G3 F3s #982 draw, probe pass+fill
+  48784 G3 F3c #983 draw, probe pass+fill
+  48814 G3 F3k #984 draw, probe pass+fill
+  48843 G3 F3a #985 draw, probe pass+fill
+  48873 G3 F2L #986 draw, probe pass+fill
+  48903 G3 VB #987 draw, probe pass+fill
+  48931 G3 J16 #988 draw, probe pass+fill
+  48956 G3 NOMK #989 draw, probe pass+fill
+  48981 G3 F3 #990 draw, probe pass+fill
+  49011 G3 F3s #991 draw, probe pass+fill
+  49041 G3 F3c #992 draw, probe pass+fill
+  49070 G3 F3k #993 draw, probe pass+fill
+  49100 G3 F3a #994 draw, probe pass+fill
+  49132 G3 F2L #995 draw, probe pass+fill
+  49162 G3 VB #996 draw, probe pass+fill
+  49190 G3 J16 #997 draw, probe pass+fill
+  49215 G3 NOMK #998 draw, probe pass+fill
+  49240 G3 F3 #999 draw, probe pass+fill
+  49270 G3 done: ok 1000 of 1000, img 0 ctx 0 patch 0
+  49281 G5 start: align_list at 0x08917D00
+  49292 G5 o0 nop F3 start, list at 0x08917D00, calls at 0x08893B40
+  49305 G5 o0 nop F3 #0 draw, probe pass
+  49323 G5 o0 nop F3 #0 drawn, pass probe
+  49357 G5 o0 nop F3 #1 draw, probe none
+  49371 G5 o0 nop F3 #2 draw, probe pass
+  49391 G5 o0 nop F3 #2 drawn, pass probe
+  49425 G5 o0 nop F3 #3 draw, probe none
+  49438 G5 o0 nop F3 #4 draw, probe pass
+  49456 G5 o0 nop F3 #4 drawn, pass probe
+  49490 G5 o0 nop F3 #5 draw, probe none
+  49504 G5 o0 nop F3 done: ok 2/3 max err 1.07 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  49515 G5 o0 keep F3 start, list at 0x08917D00, calls at 0x08893B40
+  49529 G5 o0 keep F3 #0 draw, probe pass
+  49546 G5 o0 keep F3 #0 drawn, pass probe
+  49581 G5 o0 keep F3 #1 draw, probe none
+  49596 G5 o0 keep F3 #2 draw, probe pass
+  49614 G5 o0 keep F3 #2 drawn, pass probe
+  49648 G5 o0 keep F3 #3 draw, probe none
+  49662 G5 o0 keep F3 #4 draw, probe pass
+  49680 G5 o0 keep F3 #4 drawn, pass probe
+  49714 G5 o0 keep F3 #5 draw, probe none
+  49727 G5 o0 keep F3 done: ok 2/3 max err 1.06 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  49738 G5 o16 nop F3 start, list at 0x08917D10, calls at 0x08893B50
+  49752 G5 o16 nop F3 #0 draw, probe pass
+  49769 G5 o16 nop F3 #0 drawn, pass probe
+  49805 G5 o16 nop F3 #1 draw, probe none
+  49819 G5 o16 nop F3 #2 draw, probe pass
+  49837 G5 o16 nop F3 #2 drawn, pass probe
+  49871 G5 o16 nop F3 #3 draw, probe none
+  49885 G5 o16 nop F3 #4 draw, probe pass
+  49902 G5 o16 nop F3 #4 drawn, pass probe
+  49936 G5 o16 nop F3 #5 draw, probe none
+  49950 G5 o16 nop F3 done: ok 3/3 max err 0.98 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  49961 G5 o16 keep F3 start, list at 0x08917D10, calls at 0x08893B50
+  49974 G5 o16 keep F3 #0 draw, probe pass
+  49992 G5 o16 keep F3 #0 drawn, pass probe
+  50029 G5 o16 keep F3 #1 draw, probe none
+  50042 G5 o16 keep F3 #2 draw, probe pass
+  50060 G5 o16 keep F3 #2 drawn, pass probe
+  50095 G5 o16 keep F3 #3 draw, probe none
+  50108 G5 o16 keep F3 #4 draw, probe pass
+  50126 G5 o16 keep F3 #4 drawn, pass probe
+  50161 G5 o16 keep F3 #5 draw, probe none
+  50175 G5 o16 keep F3 done: ok 0/3 max err 1.02 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  50186 G5 o32 nop F3 start, list at 0x08917D20, calls at 0x08893B60
+  50199 G5 o32 nop F3 #0 draw, probe pass
+  50219 G5 o32 nop F3 #0 drawn, pass probe
+  50253 G5 o32 nop F3 #1 draw, probe none
+  50267 G5 o32 nop F3 #2 draw, probe pass
+  50285 G5 o32 nop F3 #2 drawn, pass probe
+  50319 G5 o32 nop F3 #3 draw, probe none
+  50333 G5 o32 nop F3 #4 draw, probe pass
+  50351 G5 o32 nop F3 #4 drawn, pass probe
+  50385 G5 o32 nop F3 #5 draw, probe none
+  50399 G5 o32 nop F3 done: ok 3/3 max err 0.85 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  50410 G5 o32 keep F3 start, list at 0x08917D20, calls at 0x08893B60
+  50426 G5 o32 keep F3 #0 draw, probe pass
+  50443 G5 o32 keep F3 #0 drawn, pass probe
+  50478 G5 o32 keep F3 #1 draw, probe none
+  50492 G5 o32 keep F3 #2 draw, probe pass
+  50509 G5 o32 keep F3 #2 drawn, pass probe
+  50544 G5 o32 keep F3 #3 draw, probe none
+  50558 G5 o32 keep F3 #4 draw, probe pass
+  50576 G5 o32 keep F3 #4 drawn, pass probe
+  50610 G5 o32 keep F3 #5 draw, probe none
+  50624 G5 o32 keep F3 done: ok 3/3 max err 0.62 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  50635 G5 o48 nop F3 start, list at 0x08917D30, calls at 0x08893B70
+  50650 G5 o48 nop F3 #0 draw, probe pass
+  50668 G5 o48 nop F3 #0 drawn, pass probe
+  50703 G5 o48 nop F3 #1 draw, probe none
+  50716 G5 o48 nop F3 #2 draw, probe pass
+  50734 G5 o48 nop F3 #2 drawn, pass probe
+  50768 G5 o48 nop F3 #3 draw, probe none
+  50782 G5 o48 nop F3 #4 draw, probe pass
+  50800 G5 o48 nop F3 #4 drawn, pass probe
+  50834 G5 o48 nop F3 #5 draw, probe none
+  50848 G5 o48 nop F3 done: ok 3/3 max err 0.80 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  50861 G5 o48 keep F3 start, list at 0x08917D30, calls at 0x08893B70
+  50875 G5 o48 keep F3 #0 draw, probe pass
+  50893 G5 o48 keep F3 #0 drawn, pass probe
+  50927 G5 o48 keep F3 #1 draw, probe none
+  50941 G5 o48 keep F3 #2 draw, probe pass
+  50959 G5 o48 keep F3 #2 drawn, pass probe
+  50994 G5 o48 keep F3 #3 draw, probe none
+  51007 G5 o48 keep F3 #4 draw, probe pass
+  51025 G5 o48 keep F3 #4 drawn, pass probe
+  51060 G5 o48 keep F3 #5 draw, probe none
+  51073 G5 o48 keep F3 done: ok 3/3 max err 0.65 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  51087 G5 o0 nop F3c start, list at 0x08917D00, calls at 0x08893B40
+  51100 G5 o0 nop F3c #0 draw, probe pass
+  51118 G5 o0 nop F3c #0 drawn, pass probe
+  51134 G5 o0 nop F3c #1 draw, probe none
+  51148 G5 o0 nop F3c #2 draw, probe pass
+  51166 G5 o0 nop F3c #2 drawn, pass probe
+  51182 G5 o0 nop F3c #3 draw, probe none
+  51195 G5 o0 nop F3c #4 draw, probe pass
+  51213 G5 o0 nop F3c #4 drawn, pass probe
+  51229 G5 o0 nop F3c #5 draw, probe none
+  51245 G5 o0 nop F3c done: ok 0/3 max err 56.07 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  51256 G5 o0 keep F3c start, list at 0x08917D00, calls at 0x08893B40
+  51270 G5 o0 keep F3c #0 draw, probe pass
+  51287 G5 o0 keep F3c #0 drawn, pass probe
+  51303 G5 o0 keep F3c #1 draw, probe none
+  51317 G5 o0 keep F3c #2 draw, probe pass
+  51334 G5 o0 keep F3c #2 drawn, pass probe
+  51350 G5 o0 keep F3c #3 draw, probe none
+  51364 G5 o0 keep F3c #4 draw, probe pass
+  51382 G5 o0 keep F3c #4 drawn, pass probe
+  51400 G5 o0 keep F3c #5 draw, probe none
+  51413 G5 o0 keep F3c done: ok 0/3 max err 56.76 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  51424 G5 o16 nop F3c start, list at 0x08917D10, calls at 0x08893B50
+  51438 G5 o16 nop F3c #0 draw, probe pass
+  51455 G5 o16 nop F3c #0 drawn, pass probe
+  51489 G5 o16 nop F3c #1 draw, probe none
+  51503 G5 o16 nop F3c #2 draw, probe pass
+  51521 G5 o16 nop F3c #2 drawn, pass probe
+  51555 G5 o16 nop F3c #3 draw, probe none
+  51568 G5 o16 nop F3c #4 draw, probe pass
+  51588 G5 o16 nop F3c #4 drawn, pass probe
+  51622 G5 o16 nop F3c #5 draw, probe none
+  51636 G5 o16 nop F3c done: ok 3/3 max err 0.88 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  51647 G5 o16 keep F3c start, list at 0x08917D10, calls at 0x08893B50
+  51660 G5 o16 keep F3c #0 draw, probe pass
+  51678 G5 o16 keep F3c #0 drawn, pass probe
+  51712 G5 o16 keep F3c #1 draw, probe none
+  51726 G5 o16 keep F3c #2 draw, probe pass
+  51744 G5 o16 keep F3c #2 drawn, pass probe
+  51778 G5 o16 keep F3c #3 draw, probe none
+  51794 G5 o16 keep F3c #4 draw, probe pass
+  51812 G5 o16 keep F3c #4 drawn, pass probe
+  51846 G5 o16 keep F3c #5 draw, probe none
+  51860 G5 o16 keep F3c done: ok 3/3 max err 0.64 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  51871 G5 o32 nop F3c start, list at 0x08917D20, calls at 0x08893B60
+  51884 G5 o32 nop F3c #0 draw, probe pass
+  51902 G5 o32 nop F3c #0 drawn, pass probe
+  51937 G5 o32 nop F3c #1 draw, probe none
+  51950 G5 o32 nop F3c #2 draw, probe pass
+  51968 G5 o32 nop F3c #2 drawn, pass probe
+  52004 G5 o32 nop F3c #3 draw, probe none
+  52018 G5 o32 nop F3c #4 draw, probe pass
+  52036 G5 o32 nop F3c #4 drawn, pass probe
+  52070 G5 o32 nop F3c #5 draw, probe none
+  52084 G5 o32 nop F3c done: ok 3/3 max err 0.80 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  52095 G5 o32 keep F3c start, list at 0x08917D20, calls at 0x08893B60
+  52108 G5 o32 keep F3c #0 draw, probe pass
+  52126 G5 o32 keep F3c #0 drawn, pass probe
+  52161 G5 o32 keep F3c #1 draw, probe none
+  52174 G5 o32 keep F3c #2 draw, probe pass
+  52194 G5 o32 keep F3c #2 drawn, pass probe
+  52229 G5 o32 keep F3c #3 draw, probe none
+  52242 G5 o32 keep F3c #4 draw, probe pass
+  52260 G5 o32 keep F3c #4 drawn, pass probe
+  52294 G5 o32 keep F3c #5 draw, probe none
+  52308 G5 o32 keep F3c done: ok 3/3 max err 0.77 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  52319 G5 o48 nop F3c start, list at 0x08917D30, calls at 0x08893B70
+  52333 G5 o48 nop F3c #0 draw, probe pass
+  52351 G5 o48 nop F3c #0 drawn, pass probe
+  52385 G5 o48 nop F3c #1 draw, probe none
+  52401 G5 o48 nop F3c #2 draw, probe pass
+  52419 G5 o48 nop F3c #2 drawn, pass probe
+  52453 G5 o48 nop F3c #3 draw, probe none
+  52466 G5 o48 nop F3c #4 draw, probe pass
+  52484 G5 o48 nop F3c #4 drawn, pass probe
+  52519 G5 o48 nop F3c #5 draw, probe none
+  52532 G5 o48 nop F3c done: ok 3/3 max err 0.85 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  52543 G5 o48 keep F3c start, list at 0x08917D30, calls at 0x08893B70
+  52557 G5 o48 keep F3c #0 draw, probe pass
+  52575 G5 o48 keep F3c #0 drawn, pass probe
+  52611 G5 o48 keep F3c #1 draw, probe none
+  52625 G5 o48 keep F3c #2 draw, probe pass
+  52643 G5 o48 keep F3c #2 drawn, pass probe
+  52677 G5 o48 keep F3c #3 draw, probe none
+  52691 G5 o48 keep F3c #4 draw, probe pass
+  52709 G5 o48 keep F3c #4 drawn, pass probe
+  52743 G5 o48 keep F3c #5 draw, probe none
+  52757 G5 o48 keep F3c done: ok 1/3 max err 1.04 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  52768 G5 o0 nop F3k start, list at 0x08917D00, calls at 0x08893B40
+  52781 G5 o0 nop F3k #0 draw, probe pass
+  52801 G5 o0 nop F3k #0 drawn, pass probe
+  52817 G5 o0 nop F3k #1 draw, probe none
+  52831 G5 o0 nop F3k #2 draw, probe pass
+  52848 G5 o0 nop F3k #2 drawn, pass probe
+  52864 G5 o0 nop F3k #3 draw, probe none
+  52878 G5 o0 nop F3k #4 draw, probe pass
+  52896 G5 o0 nop F3k #4 drawn, pass probe
+  52911 G5 o0 nop F3k #5 draw, probe none
+  52925 G5 o0 nop F3k done: ok 0/3 max err 56.15 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  52936 G5 o0 keep F3k start, list at 0x08917D00, calls at 0x08893B40
+  52951 G5 o0 keep F3k #0 draw, probe pass
+  52969 G5 o0 keep F3k #0 drawn, pass probe
+  52985 G5 o0 keep F3k #1 draw, probe none
+  52998 G5 o0 keep F3k #2 draw, probe pass
+  53016 G5 o0 keep F3k #2 drawn, pass probe
+  53032 G5 o0 keep F3k #3 draw, probe none
+  53045 G5 o0 keep F3k #4 draw, probe pass
+  53063 G5 o0 keep F3k #4 drawn, pass probe
+  53079 G5 o0 keep F3k #5 draw, probe none
+  53093 G5 o0 keep F3k done: ok 0/3 max err 56.08 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  53104 G5 o16 nop F3k start, list at 0x08917D10, calls at 0x08893B50
+  53119 G5 o16 nop F3k #0 draw, probe pass
+  53137 G5 o16 nop F3k #0 drawn, pass probe
+  53171 G5 o16 nop F3k #1 draw, probe none
+  53185 G5 o16 nop F3k #2 draw, probe pass
+  53203 G5 o16 nop F3k #2 drawn, pass probe
+  53237 G5 o16 nop F3k #3 draw, probe none
+  53250 G5 o16 nop F3k #4 draw, probe pass
+  53268 G5 o16 nop F3k #4 drawn, pass probe
+  53303 G5 o16 nop F3k #5 draw, probe none
+  53316 G5 o16 nop F3k done: ok 3/3 max err 0.81 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  53330 G5 o16 keep F3k start, list at 0x08917D10, calls at 0x08893B50
+  53343 G5 o16 keep F3k #0 draw, probe pass
+  53361 G5 o16 keep F3k #0 drawn, pass probe
+  53395 G5 o16 keep F3k #1 draw, probe none
+  53409 G5 o16 keep F3k #2 draw, probe pass
+  53427 G5 o16 keep F3k #2 drawn, pass probe
+  53461 G5 o16 keep F3k #3 draw, probe none
+  53475 G5 o16 keep F3k #4 draw, probe pass
+  53492 G5 o16 keep F3k #4 drawn, pass probe
+  53527 G5 o16 keep F3k #5 draw, probe none
+  53540 G5 o16 keep F3k done: ok 1/3 max err 1.15 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  53554 G5 o32 nop F3k start, list at 0x08917D20, calls at 0x08893B60
+  53567 G5 o32 nop F3k #0 draw, probe pass
+  53585 G5 o32 nop F3k #0 drawn, pass probe
+  53619 G5 o32 nop F3k #1 draw, probe none
+  53633 G5 o32 nop F3k #2 draw, probe pass
+  53651 G5 o32 nop F3k #2 drawn, pass probe
+  53685 G5 o32 nop F3k #3 draw, probe none
+  53699 G5 o32 nop F3k #4 draw, probe pass
+  53717 G5 o32 nop F3k #4 drawn, pass probe
+  53751 G5 o32 nop F3k #5 draw, probe none
+  53767 G5 o32 nop F3k done: ok 3/3 max err 1.00 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  53778 G5 o32 keep F3k start, list at 0x08917D20, calls at 0x08893B60
+  53792 G5 o32 keep F3k #0 draw, probe pass
+  53809 G5 o32 keep F3k #0 drawn, pass probe
+  53844 G5 o32 keep F3k #1 draw, probe none
+  53857 G5 o32 keep F3k #2 draw, probe pass
+  53875 G5 o32 keep F3k #2 drawn, pass probe
+  53910 G5 o32 keep F3k #3 draw, probe none
+  53923 G5 o32 keep F3k #4 draw, probe pass
+  53941 G5 o32 keep F3k #4 drawn, pass probe
+  53975 G5 o32 keep F3k #5 draw, probe none
+  53989 G5 o32 keep F3k done: ok 3/3 max err 0.92 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  54000 G5 o48 nop F3k start, list at 0x08917D30, calls at 0x08893B70
+  54013 G5 o48 nop F3k #0 draw, probe pass
+  54031 G5 o48 nop F3k #0 drawn, pass probe
+  54066 G5 o48 nop F3k #1 draw, probe none
+  54079 G5 o48 nop F3k #2 draw, probe pass
+  54097 G5 o48 nop F3k #2 drawn, pass probe
+  54131 G5 o48 nop F3k #3 draw, probe none
+  54147 G5 o48 nop F3k #4 draw, probe pass
+  54165 G5 o48 nop F3k #4 drawn, pass probe
+  54199 G5 o48 nop F3k #5 draw, probe none
+  54213 G5 o48 nop F3k done: ok 3/3 max err 0.91 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  54224 G5 o48 keep F3k start, list at 0x08917D30, calls at 0x08893B70
+  54238 G5 o48 keep F3k #0 draw, probe pass
+  54256 G5 o48 keep F3k #0 drawn, pass probe
+  54290 G5 o48 keep F3k #1 draw, probe none
+  54304 G5 o48 keep F3k #2 draw, probe pass
+  54321 G5 o48 keep F3k #2 drawn, pass probe
+  54358 G5 o48 keep F3k #3 draw, probe none
+  54371 G5 o48 keep F3k #4 draw, probe pass
+  54389 G5 o48 keep F3k #4 drawn, pass probe
+  54423 G5 o48 keep F3k #5 draw, probe none
+  54437 G5 o48 keep F3k done: ok 2/3 max err 1.03 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  54448 G5 o0 nop F3a start, list at 0x08917D00, calls at 0x08893B40
+  54461 G5 o0 nop F3a #0 draw, probe pass
+  54479 G5 o0 nop F3a #0 drawn, pass probe
+  54513 G5 o0 nop F3a #1 draw, probe none
+  54527 G5 o0 nop F3a #2 draw, probe pass
+  54546 G5 o0 nop F3a #2 drawn, pass probe
+  54581 G5 o0 nop F3a #3 draw, probe none
+  54594 G5 o0 nop F3a #4 draw, probe pass
+  54612 G5 o0 nop F3a #4 drawn, pass probe
+  54646 G5 o0 nop F3a #5 draw, probe none
+  54660 G5 o0 nop F3a done: ok 3/3 max err 0.92 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  54671 G5 o0 keep F3a start, list at 0x08917D00, calls at 0x08893B40
+  54684 G5 o0 keep F3a #0 draw, probe pass
+  54702 G5 o0 keep F3a #0 drawn, pass probe
+  54736 G5 o0 keep F3a #1 draw, probe none
+  54750 G5 o0 keep F3a #2 draw, probe pass
+  54770 G5 o0 keep F3a #2 drawn, pass probe
+  54804 G5 o0 keep F3a #3 draw, probe none
+  54818 G5 o0 keep F3a #4 draw, probe pass
+  54836 G5 o0 keep F3a #4 drawn, pass probe
+  54870 G5 o0 keep F3a #5 draw, probe none
+  54884 G5 o0 keep F3a done: ok 3/3 max err 0.62 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  54895 G5 o16 nop F3a start, list at 0x08917D10, calls at 0x08893B50
+  54909 G5 o16 nop F3a #0 draw, probe pass
+  54927 G5 o16 nop F3a #0 drawn, pass probe
+  54961 G5 o16 nop F3a #1 draw, probe none
+  54977 G5 o16 nop F3a #2 draw, probe pass
+  54994 G5 o16 nop F3a #2 drawn, pass probe
+  55029 G5 o16 nop F3a #3 draw, probe none
+  55042 G5 o16 nop F3a #4 draw, probe pass
+  55060 G5 o16 nop F3a #4 drawn, pass probe
+  55095 G5 o16 nop F3a #5 draw, probe none
+  55108 G5 o16 nop F3a done: ok 3/3 max err 0.80 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  55119 G5 o16 keep F3a start, list at 0x08917D10, calls at 0x08893B50
+  55133 G5 o16 keep F3a #0 draw, probe pass
+  55151 G5 o16 keep F3a #0 drawn, pass probe
+  55187 G5 o16 keep F3a #1 draw, probe none
+  55201 G5 o16 keep F3a #2 draw, probe pass
+  55219 G5 o16 keep F3a #2 drawn, pass probe
+  55254 G5 o16 keep F3a #3 draw, probe none
+  55267 G5 o16 keep F3a #4 draw, probe pass
+  55285 G5 o16 keep F3a #4 drawn, pass probe
+  55319 G5 o16 keep F3a #5 draw, probe none
+  55333 G5 o16 keep F3a done: ok 2/3 max err 1.15 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  55344 G5 o32 nop F3a start, list at 0x08917D20, calls at 0x08893B60
+  55360 G5 o32 nop F3a #0 draw, probe pass
+  55378 G5 o32 nop F3a #0 drawn, pass probe
+  55412 G5 o32 nop F3a #1 draw, probe none
+  55426 G5 o32 nop F3a #2 draw, probe pass
+  55444 G5 o32 nop F3a #2 drawn, pass probe
+  55478 G5 o32 nop F3a #3 draw, probe none
+  55492 G5 o32 nop F3a #4 draw, probe pass
+  55509 G5 o32 nop F3a #4 drawn, pass probe
+  55544 G5 o32 nop F3a #5 draw, probe none
+  55557 G5 o32 nop F3a done: ok 3/3 max err 0.76 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  55568 G5 o32 keep F3a start, list at 0x08917D20, calls at 0x08893B60
+  55584 G5 o32 keep F3a #0 draw, probe pass
+  55602 G5 o32 keep F3a #0 drawn, pass probe
+  55636 G5 o32 keep F3a #1 draw, probe none
+  55650 G5 o32 keep F3a #2 draw, probe pass
+  55668 G5 o32 keep F3a #2 drawn, pass probe
+  55702 G5 o32 keep F3a #3 draw, probe none
+  55716 G5 o32 keep F3a #4 draw, probe pass
+  55734 G5 o32 keep F3a #4 drawn, pass probe
+  55768 G5 o32 keep F3a #5 draw, probe none
+  55782 G5 o32 keep F3a done: ok 0/3 max err 1.22 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  55795 G5 o48 nop F3a start, list at 0x08917D30, calls at 0x08893B70
+  55809 G5 o48 nop F3a #0 draw, probe pass
+  55827 G5 o48 nop F3a #0 drawn, pass probe
+  55861 G5 o48 nop F3a #1 draw, probe none
+  55875 G5 o48 nop F3a #2 draw, probe pass
+  55892 G5 o48 nop F3a #2 drawn, pass probe
+  55926 G5 o48 nop F3a #3 draw, probe none
+  55940 G5 o48 nop F3a #4 draw, probe pass
+  55958 G5 o48 nop F3a #4 drawn, pass probe
+  55992 G5 o48 nop F3a #5 draw, probe none
+  56006 G5 o48 nop F3a done: ok 3/3 max err 0.97 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  56019 G5 o48 keep F3a start, list at 0x08917D30, calls at 0x08893B70
+  56032 G5 o48 keep F3a #0 draw, probe pass
+  56050 G5 o48 keep F3a #0 drawn, pass probe
+  56084 G5 o48 keep F3a #1 draw, probe none
+  56098 G5 o48 keep F3a #2 draw, probe pass
+  56116 G5 o48 keep F3a #2 drawn, pass probe
+  56150 G5 o48 keep F3a #3 draw, probe none
+  56164 G5 o48 keep F3a #4 draw, probe pass
+  56181 G5 o48 keep F3a #4 drawn, pass probe
+  56216 G5 o48 keep F3a #5 draw, probe none
+  56232 G5 o48 keep F3a done: ok 3/3 max err 0.91 pts late 0 runaway 0 patch 0 img 0 (last ok)
+  56243 G5 done
+  56254 run done in 53017 ms, writing the log
+  56315 log flush rc 11420
+  60175 screenshot, page 1
+  61676 page 2
+  63061 screenshot, page 2
+  64646 page 3
+  65947 screenshot, page 3
+  67498 page 4
+  68850 screenshot, page 4
+  70351 page 1
+  71769 screenshot, page 1
+  73421 page 2

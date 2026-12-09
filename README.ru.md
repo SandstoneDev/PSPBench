@@ -16,12 +16,14 @@
 <td align="center"><a href="mebench/"><img src="docs/images/mebench_icon.png" width="144" alt="MEBENCH"></a><br><b>MEBENCH</b><br>Media Engine:<br>частота, память, передача работы, когерентность</td>
 <td align="center"><a href="powerbench/"><img src="docs/images/powerbench_icon.png" width="144" alt="POWERBENCH"></a><br><b>POWERBENCH</b><br>Стабильность на каждой частоте:<br>проверки CPU, VFPU, GE, памяти</td>
 <td align="center"><a href="memmap/"><img src="docs/images/memmap_icon.png" width="144" alt="MEMMAP"></a><br><b>MEMMAP</b><br>Распределение памяти:<br>каждый байт сверх кучи</td>
+<td align="center"><a href="cmpbench/"><img src="docs/images/cmpbench_icon.png" width="144" alt="CMPBENCH"></a><br><b>CMPBENCH</b><br>Сжатие:<br>скорость распаковки, пулы в RAM, ME</td>
 </tr>
 </table>
 
 **Скачать:** [последний релиз](https://github.com/SandstoneDev/PSPBench/releases/latest).
-Это один архив: распакуйте его в корень карты памяти, и все семь программ появятся в XMB в разделе *Игра*.
+Это один архив: распакуйте его в корень карты памяти, и все восемь программ появятся в XMB в разделе *Игра*.
 MEBENCH использует режим ядра, и чтобы он тронул Media Engine, нужен ещё один файл: сначала прочитайте его [замечания о безопасности](mebench/README.md#safety-read-this-before-running-it).
+CMPBENCH работает в пользовательском режиме, пока вы не добавите его файлы-флаги (Media Engine, распаковщики прошивки): см. его [замечания о безопасности](cmpbench/README.ru.md#безопасность-прочтите-прежде-чем-создавать-me_ontxt-или-sys_ontxt).
 
 ## Главные результаты
 
@@ -45,10 +47,37 @@ MEBENCH использует режим ядра, и чтобы он трону�
 | Память программы с настройкой ARK «Use Extra Memory» на MAX / выкл. | раздел 2: **51 МиБ** / 24 МиБ; куча newlib 46 / 19 МиБ при запасе 4 МиБ | — |
 | Память, которую программа в пользовательском режиме получает сверх кучи | **+5,22 МБ**: 4 МБ volatile-памяти, 1,2 МБ VRAM, 16 КБ scratchpad | — |
 | Автоматический mip-уровень графического чипа (перспектива, fovy 60) | log2(глубина × плотность текселей) − 5,68 + смещение: при смещении 0 **на 2,2 уровня размытее**, чем 1 тексель на пиксель | — |
+| Самая быстрая распаковка (LZ4, 2,5 МБ десяти типов ассетов) | **29 МБ/с** = 29% от `memcpy`; zlib inflate 12,8, zstd 6,6 | — |
+| CPU + Media Engine распаковывают LZ4 вместе | **58,4 МБ/с** (1,94×) | — |
+| Основная память, которую видит Media Engine | **16 МБ: 0x08000000–0x08FFFFFF**, на обеих моделях | — |
+
+### PSP-1000 против PSP-3008
+
+GEBENCH, MEMBENCH, MEMMAP, MSBENCH, MEBENCH и CMPBENCH прогнаны и на **PSP-1000** (плата TA-081v2, прошивка 6.61 с ARK-5).
+На 333 МГц она работает с той же скоростью, что PSP-3008: основная таблица GEBENCH — в пределах 0,34%, остальные
+таблицы GEBENCH, память и Media Engine почти везде — в пределах 2% (немногие исключения перечислены в отчёте).
+Отличается память:
+
+| | PSP-1000 | PSP-3008 |
+|---|---|---|
+| Видимых треугольников в секунду (вершины в RAM) | 32,7 млн | 32,7 млн |
+| Персонаж со скиннингом и светом на 1000 вершин: CPU / VFPU / время графического чипа | 1978 / 844 / 261 мкс | 1978 / 844 / 261 мкс |
+| Промах кеша в основную память | 218 нс | 218 нс |
+| Частота Media Engine | 331,4 МГц | 331,4 МГц |
+| Основная память / пользовательский раздел | **32 МБ** / 24 МБ | 64 МБ / 24 МБ, 51 МБ с дополнительной памятью ARK |
+| VRAM (eDRAM графического чипа) | **2 МБ** | 2 МБ, 4 МБ из режима ядра |
+| Окно eDRAM Media Engine | **2 МБ** | 4 МБ |
+| Профиль ARK «443», намерено | **440 МГц** | 454 МГц |
+| Распаковка LZ4 на CPU (CMPBENCH) | 29,0 МБ/с | 29,1 МБ/с |
+| CPU + Media Engine, LZ4 | 58,4 МБ/с | 58,4 МБ/с |
+| Основная память, которую видит Media Engine | 0x08000000–0x08FFFFFF | 0x08000000–0x08FFFFFF |
+
+MSBENCH сравнивать нельзя (карта была почти заполнена). Подробности, исключения и ревизии железа PSP-1000:
+[отчёт §10](docs/REPORT.ru.md#10-psp-1000-против-psp-3008-m).
 
 ## Скриншоты с PSP
 
-Сняты самими программами на PSP-3008 (кнопка SELECT), а не камерой. Нажмите на картинку, чтобы открыть её в полном размере.
+Сняты самими программами на PSP-3008 (кнопка SELECT), а не камерой; снимки с PSP-1000 — в конце. Нажмите на картинку, чтобы открыть её в полном размере.
 
 <table>
 <tr><th></th><th>333 МГц (штатно)</th><th>ARK «443»</th></tr>
@@ -112,6 +141,21 @@ POWERBENCH, другие прогоны (страницы стабильност
 <tr><td><b>MEMBENCH стр. 5</b></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_p5.png"><img src="screenshots/membench/psp3008_membench_b3_p5.png" width="400" alt="MEMBENCH стр. 5 333"></a></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_443_p5.png"><img src="screenshots/membench/psp3008_membench_b3_443_p5.png" width="400" alt="MEMBENCH стр. 5 443"></a></td></tr>
 <tr><td><b>MEMBENCH стр. 6</b></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_p6.png"><img src="screenshots/membench/psp3008_membench_b3_p6.png" width="400" alt="MEMBENCH стр. 6 333"></a></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_443_p6.png"><img src="screenshots/membench/psp3008_membench_b3_443_p6.png" width="400" alt="MEMBENCH стр. 6 443"></a></td></tr>
 <tr><td><b>MEMBENCH стр. 7</b></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_p7.png"><img src="screenshots/membench/psp3008_membench_b3_p7.png" width="400" alt="MEMBENCH стр. 7 333"></a></td><td align="center"><a href="screenshots/membench/psp3008_membench_b3_443_p7.png"><img src="screenshots/membench/psp3008_membench_b3_443_p7.png" width="400" alt="MEMBENCH стр. 7 443"></a></td></tr>
+</table>
+
+</details>
+
+<details>
+<summary><b>PSP-1000, 333 МГц</b></summary>
+
+<table>
+<tr><td align="center"><a href="screenshots/gebench/psp1000_b12_main_table_333.png"><img src="screenshots/gebench/psp1000_b12_main_table_333.png" width="400" alt="GEBENCH: основная таблица"></a><br>GEBENCH: основная таблица</td><td align="center"><a href="screenshots/gebench/psp1000_b12_vertex_formats_333.png"><img src="screenshots/gebench/psp1000_b12_vertex_formats_333.png" width="400" alt="GEBENCH: форматы вершин"></a><br>GEBENCH: форматы вершин</td></tr>
+<tr><td align="center"><a href="screenshots/gebench/psp1000_b12_offload_333_p1.png"><img src="screenshots/gebench/psp1000_b12_offload_333_p1.png" width="400" alt="GEBENCH: перенос работы, стр. 1"></a><br>GEBENCH: перенос работы, стр. 1</td><td align="center"><a href="screenshots/gebench/psp1000_b12_offload_333_p2.png"><img src="screenshots/gebench/psp1000_b12_offload_333_p2.png" width="400" alt="GEBENCH: перенос работы, стр. 2"></a><br>GEBENCH: перенос работы, стр. 2</td></tr>
+<tr><td align="center"><a href="screenshots/gebench/psp1000_b12_vertex_precision_333.png"><img src="screenshots/gebench/psp1000_b12_vertex_precision_333.png" width="400" alt="GEBENCH: точность вершин"></a><br>GEBENCH: точность вершин</td><td align="center"><a href="screenshots/membench/psp1000_membench_b3_p1.png"><img src="screenshots/membench/psp1000_membench_b3_p1.png" width="400" alt="MEMBENCH, страница 1"></a><br>MEMBENCH, страница 1</td></tr>
+<tr><td align="center"><a href="screenshots/membench/psp1000_membench_b3_p5.png"><img src="screenshots/membench/psp1000_membench_b3_p5.png" width="400" alt="MEMBENCH, страница 5: чтение, задержки"></a><br>MEMBENCH, страница 5: чтение, задержки</td><td align="center"><a href="screenshots/membench/psp1000_membench_b3_p7.png"><img src="screenshots/membench/psp1000_membench_b3_p7.png" width="400" alt="MEMBENCH, страница 7: свободная память"></a><br>MEMBENCH, страница 7: свободная память</td></tr>
+<tr><td align="center"><a href="screenshots/memmap/psp1000_memmap_b4_summary.png"><img src="screenshots/memmap/psp1000_memmap_b4_summary.png" width="400" alt="MEMMAP: сводка"></a><br>MEMMAP: сводка</td><td align="center"><a href="screenshots/memmap/psp1000_memmap_b4_heap_partition2.png"><img src="screenshots/memmap/psp1000_memmap_b4_heap_partition2.png" width="400" alt="MEMMAP: куча и раздел 2"></a><br>MEMMAP: куча и раздел 2</td></tr>
+<tr><td align="center"><a href="screenshots/mebench/psp1000_mebench_b11_333_p1.png"><img src="screenshots/mebench/psp1000_mebench_b11_333_p1.png" width="400" alt="MEBENCH: сводка"></a><br>MEBENCH: сводка</td><td align="center"><a href="screenshots/mebench/psp1000_mebench_b11_333_p6.png"><img src="screenshots/mebench/psp1000_mebench_b11_333_p6.png" width="400" alt="MEBENCH: T9, eDRAM"></a><br>MEBENCH: T9, eDRAM</td></tr>
+<tr><td align="center"><a href="screenshots/msbench/psp1000_msbench_b5_p1.png"><img src="screenshots/msbench/psp1000_msbench_b5_p1.png" width="400" alt="MSBENCH, страница 1 (сравнивать нельзя, см. отчёт)"></a><br>MSBENCH, страница 1 (сравнивать нельзя, см. отчёт)</td><td align="center"><a href="screenshots/msbench/psp1000_msbench_b5_p2.png"><img src="screenshots/msbench/psp1000_msbench_b5_p2.png" width="400" alt="MSBENCH, страница 2"></a><br>MSBENCH, страница 2</td></tr>
 </table>
 
 </details>
@@ -212,6 +256,71 @@ POWERBENCH, другие прогоны (страницы стабильност
   `scePowerSetClockFrequency` вернуть 0 и ничего не менять. Наша PSP-3008 считала без единой ошибки на 222, 333 и
   454 МГц (POWERBENCH), но одна консоль — не все консоли: проверяйте всю программу на той частоте, с которой выпускаете.
 
+### Сжатие: что держать сжатым и как (CMPBENCH)
+
+Измерено на PSP-1000 и PSP-3008 (совпадают в пределах 1%); каждое число ведёт на строку лога, который записала PSP.
+Все десять типов данных вместе, 2,5 МБ; МБ/с распакованного выхода, холодный кэш:
+
+| кодек (декодер) | распаковка МБ/с | размер смеси | RAM декодера | доказательство (PSP-1000 b5, PSP-3008 b5) |
+|---|---|---|---|---|
+| `memcpy` (libc), для масштаба | 101,6 | 100 % | 0 | [psp1000_b5 L190](results/cmpbench/cmpbench_log_psp1000_b5.txt#L190), [psp3008_b5 L190](results/cmpbench/cmpbench_log_psp3008_b5.txt#L190) |
+| **LZ4HC 9, liblz4 `LZ4_decompress_safe`** | **29,0** | **57,9 %** | **0** | [psp1000_b5 L195](results/cmpbench/cmpbench_log_psp1000_b5.txt#L195), [psp3008_b5 L195](results/cmpbench/cmpbench_log_psp3008_b5.txt#L195) |
+| LZ4HC 9, `LZ4_decompress_fast` из ARK (вызов ядра) | 31,5 | 57,9 % | 0 | [psp1000_b5 L206](results/cmpbench/cmpbench_log_psp1000_b5.txt#L206), [psp3008_b5 L206](results/cmpbench/cmpbench_log_psp3008_b5.txt#L206) |
+| LZ4 fast, liblz4 | 26,5 | 67,1 % | 0 | [psp1000_b5 L194](results/cmpbench/cmpbench_log_psp1000_b5.txt#L194), [psp3008_b5 L194](results/cmpbench/cmpbench_log_psp3008_b5.txt#L194) |
+| дельта-фильтр + LZ4HC | 19,2 | 50,4 % | 0 | [psp1000_b5 L198](results/cmpbench/cmpbench_log_psp1000_b5.txt#L198), [psp3008_b5 L198](results/cmpbench/cmpbench_log_psp3008_b5.txt#L198) |
+| deflate 9, zlib inflate | 12,8 | 49,4 % | 7 КБ + окно 32 КБ | [psp1000_b5 L203](results/cmpbench/cmpbench_log_psp1000_b5.txt#L203), [psp3008_b5 L203](results/cmpbench/cmpbench_log_psp3008_b5.txt#L203) |
+| deflate 9, прошивочный `sceKernelDeflateDecompress` | 10,3 | 49,4 % | — | [psp1000_b5 L205](results/cmpbench/cmpbench_log_psp1000_b5.txt#L205), [psp3008_b5 L205](results/cmpbench/cmpbench_log_psp3008_b5.txt#L205) |
+| zstd 19, окно 64 КБ | 6,6 | 45,1 % | 94 КБ | [psp1000_b5 L200](results/cmpbench/cmpbench_log_psp1000_b5.txt#L200), [psp3008_b5 L200](results/cmpbench/cmpbench_log_psp3008_b5.txt#L200) |
+| LZMA2 6, словарь 256 КБ | 2,05 | 39,5 % | 320 КБ | [psp1000_b5 L204](results/cmpbench/cmpbench_log_psp1000_b5.txt#L204), [psp3008_b5 L204](results/cmpbench/cmpbench_log_psp3008_b5.txt#L204) |
+
+Сколько сырых данных помещается в память, которая обычно остаётся у программы, если держать их сжатыми:
+
+| кодек | размер смеси | сырых данных в **7,5 МиБ** (PSP-1000) | сырых данных в **23,4 МиБ** (PSP-3008) | распаковка МБ/с |
+|---|---|---|---|---|
+| без сжатия | 100 % | 7,5 МиБ | 23,4 МиБ | (`memcpy` 102) |
+| LZ4HC | 57,9 % | **12,9 МиБ** | **40,5 МиБ** | 29 |
+| дельта + LZ4HC | 50,4 % | 14,8 МиБ | 46,5 МиБ | 19 |
+| zstd 19 | 45,1 % | 16,5 МиБ | 51,9 МиБ | 6,6 |
+| LZMA2 | 39,5 % | 18,9 МиБ | 59,3 МиБ | 2,0 |
+
+Свободная память — сколько MEBENCH нашёл свободным при своей куче 16 МиБ: 7638 КБ на PSP-1000
+([mebench_log_psp1000_b11 L6](results/mebench/mebench_log_psp1000_b11.txt#L6)) и 24008 КБ на PSP-3008 ([mebench_log_psp3008_b13 L6](results/mebench/mebench_log_psp3008_b13.txt#L6)); весь пользовательский
+раздел — 24 МиБ / 51 МиБ с дополнительной памятью ARK ([memmap_log_psp1000_b4 L3](results/memmap/memmap_log_psp1000_b4.txt#L3), [memmap_log_psp3008_b1 L3](results/memmap/memmap_log_psp3008_b1.txt#L3)).
+Ёмкость = свободно / размер [I]. Размер — среднее по десяти синтетическим типам данных; по типам от 25 % (записи уровня,
+×4) до 100 % (звук, ×1). Вычесть кэш распакованных блоков (256 КБ в T2) и буферы распаковки.
+
+Загрузка с Memory Stick и разделение работы с Media Engine:
+
+| загрузка 2,5 МБ с Memory Stick | PSP-1000 | PSP-3008 | доказательство |
+|---|---|---|---|
+| сырой файл | 15,5 МБ/с (169 мс) | 14,8 МБ/с | [psp1000_b5 L334](results/cmpbench/cmpbench_log_psp1000_b5.txt#L334), [psp3008_b5 L331](results/cmpbench/cmpbench_log_psp3008_b5.txt#L331) |
+| LZ4HC: прочитать файл, потом распаковать | 13,4 МБ/с (196 мс): **медленнее сырого** | 13,1 | [psp1000_b5 L335](results/cmpbench/cmpbench_log_psp1000_b5.txt#L335), [psp3008_b5 L332](results/cmpbench/cmpbench_log_psp3008_b5.txt#L332) |
+| **LZ4HC: асинхронное чтение внахлёст с распаковкой** | **19,5 МБ/с (134 мс): +26 %** | **18,9** | [psp1000_b5 L336](results/cmpbench/cmpbench_log_psp1000_b5.txt#L336), [psp3008_b5 L333](results/cmpbench/cmpbench_log_psp3008_b5.txt#L333) |
+| zstd 19 внахлёст | 6,4 МБ/с (409 мс) | 6,4 | [psp1000_b5 L338](results/cmpbench/cmpbench_log_psp1000_b5.txt#L338), [psp3008_b5 L335](results/cmpbench/cmpbench_log_psp3008_b5.txt#L335) |
+
+| распаковка LZ4, 40 блоков по 64 КБ | PSP-1000 | PSP-3008 | доказательство |
+|---|---|---|---|
+| CPU один | 30,2 МБ/с | 30,2 МБ/с | [psp1000_b5 L297](results/cmpbench/cmpbench_log_psp1000_b5.txt#L297), [psp3008_b5 L297](results/cmpbench/cmpbench_log_psp3008_b5.txt#L297) |
+| Media Engine один | 29,9 МБ/с | 29,9 МБ/с | [psp1000_b5 L321](results/cmpbench/cmpbench_log_psp1000_b5.txt#L321), [psp3008_b5 L321](results/cmpbench/cmpbench_log_psp3008_b5.txt#L321) |
+| **CPU + Media Engine пополам** | **58,4 МБ/с (1,94×)** | **58,4 МБ/с** | [psp1000_b5 L323](results/cmpbench/cmpbench_log_psp1000_b5.txt#L323), [psp3008_b5 L323](results/cmpbench/cmpbench_log_psp3008_b5.txt#L323) |
+| замедление работы CPU по памяти за это время | +2,9 % | +2,5 % | [psp1000_b5 L327](results/cmpbench/cmpbench_log_psp1000_b5.txt#L327), [psp3008_b5 L327](results/cmpbench/cmpbench_log_psp3008_b5.txt#L327) |
+| окно Media Engine в основную RAM | 0x08000000–0x08FFFFFF | то же | [psp1000_b5 L318](results/cmpbench/cmpbench_log_psp1000_b5.txt#L318), [psp3008_b5 L318](results/cmpbench/cmpbench_log_psp3008_b5.txt#L318) |
+
+- **Берите LZ4 (LZ4HC 9 офлайн) и распаковывайте liblz4.** zstd, deflate и LZMA экономят на 15–32% байт больше, но
+  распаковывают в 2,3–14× медленнее; zstd на этом CPU медленнее даже самой карты памяти.
+- **С карты распаковывайте, пока грузятся следующие блоки** (асинхронное чтение с приоритетом async выше потока загрузки).
+  «Сначала прочитать, потом распаковать» медленнее, чем читать сырой файл.
+- **В RAM сжимайте холодные данные блоками по 4–16 КБ** (промах стоит 116–490 мкс), держите небольшой кэш распакованных
+  блоков для данных, которые используются вместе, а записям меньше 1 КБ давайте общий словарь 32 КБ (текст по 256 Б:
+  88% → 39%).
+- **Не сжимайте** звук (PCM и ADPCM остаются на 91–100%), свизл-текстуры, которые читает графический чип, и всё, что
+  пришлось бы распаковывать каждый кадр.
+- **Media Engine распаковывает так же быстро, как CPU**, поэтому удваивает пропускную способность ценой ~3% CPU — но
+  только для буферов ниже 0x09000000: выделяйте их первыми. Всё выше останавливает Media Engine ошибкой шины.
+
+Полные таблицы, размеры блоков, словари и эффекты кэша: [cmpbench/RESULTS.ru.md](cmpbench/RESULTS.ru.md) и
+[отчёт §11](docs/REPORT.ru.md#11-cmpbench--сжатие-m).
+
 Подробности и все таблицы — в **[полном отчёте](docs/REPORT.ru.md)**.
 Ещё больше практических заметок (замеры графического чипа, память, карта памяти, разгон, ловушки ARK, эмулятор, как делать бенчмарки) —
 в **[docs/OBSERVATIONS.ru.md](docs/OBSERVATIONS.ru.md)**.
@@ -242,11 +351,15 @@ POWERBENCH, другие прогоны (страницы стабильност
 8. **Автоматический mip-уровень графического чипа не смотрит на экран.** Он следует за глубиной и плотностью текселей
    треугольника, поэтому при смещении 0 в обычной перспективе каждая текстура примерно на 2,2 уровня размытее, чем 1:1;
    PPSSPP выбирает уровень иначе и показывает её резкой.
+9. **Media Engine видит только первые 16 МБ основной памяти** (0x08000000–0x08FFFFFF, на PSP-1000 и PSP-3008). Буфер
+   выше останавливает Media Engine ошибкой шины, о которой процессор сообщает с опозданием, на одной из следующих
+   инструкций, поэтому сначала это выглядело как проблема невыровненной записи
+   ([отчёт §11](docs/REPORT.ru.md#11-cmpbench--сжатие-m)).
 
 ## Как запускать
 
 1. Распакуйте архив релиза в корень карты памяти и запустите **GEBENCH**, **MSBENCH**, **MEMBENCH**, **GESAMPV**,
-   **MEBENCH**, **POWERBENCH** или **MEMMAP** из XMB. Перед MEBENCH прочитайте его [замечания о безопасности](mebench/README.md#safety-read-this-before-running-it).
+   **MEBENCH**, **POWERBENCH**, **MEMMAP** или **CMPBENCH** из XMB. Перед MEBENCH прочитайте его [замечания о безопасности](mebench/README.md#safety-read-this-before-running-it).
 2. Дождитесь результатов, ничего не нажимая. Кнопки каждого бенчмарка подписаны на экране и описаны в его README.
 3. На экране результатов нажмите **SELECT** — рядом с программой сохранится скриншот `shotNNN.bmp`.
    Результаты также дописываются в текстовый лог в той же папке.
@@ -257,12 +370,14 @@ POWERBENCH, другие прогоны (страницы стабильност
 | MSBENCH | ~2 мин на прогон; первый прогон ещё создаёт файл на 32 МиБ и 384 мелких, удалить — два раза TRIANGLE | [msbench/README.ru.md](msbench/README.ru.md) |
 | MEMBENCH | 2–4 мин | [membench/README.ru.md](membench/README.ru.md) |
 | GESAMPV | ~15 с | [gesampv/README.ru.md](gesampv/README.ru.md) |
-| MEBENCH | ~1 мин на частоту; часть с Media Engine работает, только если рядом с EBOOT лежит пустой `me_on.txt`; после прогона выключите PSP полностью | [mebench/README.md](mebench/README.md) |
+| MEBENCH | ~1 мин на частоту; часть с Media Engine работает, только если рядом с EBOOT лежит пустой `me_on.txt`; после прогона выключите PSP полностью; заряд батареи держите выше 50% | [mebench/README.md](mebench/README.md) |
 | POWERBENCH | ~13 мин на частоту (четыре фазы по 180 с); для 15-минутного стресс-прогона держите при запуске TRIANGLE | [powerbench/README.md](powerbench/README.md) |
 | MEMMAP | ~15 с, затем страницы результатов; тесты сна и диалогов на странице 8 делаются вручную | [memmap/README.md](memmap/README.md) |
+| CMPBENCH | ~6 мин (первый прогон ещё пишет 5 МБ в `data/`; удалить — два раза TRIANGLE); строки Media Engine и распаковщиков прошивки — только с пустыми `me_on.txt` / `sys_on.txt` рядом с EBOOT; батарея выше 40% или зарядка | [cmpbench/README.ru.md](cmpbench/README.ru.md) |
 
 **Сборка из исходников:** установите [pspdev](https://github.com/pspdev/pspdev) и выполните `make` в папке бенчмарка.
-`./build_release.sh 1.4` собирает все семь программ и упаковывает архив релиза; `./build_release.sh 1.4 dist/PSPBench-1.3.zip`
+Для CMPBENCH ещё нужны исходники zstd 1.5.7 (`ZSTD_SRC=... cmpbench/tools/build_zstd.sh`).
+`./build_release.sh 1.4` собирает все восемь программ и упаковывает архив релиза; `./build_release.sh 1.4 dist/PSPBench-1.3.zip`
 берёт шесть программ из архива 1.3 без изменений и собирает только MEMMAP.
 
 ## Как мы мерили
@@ -272,10 +387,13 @@ POWERBENCH, другие прогоны (страницы стабильност
   Проверка покрытия читает кадр обратно, чтобы убедиться, что треугольники действительно нарисованы.
 - Каждый тест повторяется несколько раз; в таблицах лучший результат и медиана.
 - Реальная частота CPU проверяется фиксированным циклом: при разгоне через ARK функции чтения частоты врут.
-- Шесть программ работают только в пользовательском режиме. MEBENCH забирает Media Engine через kubridge из ARK.
-  Он пишет только в регистры, перечисленные в его README, и никогда не трогает flash, NAND, IdStorage и syscon.
+- Шесть программ работают только в пользовательском режиме. MEBENCH забирает Media Engine через kubridge из ARK;
+  CMPBENCH делает то же записями первой фазы MEBENCH и вызывает через ARK два распаковщика прошивки — только если рядом
+  лежат его файлы-флаги. Оба пишут только в регистры, перечисленные в их README, и никогда не трогают flash, NAND,
+  IdStorage и syscon.
 - Тестовая консоль:
   - PSP-3008, плата TA-095v2, прошивка 6.61 с ARK.
+  - PSP-1000, плата TA-081v2, прошивка 6.61 с ARK-5 (GEBENCH, MEMBENCH, MEMMAP, MSBENCH, MEBENCH, CMPBENCH; [отчёт §10](docs/REPORT.ru.md#10-psp-1000-против-psp-3008-m)).
   - Карта памяти: KIOXIA microSDXC 64 ГБ (UHS-I U1) в адаптере microSD → Memory Stick PRO Duo.
 
 ## Связанные проекты

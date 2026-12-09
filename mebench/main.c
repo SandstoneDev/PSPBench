@@ -1,5 +1,5 @@
 /*
- * MEBENCH - Media Engine benchmark, phase 1 (docs: README.md, results: RESULTS.md).
+ * MEBENCH - Media Engine benchmark, phase 1 + phase 2 (build 12; docs: README.md, results: RESULTS.md).
  *
  * Only numbers from a real PSP count. PPSSPP does not emulate the Media Engine: there this
  * program runs the main-CPU rows only and says so.
@@ -14,6 +14,7 @@
  *
  * The ME part runs only when the file me_on.txt is next to the EBOOT (recovery from any freeze:
  * delete it in a card reader). Without it, or in an emulator: main-CPU rows only.
+ * The T9 eDRAM tests run only when t9_on.txt is next to the EBOOT as well (phase-2 writes E1/G2/G3).
  *
  * Run order:
  *   S   main CPU: dependent-chain timing (its clock), cache-op costs           - before any ME work
@@ -23,10 +24,16 @@
  *   T2  main CPU <-> ME round trips (spin, back-off, delay-thread waits, 4 KB publish)
  *   T3  ME memory: pointer chase, sequential read / write / copy
  *   T4  ME cache-op costs; coherency probes (stale read, lost update)
+ *   T2e how the main CPU should wait for the ME: 5 wait methods x ME jobs of 0 / 50 / 500 us
+ *   T9  (t9_on.txt only) eDRAM sizes: T9b GE registers + getters (read only), T9a ME eDRAM aliasing from
+ *       the ME, T9c (not on a PSP-1000) GE 4 MB switch + VRAM markers + T9a again in GE 4 MB mode
+ *   T9d (always) memory: model, free memory at start; RAM-size bits in the R row
  * Results on screen and appended line by line to mebench_log.txt next to the EBOOT.
  * X (or HOME) after the run: the ME is parked (held in reset), then the program exits.
  *
- * Writes: see me_boot.c (W1-W10). This file writes only its own heap/static memory and the log.
+ * Writes: see me_boot.c (W1-W10, W4' in build 10, G2) and me_work.c (E1). This file writes its own
+ * heap/static memory, the log, and in T9c (G3) two VRAM words at 0x44000000 / 0x44200000 that it
+ * restores right after.
  */
 #include <pspkernel.h>
 #include <pspdebug.h>
@@ -35,6 +42,8 @@
 #include <pspdisplay.h>
 #include <pspiofilemgr.h>
 #include <kubridge.h>
+#include <pspge.h>
+#include <pspsysmem.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -112,8 +121,53 @@ static void say(const char *fmt, ...)
 	}
 }
 
+/* say() that also keeps the line for results page 6 (T9 / T2e) */
+static void say6(const char *fmt, ...)
+{
+	char b[512];
+	va_list ap;
+	va_start(ap, fmt);
+	vsnprintf(b, sizeof b, fmt, ap);
+	va_end(ap);
+	say("%s", b);
+	if (g_res.p6_n < P6_LINES) {
+		char *nl = strchr(b, '\n');
+		if (nl) *nl = 0;
+		snprintf(g_res.p6[g_res.p6_n++], sizeof g_res.p6[0], "%s", b);
+	}
+}
+
 static inline uint32_t now(void) { return sceKernelGetSystemTimeLow(); }
 static inline void sc_sync(void) { __asm__ volatile("sync" ::: "memory"); }
+
+/* build 14, R1 + R2: a snapshot of the 17 sysreg words (reads only, k_regs) with the time since the program
+   started. The full line goes to the log; a results-page line only when a word differs from the first snapshot. */
+static const uint8_t g_r1off[R1_N] = R1_OFFSETS;
+static uint64_t g_t0_us;
+static MeRegs g_r1base;
+static int g_r1have, g_t10_on;
+static void snap(const char *label)
+{
+	MeRegs r;
+	me_boot_read_regs(&r);
+	unsigned ms = (unsigned)((sceKernelGetSystemTimeWide() - g_t0_us) / 1000u);
+	char line[400];
+	int n = snprintf(line, sizeof line, "  [R1 %s, t+%u ms, kcall %d]", label, ms, r.kcall_rc);
+	for (int i = 0; i < R1_N && n < (int)sizeof line - 16; i++)
+		n += snprintf(line + n, sizeof line - n, " %02x:%08x", (unsigned)g_r1off[i], (unsigned)r.sys[i]);
+	say("%s\n", line);
+	if (!g_r1have) { g_r1base = r; g_r1have = 1; return; }
+	char d[200];
+	int m = 0, nd = 0;
+	for (int i = 0; i < R1_N; i++)
+		if (r.sys[i] != g_r1base.sys[i]) {
+			nd++;
+			if (m < (int)sizeof d - 24)
+				m += snprintf(d + m, sizeof d - m, " %02x:%08x>%08x", (unsigned)g_r1off[i], (unsigned)g_r1base.sys[i],
+				              (unsigned)r.sys[i]);
+		}
+	if (nd) say6("  R1 %s (t+%u ms): %d changed:%s\n", label, ms, nd, d);
+}
 
 static int file_exists(const char *name)
 {
@@ -388,6 +442,8 @@ static void test_me_clock(const double *sc_us)
 }
 
 /* ------------------------------------------------------------------ T0: start / park / kernel call */
+static void t0_trace(const char *s) { say("    [T0 trace] %s\n", s); }
+
 static int test_me_start_cycles(void)
 {
 	say("-- T0 ME start / park, 20 cycles (us)\n");
@@ -396,7 +452,11 @@ static int test_me_start_cycles(void)
 	char why[160];
 	for (int i = 0; i < 20; i++) {
 		uint32_t a, b, c;
-		if (!me_boot_start(&g_ctl_mem, why, sizeof why, &a, &b)) {
+		me_boot_set_trace(i < 2 ? t0_trace : NULL);              /* build 12 breadcrumbs: the first two starts */
+		if (i < 2) say("  T0 cycle %d: start\n", i);
+		int ok = me_boot_start(&g_ctl_mem, why, sizeof why, &a, &b);
+		me_boot_set_trace(NULL);
+		if (!ok) {
 			say("  start %d FAILED: %s\n", i, why);
 			return 0;
 		}
@@ -404,7 +464,10 @@ static int test_me_start_cycles(void)
 			say("  park %d NOT acknowledged within 100 ms (ME held in reset anyway)\n", i);
 			return 0;
 		}
-		kc[n] = a; al[n] = b; pk[n] = c; n++;
+		/* cycles 0-1 include log writes in the alive time: kept out of the statistics */
+		say("  T0 cycle %2d: kernel call %u us, alive %u us, parked %u us%s\n", i, (unsigned)a, (unsigned)b, (unsigned)c,
+		    i < 2 ? " (traced, not in the stats)" : "");
+		if (i >= 2) { kc[n] = a; al[n] = b; pk[n] = c; n++; }
 	}
 	sort_u32(kc, n); sort_u32(al, n); sort_u32(pk, n);
 	g_res.t0_kc[0] = kc[0]; g_res.t0_kc[1] = kc[n / 2]; g_res.t0_kc[2] = kc[n - 1];
@@ -570,7 +633,7 @@ static int me_timed5(uint32_t cmd, uint32_t flags, uint32_t a0, uint32_t a1, uin
 	return 1;
 }
 
-/* MB/s from megabytes moved and a time in microseconds (me_timed5 gives us; build 5 divided by us as if seconds) */
+/* MiB/s (2^20 bytes per second) from mebibytes moved and a time in microseconds (me_timed5 gives us) */
 static double mbps(double mb, double us) { return us > 0 ? mb * 1e6 / us : 0.0; }
 
 static void test_memory(void)
@@ -611,13 +674,13 @@ static void test_memory(void)
 	memset(g_a, 0x5A, BUF_BYTES);
 	sceKernelDcacheWritebackInvalidateAll();
 	if (me_timed5(CMD_READ, 0, A, BUF_BYTES, 4, 0, &b, &m, "T3 read"))
-		say("  T3 read 1 MB lw cached:   %.1f MB/s (best %.1f)\n", g_res.t3_rd_c = mbps(4 * mb, m), mbps(4 * mb, b));
+		say("  T3 read 1 MB lw cached:   %.1f MiB/s (best %.1f)\n", g_res.t3_rd_c = mbps(4 * mb, m), mbps(4 * mb, b));
 	if (me_timed5(CMD_READ, 0, AU, BUF_BYTES, 1, 0, &b, &m, "T3 read unc"))
-		say("  T3 read 1 MB lw UNCACHED: %.1f MB/s (best %.1f)\n", g_res.t3_rd_u = mbps(mb, m), mbps(mb, b));
+		say("  T3 read 1 MB lw UNCACHED: %.1f MiB/s (best %.1f)\n", g_res.t3_rd_u = mbps(mb, m), mbps(mb, b));
 	if (me_timed5(CMD_WRITE, 0, A, BUF_BYTES, 4, 1, &b, &m, "T3 write"))
-		say("  T3 write 1 MB cached + hit-writeback: %.1f MB/s (best %.1f)\n", g_res.t3_wr_c = mbps(4 * mb, m), mbps(4 * mb, b));
+		say("  T3 write 1 MB cached + hit-writeback: %.1f MiB/s (best %.1f)\n", g_res.t3_wr_c = mbps(4 * mb, m), mbps(4 * mb, b));
 	if (me_timed5(CMD_WRITE, 0, AU, BUF_BYTES, 4, 0, &b, &m, "T3 write unc"))
-		say("  T3 write 1 MB UNCACHED sw: %.1f MB/s (best %.1f)\n", g_res.t3_wr_u = mbps(4 * mb, m), mbps(4 * mb, b));
+		say("  T3 write 1 MB UNCACHED sw: %.1f MiB/s (best %.1f)\n", g_res.t3_wr_u = mbps(4 * mb, m), mbps(4 * mb, b));
 	memset(g_a, 0x3C, BUF_BYTES);
 	sceKernelDcacheWritebackInvalidateAll();
 	if (me_timed5(CMD_COPY, 0, B, A, BUF_BYTES, 4, &b, &m, "T3 copy")) {
@@ -626,7 +689,7 @@ static void test_memory(void)
 		g_res.t3_cp = mbps(4 * mb, m);
 		g_res.t3_cp_ok = ok;
 		g_res.t3_ok = 1;
-		say("  T3 copy 1 MB RAM->RAM (words, unrolled 16): %.1f MB/s (best %.1f) %s\n", mbps(4 * mb, m), mbps(4 * mb, b),
+		say("  T3 copy 1 MB RAM->RAM (words, unrolled 16): %.1f MiB/s (best %.1f) %s\n", mbps(4 * mb, m), mbps(4 * mb, b),
 		    ok ? "OK" : "BAD");
 	}
 }
@@ -727,6 +790,397 @@ static void test_coherency(void)
 	}
 }
 
+/* ------------------------------------------------------------------ T2e: how the main CPU waits for the ME */
+static void test_wait_methods(void)
+{
+	say6("-- T2e wait for an ME job of 0/50/500 us: issue->seen minus job, us (median/p99, %% under 50)\n");
+	if (g_count_mhz < 1.0) { say6("  skipped: no ME Count rate (T1 did not run)\n"); return; }
+	static const uint32_t job_us[3] = { 0, 50, 500 };
+	static const char *const mname[5] = { "spin", "spin+Delay(0)", "RotateReadyQueue", "spin100+Delay(1)",
+	                                       "vblank-paced" };
+	for (int m = 0; m < 5; m++) {
+		char line[200];
+		int o = snprintf(line, sizeof line, "  %-16s", mname[m]);
+		for (int j = 0; j < 3; j++) {
+			const int N = m == 4 ? 20 : 100;
+			uint32_t d[100];
+			int fast = 0;
+			uint32_t ticks = (uint32_t)(job_us[j] * g_count_mhz);
+			for (int i = 0; i < N; i++) {
+				uint32_t t0 = now();
+				me_issue(CMD_JOB, CF_KEEP_CACHE, ticks, 0, 0, 0, 0);
+				while (C->ack != g_seq) {
+					uint32_t t = now() - t0;
+					if (t > 200000u) { me_dead("T2e"); return; }
+					if (m == 1) sceKernelDelayThread(0);
+					else if (m == 2) sceKernelRotateThreadReadyQueue(0);
+					else if (m == 3 && t > 100u) sceKernelDelayThread(1);
+					else if (m == 4) sceDisplayWaitVblankStart();
+				}
+				uint32_t t = now() - t0;
+				d[i] = t > job_us[j] ? t - job_us[j] : 0;
+				fast += d[i] < 50u;
+			}
+			sort_u32(d, N);
+			g_res.t2e[m][j][0] = d[N / 2];
+			g_res.t2e[m][j][1] = d[(N * 99) / 100];
+			g_res.t2e[m][j][2] = (uint32_t)(fast * 100 / N);
+			o += snprintf(line + o, sizeof line - o, " %5u/%5u %3d%%", (unsigned)d[N / 2], (unsigned)d[(N * 99) / 100], fast * 100 / N);
+		}
+		say6("%s\n", line);
+	}
+	g_res.t2e_ok = 1;
+}
+
+/* ------------------------------------------------------------------ T9: eDRAM sizes */
+static uint32_t g_edram_out[64] __attribute__((aligned(64)));
+static char g_me_why[160];
+
+/* restart the ME after a fault or for the W5'' start (the approved W1-W10 start); 1 = running */
+static int me_restart(const char *what)
+{
+	uint32_t a, b;
+	char lab[96];
+	snprintf(lab, sizeof lab, "before the start (%s)", what);
+	snap(lab);
+	g_me_ok = me_boot_start(&g_ctl_mem, g_me_why, sizeof g_me_why, &a, &b);
+	say6("  ME restarted (%s): %s, W5 stored %u\n", what, g_me_ok ? "running" : g_me_why, (unsigned)me_boot_w5_value());
+	snprintf(lab, sizeof lab, "after the start (%s)", what);
+	snap(lab);
+	return g_me_ok;
+}
+
+/* T9a: ME eDRAM size by aliasing, run from the ME (build 11: one command, restore inside, nothing past 0x3FFFFC).
+   The result buffer is printed even if the ME faults. Returns the verdict (see ui.h). */
+static int edram_aliasing(const char *label, int slot)
+{
+	say6("-- T9a ME eDRAM aliasing (%s; W5 = %u)\n", label, (unsigned)me_boot_w5_value());
+	if (!g_me_ok) { say6("  skipped: ME not running\n"); return 0; }
+	snap("T9a");
+	if (me_run(CMD_EDRAM_PROBE, CF_KEEP_CACHE, 0, 0, 0, 0, 0, 100000u, 1, "T9a probe (ME eDRAM read)") == 0xFFFFFFFFu) {
+		say6("  probe: the ME STALLED or FAULTED reading eDRAM offset 0 - parked\n");
+		g_res.t9_verdict[slot] = 3;
+		return 3;
+	}
+	say6("  probe: eDRAM offset 0 reads %08x\n", (unsigned)C->r0);
+	volatile uint32_t *out = (volatile uint32_t *)UNCACHED(g_edram_out);
+	for (int i = 0; i < 64; i++) out[i] = 0xCCCCCCCCu;
+	sc_sync();
+	uint32_t gap = (uint32_t)(100000.0 * g_count_mhz);                  /* 100 ms between the re-reads */
+	int dead = me_run(CMD_EDRAM_TEST, CF_KEEP_CACHE, (uint32_t)(uintptr_t)out, gap, 0, 0, 0, 1000000u, 1,
+	                  "T9a test") == 0xFFFFFFFFu;
+	/* print what the ME got to write, fault or not (0xCCCCCCCC = never written) */
+	say6("  saved  %08x %08x %08x %08x %08x %08x\n", out[0], out[1], out[2], out[3], out[4], out[5]);
+	say6("  pass A %08x %08x %08x %08x %08x %08x\n", out[6], out[7], out[8], out[9], out[10], out[11]);
+	say6("  pass B %08x %08x %08x %08x %08x %08x\n", out[12], out[13], out[14], out[15], out[16], out[17]);
+	say6("  after restore %08x %08x %08x %08x %08x %08x\n", out[36], out[37], out[38], out[39], out[40], out[41]);
+	if (dead) {
+		say6("  T9a test FAULTED or timed out (see the ME EXCEPTION line); words above as far as written\n");
+		g_res.t9_verdict[slot] = 3;
+		return 3;
+	}
+	uint32_t ra[EDRAM_N_MARK], rb[EDRAM_N_MARK];
+	int okA = 1, okB = 1, zeros = 0, drift = 0, restored = 0;
+	for (int i = 0; i < EDRAM_N_MARK; i++) {
+		ra[i] = out[6 + i];
+		rb[i] = out[12 + i];
+		okA &= ra[i] == (EDRAM_MARK_A | (uint32_t)i);
+		okB &= rb[i] == (EDRAM_MARK_B | (uint32_t)i);
+		zeros += (ra[i] == 0) + (rb[i] == 0);
+		for (int k = 0; k < 3; k++) drift += out[18 + k * 6 + i] != rb[i];
+		restored += out[36 + i] == out[i];
+	}
+	/* 2 MB, decoded mod 2 MB: pass A ascending leaves 0x200000/0x300000/0x3FFFFC on top of 0/0x100000/0x1FFFFC,
+	   pass B descending leaves the opposite */
+	int two = ra[0] == (EDRAM_MARK_A | 2) && ra[1] == (EDRAM_MARK_A | 3) && ra[4] == (EDRAM_MARK_A | 5) &&
+	          rb[2] == (EDRAM_MARK_B | 0) && rb[3] == (EDRAM_MARK_B | 1) && rb[5] == (EDRAM_MARK_B | 4);
+	int v;
+	const char *txt;
+	if (okA && okB) { v = 4; txt = "4 MB (6 distinct markers; 0x400000 is a bus error, b10)"; }
+	else if (two) { v = 2; txt = "2 MB (0x200000 aliases 0, 0x300000 aliases 0x100000)"; }
+	else if (zeros == 2 * EDRAM_N_MARK) { v = 7; txt = "INACTIVE: reads 0, ignores writes"; }
+	else { v = 6; txt = "UNCLEAR (see the raw words)"; }
+	g_res.t9_verdict[slot] = v;
+	say6("  ME eDRAM: %s; drift %d/18; restored %d/6\n", txt, drift, restored);
+	return v;
+}
+
+/* T9a with W5 = 6; if it reads only zeros: once more with W5'' = 7 (owner-approved, one start), then back to W5 = 6 */
+__attribute__((noinline)) static void edram_with_w5pp(const char *label, int slot)
+{
+	int v = edram_aliasing(label, slot);
+	if (v == 3) { me_restart("after the T9a fault"); return; }
+	if (v != 7) return;
+	say6("-- W5'': the eDRAM read only zeros with W5 = 6 - one start with 0xBC100050 = 7, T9a only\n");
+	if (me_boot_running()) me_boot_stop(100, 0);
+	g_me_ok = 0;
+	if (!me_boot_arm_w5(W5_T9A)) { say6("  W5'' refused (already used)\n"); me_restart("W5 = 6"); return; }
+	if (!me_restart("W5'' = 7")) return;
+	int v2 = edram_aliasing("W5'' = 7", 2);
+	if (me_boot_running()) me_boot_stop(100, 0);                     /* park after the W5'' T9a */
+	g_me_ok = 0;
+	say6("  W5'' T9a done (verdict %d); ME parked; back to W5 = 6\n", v2);
+	me_restart("back to W5 = 6");
+}
+
+static void test_edram(int model)
+{
+	char why[96];
+	say6("-- T9b GE eDRAM (reads): BD400008 %08x  BD400400 %08x  user GetSize %08x\n",
+	     (unsigned)g_res.regs0.ge_hw_size, (unsigned)g_res.regs0.ge_en_size, (unsigned)sceGeEdramGetSize());
+	int ge = me_boot_ge_init(why, sizeof why);
+	if (ge) {
+		int hw = me_boot_ge(0, 0), sz = me_boot_ge(1, 0);
+		g_res.t9_ge_hw = hw;
+		say6("  sceGe_driver: GetHwSize %08x  GetSize %08x (slim firmware hard-codes HwSize 4 MB)\n", (unsigned)hw,
+		     (unsigned)sz);
+	} else {
+		say6("  sceGe_driver getters: %s\n", why);
+	}
+	edram_with_w5pp("GE 2 MB mode", 0);
+}
+
+static int live_point(const char *label, uint32_t seed);
+
+/* T9c (build 13: run LAST, after T10): the GE 4 MB round trip with its VRAM markers, T9a in GE 4 MB mode (W5 = 6) */
+static void test_edram_t9c(int model)
+{
+	char why[96];
+	if (model == 0) { say6("-- T9c skipped: PSP-1000 (the firmware refuses a 4 MB GE eDRAM)\n"); return; }
+	if (!me_boot_ge_init(why, sizeof why)) { say6("-- T9c skipped: %s\n", why); return; }
+	if (me_boot_running()) me_boot_stop(100, 0);                     /* T9c's T9a uses W5 = 6 */
+	g_me_ok = 0;
+	me_restart("W5 = 6 for T9c");
+	/* build 14: liveness right after the restart and again after SetSize(4 MB), so a change can be pinned on the
+	   start or on the GE call (E5 4 KB fill + check at offset 0, as P0-P4; only with t10_on.txt) */
+	if (g_t10_on && g_me_ok) live_point("T9c-0 after the restart, before SetSize(4 MB)", 0x60606060u);
+	int rc = me_boot_ge(2, 0x400000u);                                       /* G2 */
+	unsigned gs = sceGeEdramGetSize();
+	say6("-- T9c sceGeEdramSetSize(4 MB) rc %08x, GetSize %08x\n", (unsigned)rc, gs);
+	if (g_t10_on && g_me_ok) live_point("T9c-1 after SetSize(4 MB), before the VRAM markers", 0x61616161u);
+	if (gs == 0x400000u) {
+		volatile uint32_t *v0 = (volatile uint32_t *)0x44000000u, *v2 = (volatile uint32_t *)0x44200000u;   /* G3 */
+		uint32_t o0 = *v0, o2 = *v2;
+		*v0 = 0x6E3A0000u;
+		*v2 = 0x6E3B0002u;
+		sc_sync();
+		uint32_t r0 = *v0, r2 = *v2;
+		*v2 = o2;                                                            /* restore, upper first */
+		*v0 = o0;
+		sc_sync();
+		int real = r0 == 0x6E3A0000u && r2 == 0x6E3B0002u;
+		g_res.t9_vram4 = real ? 1 : 2;
+		say6("  VRAM +0 reads %08x, +2 MB reads %08x: %s; restored %s\n", (unsigned)r0, (unsigned)r2,
+		     real ? "4 MB GE eDRAM, upper 2 MB is real memory" : "upper 2 MB ALIASES the lower (not 4 MB)",
+		     (*v0 == o0 && *v2 == o2) ? "yes" : "NO");
+		int v = edram_aliasing("GE 4 MB mode", 1);                         /* W5 = 6 only */
+		if (v == 3) me_restart("after the T9a fault");
+	}
+	rc = me_boot_ge(2, 0x200000u);                                           /* G2: back to 2 MB */
+	say6("  sceGeEdramSetSize(2 MB) rc %08x, GetSize %08x\n", (unsigned)rc, (unsigned)sceGeEdramGetSize());
+}
+
+/* ------------------------------------------------------------------ T10 (build 12): the ME's own eDRAM as memory
+   Owner-approved writes: W5''' (one ME start with 0xBC100050 = 7 for this block), E5 (the ME writes its own eDRAM,
+   whole window: 4 MB on a PSP-2000+, 2 MB on a PSP-1000), G2/G3' (slim only: GE 4 MB mode + four VRAM marker words
+   in the upper 2 MB while the ME fills its eDRAM, restored, back to 2 MB). Runs only with t10_on.txt. */
+static uint32_t eop(uint32_t op, uint32_t off, uint32_t bytes, uint32_t arg, uint32_t ef, uint32_t cf,
+                    uint32_t timeout_us, const char *what)
+{
+	return me_run(CMD_EDRAM_OPS, cf, op, off, bytes, arg, ef, timeout_us, 1, what);
+}
+
+/* median of 5 runs of one eDRAM op, us by the ME Count (0 = the ME died) */
+static double eop_us5(uint32_t op, uint32_t off, uint32_t bytes, uint32_t arg, uint32_t ef, const char *what)
+{
+	double r[5];
+	for (int k = 0; k < 5; k++) {
+		if (eop(op, off, bytes, arg, ef, 0, 3000000u, what) == 0xFFFFFFFFu) return 0;
+		r[k] = ticks_us(C->count_end - C->count_start);
+	}
+	sort_d(r, 5);
+	return r[2];
+}
+
+static void t10_trace(const char *s) { say("  [start trace] %s\n", s); }
+
+__attribute__((noinline)) static void test_edram_mem(int model)
+{
+	const uint32_t W = model == 0 ? 0x200000u : 0x400000u;              /* the window measured in T9 / build 10-11 */
+	say6("-- T10 ME eDRAM as memory (window %u KB, model %d): one start with W5''' = 7\n", (unsigned)(W >> 10), model);
+	if (me_boot_running()) me_boot_stop(100, 0);
+	g_me_ok = 0;
+	if (!me_boot_arm_w5(W5_T10)) { say6("  W5''' refused (already used)\n"); return; }   /* W5''' #1 */
+	me_boot_set_trace(t10_trace);
+	me_restart("W5''' = 7");
+	me_boot_set_trace(NULL);
+	if (!g_me_ok) return;
+	/* live? 4 KB pattern at offset 0, uncached */
+	if (eop(EOP_FILL, 0, 4096, 0x11111111u, EF_UNCACHED, 0, 100000u, "T10 live fill") == 0xFFFFFFFFu ||
+	    eop(EOP_CHECK, 0, 4096, 0x11111111u, EF_UNCACHED, 0, 100000u, "T10 live check") == 0xFFFFFFFFu)
+		return;
+	snap("T10 first check");
+	/* build 14 (R3): if not live, check again after 100 ms, 1 s and 5 s more - does it come up late? */
+	static const uint32_t again_us[3] = { 100000u, 1000000u, 5000000u };
+	uint32_t wrong = C->r0;
+	for (int k = 0; wrong && k < 3; k++) {
+		say6("  eDRAM not live (%u of 1024 words wrong); again after %u ms\n", (unsigned)wrong,
+		     (unsigned)(again_us[k] / 1000u));
+		sceKernelDelayThread(again_us[k]);
+		uint32_t seed = 0x12121212u + 0x01010101u * (uint32_t)k;
+		if (eop(EOP_FILL, 0, 4096, seed, EF_UNCACHED, 0, 100000u, "T10 re-check fill") == 0xFFFFFFFFu ||
+		    eop(EOP_CHECK, 0, 4096, seed, EF_UNCACHED, 0, 100000u, "T10 re-check check") == 0xFFFFFFFFu)
+			return;
+		wrong = C->r0;
+	}
+	if (wrong) {
+		say6("  eDRAM NOT live with W5 = 7 (%u of 1024 words wrong; 4 checks over 6.1 s) - T10 stopped\n",
+		     (unsigned)wrong);
+		return;
+	}
+	say6("  eDRAM live (4 KB pattern OK)\n");
+
+	/* latency: pointer chase, one dependent load per 64 B line, by the ME Count */
+	static const uint32_t sizes[5] = { 4096, 16384, 65536, 1048576, 0 };
+	for (int u = 0; u < 2; u++) {
+		for (int s = 0; s < 5; s++) {
+			uint32_t bytes = sizes[s] ? sizes[s] : W;
+			if (u && bytes != 16384) continue;
+			uint32_t ef = u ? EF_UNCACHED : 0;
+			if (me_run(CMD_NOP, 0, 0, 0, 0, 0, 0, 100000u, 1, "T10 flush") == 0xFFFFFFFFu) return;
+			if (eop(EOP_CHASE_BUILD, 0, bytes, 0, ef, 0, 3000000u, "T10 chase build") == 0xFFFFFFFFu) return;
+			uint32_t first = C->r0;
+			if (!first) { say6("  chase build refused (err %u)\n", (unsigned)C->err); return; }
+			if (me_run(CMD_CHASE, CF_KEEP_CACHE, first, bytes / 64u, 0, 0, 0, 3000000u, 1, "T10 warm") == 0xFFFFFFFFu)
+				return;
+			uint32_t steps = u ? 100000u : bytes <= 65536 ? 1000000u : 200000u;
+			double r[5];
+			for (int k = 0; k < 5; k++) {
+				if (me_run(CMD_CHASE, CF_KEEP_CACHE, first, steps, 0, 0, 0, 3000000u, 1, "T10 chase") == 0xFFFFFFFFu)
+					return;
+				r[k] = ticks_us(C->count_end - C->count_start) * 1000.0 / steps;
+			}
+			sort_d(r, 5);
+			if (u) g_res.t10_lat_u = r[2]; else g_res.t10_lat[s] = r[2];
+			say6("  chase %s %7u B: %.1f ns per load (%.1f cycles)\n", u ? "UNCACHED" : "cached  ", (unsigned)bytes, r[2],
+			     r[2] * g_count_mhz / 1000.0);
+		}
+	}
+	me_run(CMD_NOP, 0, 0, 0, 0, 0, 0, 100000u, 1, "T10 flush");
+
+	/* bandwidth: 1 MB inside the eDRAM, and copies to / from main RAM (MiB/s, median of 5) */
+	const double mb = 1.0;
+	double t;
+	t = eop_us5(EOP_READ, 0, 0x100000u, 4, 0, "T10 read c");
+	g_res.t10_bw[0] = mbps(4 * mb, t);
+	t = eop_us5(EOP_READ, 0, 0x100000u, 1, EF_UNCACHED, "T10 read u");
+	g_res.t10_bw[1] = mbps(mb, t);
+	t = eop_us5(EOP_WRITE, 0, 0x100000u, 4, 0, "T10 write c");
+	g_res.t10_bw[2] = mbps(4 * mb, t);
+	t = eop_us5(EOP_WRITE, 0, 0x100000u, 4, EF_UNCACHED, "T10 write u");
+	g_res.t10_bw[3] = mbps(4 * mb, t);
+	sceKernelDcacheWritebackInvalidateAll();
+	t = eop_us5(EOP_COPY_FROM_RAM, 0, 0x100000u, (uint32_t)(uintptr_t)g_a, 0, "T10 copy in");
+	g_res.t10_bw[4] = mbps(mb, t);
+	t = eop_us5(EOP_COPY_TO_RAM, 0, 0x100000u, (uint32_t)(uintptr_t)g_b, 0, "T10 copy out");
+	g_res.t10_bw[5] = mbps(mb, t);
+	if (!g_me_ok) return;
+	say6("  1 MB, MiB/s: read cached %.1f, uncached %.1f; write cached+WB %.1f, uncached %.1f\n", g_res.t10_bw[0],
+	     g_res.t10_bw[1], g_res.t10_bw[2], g_res.t10_bw[3]);
+	say6("  copy main RAM -> eDRAM %.1f, eDRAM -> main RAM %.1f (cached + hit-writeback)\n", g_res.t10_bw[4],
+	     g_res.t10_bw[5]);
+
+	/* 5-second check: the whole window filled, left alone 5 s, compared (background rewriting?) */
+	if (eop(EOP_FILL, 0, W, 0x5EED1234u, EF_UNCACHED, 0, 3000000u, "T10 fill") == 0xFFFFFFFFu) return;
+	sceKernelDelayThread(5000000);
+	if (eop(EOP_CHECK, 0, W, 0x5EED1234u, EF_UNCACHED, 0, 3000000u, "T10 check") == 0xFFFFFFFFu) return;
+	g_res.t10_drift = C->r0;
+	say6("  whole %u KB after 5 s: %u words changed%s%08x\n", (unsigned)(W >> 10), (unsigned)C->r0,
+	     C->r0 ? ", first at offset " : " (none) ", C->r0 ? (unsigned)C->r1 : 0u);
+	g_res.t10_ok = 1;
+
+}
+
+/* build 13: one liveness point. 4 KB fill + check at eDRAM offset 0 (E5, uncached), the first word read back,
+   and the approved E3 register reads. Returns 1 if the ME eDRAM holds data. */
+static int live_point(const char *label, uint32_t seed)
+{
+	MeRegs r;
+	me_boot_read_regs(&r);
+	snap(label);
+	int ok = eop(EOP_FILL, 0, 4096, seed, EF_UNCACHED, 0, 100000u, "T10 point fill") != 0xFFFFFFFFu &&
+	         eop(EOP_CHECK, 0, 4096, seed, EF_UNCACHED, 0, 100000u, "T10 point check") != 0xFFFFFFFFu;
+	uint32_t wrong = ok ? C->r0 : 0xFFFFFFFFu;
+	uint32_t w0 = 0xFFFFFFFFu;
+	if (ok && me_run(CMD_EDRAM_PROBE, CF_KEEP_CACHE, 0, 0, 0, 0, 0, 100000u, 1, "T10 point word") != 0xFFFFFFFFu)
+		w0 = C->r0;
+	int live = ok && wrong == 0;
+	say6("  %s: eDRAM %s (%u/1024 wrong, word 0 %08x, expected %08x); BC100050 %08x BC100040 %08x BD400008 %08x "
+	     "BD400400 %08x\n", label, live ? "LIVE" : "DEAD", (unsigned)wrong, (unsigned)w0, (unsigned)seed,
+	     (unsigned)r.busclk_50, (unsigned)r.ramsize_40, (unsigned)r.ge_hw_size, (unsigned)r.ge_en_size);
+	return live;
+}
+
+/* build 13 (owner-approved): ONE more W5''' start, only if the eDRAM is dead after the GE round trip */
+__attribute__((noinline)) static void t10_revive_after_ge(void)
+{
+	me_boot_mark_dead_after_ge();
+	say6("  eDRAM dead after the GE round trip: one more start with W5''' = 7\n");
+	if (me_boot_running()) me_boot_stop(100, 0);
+	g_me_ok = 0;
+	if (!me_boot_arm_w5(W5_T10_REVIVE)) { say6("  second W5''' refused\n"); return; }
+	if (!me_restart("W5''' = 7, second")) return;
+	int live = live_point("P4 after a fresh W5''' start", 0x4E4E4E4Eu);
+	g_res.t10_revive = live ? 1 : 2;
+	say6("  -> %s\n", live ? "a fresh 7-start brings the eDRAM back (the GE switch only affects the running ME)"
+	                       : "still DEAD: the GE size switch disables the ME eDRAM until something else resets it");
+}
+
+/* T10 independence from the GE's 4 MB mode (slim only): G2 + G3', instrumented at four points */
+static void test_edram_independence(int model)
+{
+	const uint32_t W = 0x400000u;
+	say6("-- T10 independence: GE 4 MB mode vs the ME eDRAM (W5 = %u)\n", (unsigned)me_boot_w5_value());
+	if (model == 0) { say6("  skipped: PSP-1000 (no 4 MB GE mode)\n"); return; }
+	if (!g_me_ok) { say6("  skipped: ME not running\n"); return; }
+	char why[96];
+	if (!me_boot_ge_init(why, sizeof why)) { say6("  skipped: %s\n", why); return; }
+	g_res.t10_pt[0] = live_point("P0 before SetSize(4 MB)", 0x50505050u) ? 1 : 2;
+	int rc = me_boot_ge(2, 0x400000u);                                       /* G2 */
+	say6("  sceGeEdramSetSize(4 MB) rc %08x, GetSize %08x\n", (unsigned)rc, (unsigned)sceGeEdramGetSize());
+	g_res.t10_pt[1] = live_point("P1 after SetSize(4 MB)", 0x51515151u) ? 1 : 2;
+	if (sceGeEdramGetSize() == 0x400000u) {
+		static const uint32_t vw[4] = { 0x44200000u, 0x44280000u, 0x44300000u, 0x443FFFFCu };   /* G3' */
+		uint32_t orig[4];
+		volatile uint32_t *v[4];
+		for (int i = 0; i < 4; i++) { v[i] = (volatile uint32_t *)vw[i]; orig[i] = *v[i]; *v[i] = 0x6E3C0000u | (uint32_t)i; }
+		sc_sync();
+		int ok_fill = eop(EOP_FILL, 0, W, 0x1DE7A5EDu, EF_UNCACHED, 0, 3000000u, "T10 indep fill") != 0xFFFFFFFFu;
+		int vram1 = 0;
+		for (int i = 0; i < 4; i++) vram1 += *v[i] == (0x6E3C0000u | (uint32_t)i);
+		for (int i = 0; i < 4; i++) *v[i] = 0x6E3D0000u | (uint32_t)i;
+		sc_sync();
+		int ok_chk = ok_fill && eop(EOP_CHECK, 0, W, 0x1DE7A5EDu, EF_UNCACHED, 0, 3000000u, "T10 indep check") != 0xFFFFFFFFu;
+		uint32_t me_bad = ok_chk ? C->r0 : 0xFFFFFFFFu;
+		int vram2 = 0;
+		for (int i = 0; i < 4; i++) vram2 += *v[i] == (0x6E3D0000u | (uint32_t)i);
+		for (int i = 3; i >= 0; i--) *v[i] = orig[i];                        /* restore */
+		sc_sync();
+		int restored = 0;
+		for (int i = 0; i < 4; i++) restored += *v[i] == orig[i];
+		g_res.t10_indep = vram1 == 4 && vram2 == 4 && me_bad == 0 ? 1 : 2;
+		say6("  VRAM markers kept %d/4 and %d/4, ME pattern errors %u -> %s; VRAM restored %d/4\n", vram1, vram2,
+		     (unsigned)me_bad, g_res.t10_indep == 1 ? "INDEPENDENT memories" : "interference or dead eDRAM (see P1/P2)",
+		     restored);
+		g_res.t10_pt[2] = live_point("P2 after the VRAM marker phase", 0x52525252u) ? 1 : 2;
+	}
+	rc = me_boot_ge(2, 0x200000u);                                           /* G2: back to 2 MB */
+	say6("  sceGeEdramSetSize(2 MB) rc %08x, GetSize %08x\n", (unsigned)rc, (unsigned)sceGeEdramGetSize());
+	int live3 = live_point("P3 after SetSize(2 MB)", 0x53535353u);
+	g_res.t10_pt[3] = live3 ? 1 : 2;
+	if (!live3) t10_revive_after_ge();
+}
+
 /* ------------------------------------------------------------------ main */
 static uint32_t wait_buttons(uint32_t mask)
 {
@@ -784,13 +1238,25 @@ int main(int argc, char **argv)
 	g_res.getter_cpu = scePowerGetCpuClockFrequencyInt();
 	g_res.getter_bus = scePowerGetBusClockFrequencyInt();
 	g_res.me_state = emu ? MES_EMULATOR : gate ? MES_FAILED : MES_NO_GATE;
-	say("==== MEBENCH phase 1, build %d ====\n", BUILD_NUM);
+	int t9 = file_exists("t9_on.txt"), t10 = file_exists("t10_on.txt");
+	g_t10_on = t10;
+	g_t0_us = sceKernelGetSystemTimeWide();
+	say("==== MEBENCH phase 1 + phase 2 (T2e, T9, T10 ME eDRAM; build 13 order + R1 snapshots), build %d ====\n",
+	    BUILD_NUM);
+	say("system time at start: %u.%03u s (kernel timer; a cold/warm hint only)\n", (unsigned)(g_t0_us / 1000000u),
+	    (unsigned)(g_t0_us / 1000u % 1000u));
 	say("clock request %s -> rc %08x\n", clk, (unsigned)clk_rc);
 	say("model %d  fw %08x  clock %s  getters cpu %d bus %d  battery %d%% %s\n", kuKernelGetModel(),
 	    (unsigned)sceKernelDevkitVersion(), clk, scePowerGetCpuClockFrequencyInt(), scePowerGetBusClockFrequencyInt(),
 	    scePowerGetBatteryLifePercent(), scePowerIsPowerOnline() ? "AC" : "battery");
 	say("stub %d bytes (limit 512)  ME %s\n", me_boot_stub_bytes(),
 	    emu ? "OFF: emulator" : gate ? "ON (me_on.txt found)" : "OFF: no me_on.txt next to the EBOOT");
+	say("T9 eDRAM tests %s; T10 ME eDRAM memory tests %s\n", t9 ? "ON (t9_on.txt found)" : "OFF (no t9_on.txt)",
+	    t10 ? "ON (t10_on.txt found)" : "OFF (no t10_on.txt)");
+	g_res.free_total_kb = (unsigned)(sceKernelTotalFreeMemSize() / 1024);
+	g_res.free_max_kb = (unsigned)(sceKernelMaxFreeMemSize() / 1024);
+	say6("-- T9d memory: model %d (0 = PSP-1000)  free %u KB total, largest block %u KB at start\n", g_res.model,
+	     g_res.free_total_kb, g_res.free_max_kb);
 #ifdef MEBENCH_MUTATE
 	say("MUTATION BUILD: every 'rule followed' probe must read BAD\n");
 #endif
@@ -815,8 +1281,11 @@ int main(int argc, char **argv)
 	}
 
 	int want_me = gate && !emu;
-	if (want_me && !scePowerIsPowerOnline() && scePowerGetBatteryLifePercent() < 50) {
-		say("Battery below 50%% and no AC: X = run the ME part anyway, O = skip it\n");
+	int batt = scePowerGetBatteryLifePercent();
+	if (want_me && ((!scePowerIsPowerOnline() && batt < 50) || batt < 40)) {
+		/* build 12: below 40 % even on AC (a PSP-1000 powered off at 21 % during the first ME start) */
+		say("Battery %d%%%s: X = run the ME part anyway, O = skip it\n", batt,
+		    scePowerIsPowerOnline() ? " (below 40 percent, even on AC)" : " and no AC");
 		want_me = wait_buttons(PSP_CTRL_CROSS | PSP_CTRL_CIRCLE) == PSP_CTRL_CROSS;
 		if (!want_me) g_res.me_state = MES_SKIPPED;
 	}
@@ -828,6 +1297,10 @@ int main(int argc, char **argv)
 		say("-- R clock registers (read only): kcall %d  BC1000FC %08x  BC100068 %08x  BC200000 %08x  "
 		    "BC200004 %08x  BC200008 %08x  BC10004C %08x\n", r.kcall_rc, (unsigned)r.pll_fc, (unsigned)r.pll_68,
 		    (unsigned)r.div0, (unsigned)r.div1, (unsigned)r.div2, (unsigned)r.reset_4c);
+		say6("-- R/E3 (read only, before the takeover): BC100040 %08x (RAM bits %u: 1 = 32 MB, 2 = 64 MB)  "
+		     "BC100050 %08x  BD400008 %08x  BD400400 %08x\n", (unsigned)r.ramsize_40, (unsigned)(r.ramsize_40 & 3u),
+		     (unsigned)r.busclk_50, (unsigned)r.ge_hw_size, (unsigned)r.ge_en_size);
+		snap("before the takeover (baseline)");
 		me_boot_power_init();
 		if (test_me_start_cycles()) {
 			char why[160];
@@ -840,11 +1313,32 @@ int main(int argc, char **argv)
 				say("ME running: 0xBC100040 was %08x, 0xBC100050 was %08x (as the ME read them); "
 				    "0xBC10004C before the first start %08x; scePowerLock %d\n", (unsigned)r40, (unsigned)r50,
 				    (unsigned)me_boot_reset_reg_seen(), me_boot_power_lock_rc());
+				uint32_t cfg = C->config;
+				g_res.me_config = cfg;
+				/* R4000-style Config: I-cache size field bits 11:9, D-cache bits 8:6; index range = 2048 << field
+				   (as Sony's ME boot code computes it); our stub and me_work.c assume 8192 (16 KB, 2-way) */
+				uint32_t ic = 2048u << ((cfg >> 9) & 7u), dc = 2048u << ((cfg >> 6) & 7u);
+				g_res.me_cache_ok = ic == 8192u && dc == 8192u;
+				say6("ME: W4' wrote %u to 0xBC100040; Config %08x -> I %u / D %u bytes of index range (expected 8192)%s\n",
+				     (unsigned)me_boot_w4_value(), (unsigned)cfg, (unsigned)ic, (unsigned)dc,
+				     g_res.me_cache_ok ? "" : "  CACHE ROWS INVALID");
+				MeRegs m;
+				me_boot_read_regs(&m);
+				say6("-- E3 while the ME runs: BC100040 %08x  BC100050 %08x  BD400008 %08x  BD400400 %08x\n",
+				     (unsigned)m.ramsize_40, (unsigned)m.busclk_50, (unsigned)m.ge_hw_size, (unsigned)m.ge_en_size);
 			}
 			test_me_clock(sc_us);
 			if (g_me_ok) test_roundtrips();
 			if (g_me_ok) test_memory();
 			if (g_me_ok) test_coherency();
+			if (g_me_ok) test_wait_methods();
+			/* build 13 order: T9b + T9a (GE 2 MB, W5'') -> T10 measurements (W5''') -> T10 independence (GE round
+			   trip, four liveness points, conditional second W5''') -> T9c (its own GE round trip) last */
+			if (g_me_ok && t9) test_edram(g_res.model);
+			else if (t9) say6("-- T9 skipped: the ME is not running\n");
+			if (g_me_ok && t10) { test_edram_mem(g_res.model); test_edram_independence(g_res.model); }
+			else if (t10) say6("-- T10 skipped: the ME is not running\n");
+			if (t9) test_edram_t9c(g_res.model);
 			if (g_me_ok && g_res.t1_ok && g_res.t2_ok && g_res.t3_ok && g_res.t4_ok) g_res.me_state = MES_RAN;
 			if (g_me_ok) {
 				uint32_t ack;
@@ -853,6 +1347,7 @@ int main(int argc, char **argv)
 				    a2 ? "acknowledged" : "NOT acknowledged", ack, (unsigned)me_boot_power_parks());
 			}
 		}
+		snap("at the end, ME held in reset");
 		me_boot_read_regs(&r);
 		g_res.regs1 = r;
 		say("-- R after: BC1000FC %08x  BC100068 %08x  BC200000 %08x  BC200004 %08x  BC200008 %08x  BC10004C %08x\n",

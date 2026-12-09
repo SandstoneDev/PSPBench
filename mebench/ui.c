@@ -6,6 +6,7 @@
  *   page 3  T0 start/park, T2 handoff
  *   page 4  T3 ME memory
  *   page 5  T4 cache ops + coherency probes, S2 main-CPU cache ops, clock registers
+ *   page 6-8 build 10+: T9d memory, E3 registers, T2e wait methods, T9 eDRAM sizes, T10 ME eDRAM (logged lines)
  *
  * L/R page, SELECT = screenshot (shotNNN.bmp next to the EBOOT), X = exit (HOME also exits).
  * Text: pspDebugScreen on the 8888 frame buffer at 0x44000000 (stride 512). Large digits: the same
@@ -38,7 +39,7 @@ extern unsigned char msx[];                 /* libpspdebug's 8x8 font, 8 bytes p
 #define BUF_W     512
 #define SCR_W     480
 #define SCR_H     272
-#define NPAGES    5
+#define NPAGES    8
 #define WHITE     0xFFFFFFFFu
 #define GREEN     0xFF00FF00u
 #define YELLOW    0xFF00FFFFu
@@ -139,13 +140,33 @@ static void page_summary(void)
 		   num(a, g_res.t2_nop_us, 2), num(b, g_res.t2_echo[0][0], 2), g_res.t2_pub[1][0]);
 	y++;
 	if (g_res.t3_ok)
-		at(0, y, WHITE, "T3 RAM load %s ns, read %s MB/s, copy %s MB/s", num(a, g_res.t3_chase[4][0], 0),
+		at(0, y, WHITE, "T3 RAM load %s ns, read %s MiB/s, copy %s MiB/s", num(a, g_res.t3_chase[4][0], 0),
 		   num(b, g_res.t3_rd_c, 0), num(c, g_res.t3_cp, 0));
 	y++;
 	if (g_res.t4_probe_ok) {
 		int ok = g_res.t4_p1[1] == 0 && g_res.t4_p2[1] == 0;
 		at(0, y, ok ? GREEN : RED, "T4 coherency rules: %s (stale %u, lost %u when broken)", ok ? "OK" : "BAD",
 		   g_res.t4_p1[0], g_res.t4_p2[0]);
+	}
+	y++;
+	if (g_res.t9_verdict[0]) {
+		static const char *const vt[8] = { "-", "not memory", "2 MB", "FAULT", "4 MB", ">= 4 MB", "unclear",
+		                                   "inactive" };
+		at(0, y, CYAN, "T9 ME eDRAM %s (W5''=7: %s, GE 4MB: %s) VRAM 4 MB: %s", vt[g_res.t9_verdict[0] % 8],
+		   vt[g_res.t9_verdict[2] % 8], vt[g_res.t9_verdict[1] % 8],
+		   g_res.t9_vram4 == 1 ? "yes" : g_res.t9_vram4 == 2 ? "NO" : "-");
+	}
+	y++;
+	if (g_res.t10_ok)
+		at(0, y, CYAN, "T10 ME eDRAM load %s ns (RAM %s), read %s MiB/s, 5 s drift %u, indep %s",
+		   num(a, g_res.t10_lat[4], 0), num(b, g_res.t3_chase[4][0], 0), num(c, g_res.t10_bw[0], 0),
+		   (unsigned)g_res.t10_drift, g_res.t10_indep == 1 ? "OK" : g_res.t10_indep == 2 ? "NO" : "-");
+	y++;
+	if (g_res.t10_pt[0]) {
+		static const char lp[3] = { '-', 'L', 'D' };
+		at(0, y, CYAN, "T10 eDRAM live P0..P3 (4MB on/off): %c %c %c %c  revive: %s", lp[g_res.t10_pt[0] % 3],
+		   lp[g_res.t10_pt[1] % 3], lp[g_res.t10_pt[2] % 3], lp[g_res.t10_pt[3] % 3],
+		   g_res.t10_revive == 1 ? "back" : g_res.t10_revive == 2 ? "still dead" : "-");
 	}
 	y += 2;
 	at(0, y++, GREY, "main CPU addu: %s MHz (getter %d) - the ME figure", num(a, g_res.sc_mhz, 2), g_res.getter_cpu);
@@ -220,7 +241,7 @@ static void page_memory(void)
 	for (int i = 0; i < 6; i++)
 		at(0, 5 + i, WHITE, "  %-16s                    %7s %7s", sz[i], num(a, g_res.t3_chase[i][0], 1),
 		   num(b, g_res.t3_chase[i][1], 1));
-	at(0, 12, CYAN, "1 MB, ME alone (MB/s, median of 5)");
+	at(0, 12, CYAN, "1 MB, ME alone (MiB/s, median of 5)");
 	at(0, 13, WHITE, "  read  lw cached                       %7s", num(a, g_res.t3_rd_c, 1));
 	at(0, 14, WHITE, "  read  lw UNCACHED                     %7s", num(a, g_res.t3_rd_u, 1));
 	at(0, 15, WHITE, "  write cached + hit-writeback          %7s", num(a, g_res.t3_wr_c, 1));
@@ -270,6 +291,30 @@ static void page_cache(void)
 	}
 }
 
+/* pages 6-7: the T9d / E3 / T2e / T9 lines as logged, wrapped at 60 columns, 29 rows per page */
+static void page_lines(int part)
+{
+	header(part ? "T9 / T10 (cont.)" : "T2e / T9 / T10");
+	int row = 0, y = 4;
+	for (int i = 0; i < g_res.p6_n; i++) {
+		const char *s = g_res.p6[i];
+		int len = (int)strlen(s);
+		for (int o = 0; o < len || o == 0; o += 60) {
+			int show = row >= part * 29 && row < (part + 1) * 29;
+			if (show) {
+				char t[61];
+				snprintf(t, sizeof t, "%.60s", s + o);
+				uint32_t col = s[0] == '-' ? CYAN : (strstr(s, "STALL") || strstr(s, "INVALID") ||
+				                                    strstr(s, "NOT ") || strstr(s, "ALIASES")) ? YELLOW : WHITE;
+				at(0, y++, col, "%s", t);
+			}
+			row++;
+			if (len == 0) break;
+		}
+	}
+	if (!g_res.p6_n) at(0, 4, YELLOW, "%s", "no T2e / T9 lines (ME not run)");
+}
+
 static void redraw(void)
 {
 	pspDebugScreenClear();
@@ -278,7 +323,10 @@ static void redraw(void)
 	case 1: page_clock(); break;
 	case 2: page_handoff(); break;
 	case 3: page_memory(); break;
-	default: page_cache(); break;
+	case 4: page_cache(); break;
+	case 5: page_lines(0); break;
+	case 6: page_lines(1); break;
+	default: page_lines(2); break;
 	}
 	at(0, 33, GREY, "L/R page  SELECT screenshot  X exit   %s", note);
 }

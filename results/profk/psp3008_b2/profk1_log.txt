@@ -1,0 +1,140 @@
+PROFK1 b2 - kernel counters (K1)
+Kernel step: 0xBC400000 enable + 20 counter reads. ~30 s.
+Do not press HOME or sleep the PSP until 'Done'.
+
+=== PROFK1 build 2 ===
+FCR31 at start 0x00000E00, after fpu_safe 0x01000000
+clock: rc 0x00000000, measured 331.3 MHz, getters 333/166
+> dry empty (battery --%, external power 1, t 6500 ms)
+  dry empty     2 us
+> dry l1load (battery --%, external power 1, t 6510 ms)
+  dry l1load    9910 us
+> dry store (battery --%, external power 1, t 6531 ms)
+  dry store     20468 us
+> dry chase (battery --%, external power 1, t 6563 ms)
+  dry chase     57461 us
+> dry uncload (battery --%, external power 1, t 6633 ms)
+  dry uncload   30489 us
+> dry uncstore (battery --%, external power 1, t 6674 ms)
+  dry uncstore  4946 us
+> dry fpu (battery --%, external power 1, t 6690 ms)
+  dry fpu       9811 us
+> dry vfpu (battery --%, external power 1, t 6711 ms)
+  dry vfpu      9910 us
+> dry imiss (battery --%, external power 1, t 6732 ms)
+  dry imiss     14190 us
+> dry wb (battery --%, external power 1, t 6757 ms)
+  dry wb        64212 us
+> dry sleep (battery --%, external power 1, t 6834 ms)
+  dry sleep     200031 us
+dry pass done: every workload ran with the counters off
+> k1_start (battery --%, external power 1, t 7089 ms)
+k1_start: rc 0, original enable 0x00000000
+first k1_read: rc 20; 00000001 00390AE3 002025BD 0001A242 00154B1B 000002F8 00000000 00001AAE 00146521 0000061A 00002072 00015EA3 0000E559 000040D0 00000C9B 00000868 000018EC 0000025B 00000000 00000000
+k1_read through kuKernelCall: median 128 us, min 127, max 131 (21 calls)
+> empty (battery --%, external power 1, t 7127 ms)
+empty     . . . 1 us
+W empty     expect 0 (-) - two snapshots back to back: the cost of the read path itself
+  run0       1 us: 0 43044 43044 629 25465 12 0 0 19474 22 0 1784 208 105 206 14 1122 15 0 0
+  run1       1 us: 0 43402 43402 629 25823 12 0 0 19752 22 0 1784 208 105 206 14 1122 15 0 0
+  run2       2 us: 0 43048 43048 629 25469 12 0 0 19404 22 0 1784 208 105 206 14 1122 15 0 0
+> l1load (battery --%, external power 1, t 7150 ms)
+l1load    . . . 9905 us
+W l1load    expect 2000000 (cached_load) - 2,000,000 cached loads from a 4 KB buffer (L1 hits)
+  run0    9905 us: 0 3324696 3324696 1499 50807 22 0 0 42960 62 27 2002578 647 408 286 47 1188 23 0 0
+  run1    9910 us: 0 3327084 3327084 1535 52913 22 0 0 44934 62 27 2002620 665 429 288 49 1188 23 0 0
+  run2    9904 us: 0 3325072 3325072 1499 51182 22 0 0 43418 62 27 2002578 647 408 286 47 1188 23 0 0
+> store (battery --%, external power 1, t 7235 ms)
+store     . . . 20467 us
+W store     expect 2000000 (cached_store) - 2,000,000 cached stores into a 4 KB buffer
+  run0   20466 us: 0 6825518 6825518 3501498 51628 22 0 0 43974 62 27 2578 2000647 410 286 48 1188 23 0 0
+  run1   20467 us: 0 6825142 6825142 3501504 51250 22 0 0 43422 62 27 2578 2000648 410 286 48 1188 23 0 0
+  run2   20467 us: 0 6824798 6824798 3501498 50905 22 0 0 43136 62 27 2578 2000647 410 286 48 1188 23 0 0
+> chase (battery --%, external power 1, t 7382 ms)
+chase     . . . 57384 us
+W chase     expect 262144 (d_miss) - 262,144 dependent loads, each a D-cache miss to DDR (pointer chase, 4 MB)
+  run0   57383 us: 0 19057616 19057616 3346 17447898 42 0 0 16913462 142 81 266355 1546 773 262651 156 1320 39 0 0
+  run1   57384 us: 0 19058050 19058050 3332 17448342 42 0 0 16913872 142 81 266353 1544 780 262651 156 1320 39 0 0
+  run2   57388 us: 0 19079816 19079816 4235 17463777 52 0 0 16928250 182 108 267147 1984 960 262747 201 1386 47 0 0
+> uncload (battery --%, external power 1, t 7752 ms)
+uncload   . . . 30489 us
+W uncload   expect 262144 (uncached_load) - 262,144 uncached loads
+  run0   30489 us: 0 10146166 10146166 2415 9689694 32 0 0 8861530 262246 54 3414 1104 604 294 51 1254 31 0 0
+  run1   30490 us: 0 10145960 10145960 2419 9689480 32 0 0 8861216 262246 54 3416 1105 604 294 52 1254 31 0 0
+  run2   30453 us: 0 10133894 10133894 1536 9683744 22 0 0 8856568 262206 27 2620 664 430 287 49 1188 23 0 0
+> uncstore (battery --%, external power 1, t 7960 ms)
+uncstore  . . . 4946 us
+W uncstore  expect 262144 (uncached_store) - 262,144 uncached stores
+  run0    4946 us: 0 1681462 1681462 627 1237895 12 0 0 1133524 22 262144 1784 208 106 206 14 1122 15 0 0
+  run1    4946 us: 0 1681232 1681232 627 1237665 12 0 0 1133286 22 262144 1784 208 106 206 14 1122 15 0 0
+  run2    5028 us: 0 1708860 1708860 1534 1258707 22 0 0 1152472 62 262171 2620 665 429 287 49 1188 23 0 0
+> fpu (battery --%, external power 1, t 8015 ms)
+fpu       . . . 9905 us
+W fpu       expect 2000000 (fpu_inst) - 2,000,000 add.s
+  run0    9810 us: 0 3293124 3293124 628 25531 14 0 0 19446 22 0 1784 208 108 206 14 1122 2000024 0 0
+  run1    9910 us: 0 3326940 3326940 1535 52763 24 0 0 44832 62 27 2620 664 433 287 49 1188 2000032 0 0
+  run2    9905 us: 0 3325136 3325136 1499 51236 24 0 0 43554 62 27 2578 647 412 285 47 1188 2000032 0 0
+> vfpu (battery --%, external power 1, t 8099 ms)
+vfpu      . . . 9905 us
+W vfpu      expect 2000000 (vfpu_inst) - 2,000,000 vadd.s
+  run0    9809 us: 0 3293056 3293056 628 25468 12 4 0 19396 22 0 1784 208 106 206 14 1122 15 2000003 0
+  run1    9905 us: 0 3325170 3325170 1499 51271 22 4 0 43490 62 27 2578 648 410 286 48 1188 23 2000003 0
+  run2    9905 us: 0 3324998 3324998 1499 51103 22 4 0 43426 62 27 2578 647 410 286 48 1188 23 2000003 0
+> imiss (battery --%, external power 1, t 8184 ms)
+imiss     . . . 14189 us
+W imiss     expect 65536 (i_miss) - 64 passes over 64 KB of straight code: 65,536 I-cache line fills
+  run0   14189 us: 0 4745246 4745246 1497 3672210 22 0 0 3269832 62 27 2641 647 66183 286 48 1188 23 0 0
+  run1   14189 us: 0 4745590 4745590 1497 3672549 22 0 0 3270272 62 27 2641 648 66182 286 48 1188 23 0 0
+  run2   14101 us: 0 4715502 4715502 625 3648774 12 0 0 3248300 22 0 1847 208 65852 206 14 1122 15 0 0
+> wb (battery --%, external power 1, t 8294 ms)
+wb        . . . 64192 us
+W wb        expect 196352 (d_writeback) - 3 passes of one store per line over 4 MB: ~196,352 dirty-line writebacks
+  run0   64192 us: 0 21320520 21320520 4224 19901076 52 0 0 20480630 182 108 5002 198591 965 197211 196808 1386 47 0 0
+  run1   64196 us: 0 21320630 21320630 4222 19901180 52 0 0 20480618 182 108 5002 198592 965 197211 196808 1386 47 0 0
+  run2   64192 us: 0 21319908 21319908 4229 19900457 52 0 0 20480034 182 108 5004 198592 965 197211 196808 1386 47 0 0
+> sleep (battery --%, external power 1, t 8704 ms)
+sleep     . . . 200033 us
+W sleep     expect 0 (sleep) - sceKernelDelayThread(200 ms): the CPU idles
+  run0  200033 us: 0 66327364 556464 11887 201106 169 0 258125 180045 540 382 11847 5778 2435 397 104 2045 123 0 0
+  run1  200033 us: 0 66327450 556040 11884 200677 169 0 258127 179619 540 382 11847 5779 2435 393 102 2045 123 0 0
+  run2  200031 us: 0 66326302 555147 11953 199588 169 0 258126 178563 540 382 11859 5824 2435 392 101 2045 123 0 0
+
+median delta minus 'empty', per register (pspsdk label); '.' = within 1000 of empty
+reg                  l1load      store      chase    uncload   uncstore        fpu       vfpu      imiss         wb      sleep
+ 0 enable                 .          .          .          .          .          .          .          .          .          .
+ 1 systemck         3282024    6782094   19015002   10102912    1638414    3282088    3281950    4702198   21277472   66284316
+ 2 cpuck            3282024    6782094   19015002   10102912    1638414    3282088    3281950    4702198   21277472     512992
+ 3 internal               .    3500869       2717       1786          .          .          .          .       3595      11258
+ 4 memory             25713      25781   17422873    9664011    1212426      25767      25634    3646741   19875607     175208
+ 5 copz                   .          .          .          .          .          .          .          .          .          .
+ 6 vfpu                   .          .          .          .          .          .          .          .          .          .
+ 7 sleep                  .          .          .          .          .          .          .          .          .     258126
+ 8 bus_access         23944      23948   16894398    8841742    1114050      24080      23952    3250358   20461144     160145
+ 9 uncached_load          .          .          .     262224          .          .          .          .          .          .
+10 uncached_store          .          .          .          .     262144          .          .          .          .          .
+11 cached_load      2000794          .     264571       1630          .          .          .          .       3218      10063
+12 cached_store           .    2000439       1338          .          .          .          .          .     198384       5571
+13 i_miss                 .          .          .          .          .          .          .      66077          .       2330
+14 d_miss                 .          .     262445          .          .          .          .          .     197005          .
+15 d_writeback            .          .          .          .          .          .          .          .     196794          .
+16 cop0_inst              .          .          .          .          .          .          .          .          .          .
+17 fpu_inst               .          .          .          .          .    2000017          .          .          .          .
+18 vfpu_inst              .          .          .          .          .          .    2000003          .          .          .
+19 local_bus              .          .          .          .          .          .          .          .          .          .
+
+expected register (pspsdk order) per workload, median minus empty, against the expected count:
+  l1load    reg 11 cached_load    x1.0004 of expected; closest to the expected count: reg 11 (cached_load), off by 0.04%
+  store     reg 12 cached_store   x1.0002 of expected; closest to the expected count: reg 12 (cached_store), off by 0.02%
+  chase     reg 14 d_miss         x1.0011 of expected; closest to the expected count: reg 14 (d_miss), off by 0.11%
+  uncload   reg  9 uncached_load  x1.0003 of expected; closest to the expected count: reg 9 (uncached_load), off by 0.03%
+  uncstore  reg 10 uncached_store x1.0000 of expected; closest to the expected count: reg 10 (uncached_store), off by 0.00%
+  fpu       reg 17 fpu_inst       x1.0000 of expected; closest to the expected count: reg 17 (fpu_inst), off by 0.00%
+  vfpu      reg 18 vfpu_inst      x1.0000 of expected; closest to the expected count: reg 18 (vfpu_inst), off by 0.00%
+  imiss     reg 13 i_miss         x1.0083 of expected; closest to the expected count: reg 13 (i_miss), off by 0.83%
+  wb        reg 15 d_writeback    x1.0023 of expected; closest to the expected count: reg 15 (d_writeback), off by 0.23%
+reg 2 (cpuck) over the sleep window: 2.8 per us (the measured clock is 331.3 MHz)
+> k1_stop (battery --%, external power 1, t 9947 ms)
+k1_stop (restore 0x00000000): rc 0
+
+Done. Press X to exit.
+exit (X)

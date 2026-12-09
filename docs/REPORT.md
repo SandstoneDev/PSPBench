@@ -2,7 +2,9 @@
 
 **English** · [Русский](REPORT.ru.md)
 
-Measured in December 2026 on one PSP-3008. Tags used in this report:
+Measured in December 2026 on one PSP-3008. Section 10 repeats five of the benchmarks on a PSP-1000; section 11
+(CMPBENCH, compression) ran on both.
+Tags used in this report:
 
 | Tag | Meaning |
 |---|---|
@@ -50,6 +52,7 @@ Answer: **yes, it is real.**
 | Custom firmware | ARK. Its active settings file is `PSP/SAVEDATA/ARK_01234/SETTINGS.TXT`: `cpuclock:333`, `mscache:16k` |
 | Memory card | KIOXIA microSDXC 64 GB, UHS-I U1, in an unbranded microSD → Memory Stick PRO Duo adapter (marking OS-0003MS). FAT32, 32 KiB clusters |
 | Clocks | 333/166 MHz, confirmed with a fixed 5-cycle loop: 30 238 µs per 2M iterations ≈ 331 MHz. ARK "443": 22 066 µs ≈ 453 MHz; MEBENCH's instruction chains measured 454.0 MHz on both cores |
+| Second console | PSP-1000, motherboard TA-081v2 (01g), firmware 6.61 with ARK-5, 32 MB of RAM (section 10) |
 | Toolchain | pspdev. GEBENCH, MSBENCH, MEMBENCH, GESAMPV, POWERBENCH and MEMMAP run in user mode only. MEBENCH calls kernel mode through ARK's kubridge (section 7) |
 
 ## 3. GEBENCH: Graphics Engine throughput
@@ -1073,7 +1076,221 @@ partition 5.
 block back for sleep and dialogs and takes it back afterwards, and never allocates in partition 5. It passed every
 check on the console, and it is being published in [SandstonePSPTools](https://github.com/SandstoneDev/SandstonePSPTools).
 
-## 10. Traps we hit (useful for anyone writing PSP homebrew)
+## 10. PSP-1000 vs PSP-3008 [M]
+
+On 2026-12-08 we ran GEBENCH, MEMBENCH, MEMMAP, MSBENCH and MEBENCH on a PSP-1000, the first ("fat") model with
+32 MB of RAM, to see what changes between the first and the last PSP generation. One console of each model.
+
+Setup: firmware 6.61 with ARK-5, ARK's CPU clock at 333 (`cpuclock:333`, `mscache:16k`, Inferno cache off), all game
+plugins off, on AC power. POWERBENCH was not run: this console also has a third-party battery (section 8).
+Logs: `results/<bench>/*_psp1000_*.txt` in [results/](../results/). Screenshots: `screenshots/<bench>/psp1000_*.png`,
+for example the [GEBENCH main table](../screenshots/gebench/psp1000_b12_main_table_333.png),
+[MEMMAP](../screenshots/memmap/psp1000_memmap_b4_summary.png) and
+[MEBENCH](../screenshots/mebench/psp1000_mebench_b11_333_p1.png).
+
+**The two consoles.** The PSP-1000 values were read with pspIdent; the PSP-3008 values are from
+[membench/RESULTS.md](../membench/RESULTS.md) and [msbench/RESULTS.md](../msbench/RESULTS.md). The RAM size is the
+RAM bits of 0xBC100040, read by MEBENCH.
+
+| | PSP-1000 | PSP-3008 |
+|---|---|---|
+| Motherboard | TA-081v2 (01g) | TA-095v2 (09g) |
+| Tachyon | 0x00300000 (ROM 2004-04-20) | 0x00820000 |
+| Baryon | 0x00040600 | 0x002E4000 |
+| Pommel | 0x00000104 | 0x00000154 |
+| Polestar | 0x0000800C | 0x00000124 |
+| Kirk / Spock | 0x0010 / 0x0050 | not recorded |
+| UMD drive firmware | 1.090 | not recorded |
+| Main RAM | **32 MB** (0xBC100040 = 0x30000001, RAM bits 1) | **64 MB** (0x82000002, RAM bits 2) |
+| Firmware | 6.61, ARK-5 | 6.61, ARK |
+
+**At 333/166 the two models run at the same speed** [M]:
+
+| Bench (build on PSP-1000 / PSP-3008) | PSP-1000 | PSP-3008 | Difference |
+|---|---|---|---|
+| GEBENCH main table, 21 tests (b12 / b7) | A 32.724, BR 32.726, B 22.655 M triangles/s | 32.721, 32.722, 22.670 | every test within ±0.34% |
+| GEBENCH vertex formats, 50 rows (b12 / b11) | s16 positions in RAM: 33.00 M vertices/s | 32.99 | within ±0.3%, except float positions in main RAM: −0.8% culled, −0.9% visible (29.18 / 28.98 against 29.41 / 29.23) |
+| GEBENCH vertex precision and terrain seam (b12 / b11) | s8: 293 crack pixels, s16: 0 | the same | identical tables |
+| GEBENCH offload, skinned lit character per 1000 vertices (b12 / b12) | CPU 1978.1 µs, VFPU 844.4, GE 260.5 | 1978.5, 844.4, 260.6 | CPU and VFPU times within ±0.3%; the 0.6–3 µs CPU costs of GE work and list calls within 0.05 µs; GE time within +0.8% |
+| MEMBENCH, 406 copy and fill rows (b3 / b3) | `sceDmacMemcpy` 1 MB VRAM→RAM: 468.1 MB/s | 468.7 | 377 rows within ±2% (exceptions below); the fastest method is the same for every route and size |
+| MEMBENCH reads and latency (b3 / b3) | DDR miss 218.4 ns, L1 hit 9.84 ns | 218.5, 9.86 | every row within 1.7% |
+| MEMBENCH contention (b3 / b3) | GE with vertices in RAM, while the CPU copies with DMA: 32.21 M/s | 32.27 | GE speeds within 1%, CPU bandwidth within 2% |
+| MEMMAP speeds at 330 MHz (b4 / b4) | heap read 234.0 MB/s, latency 218.7 ns; scratchpad uncached 46.1 ns | 235.0, 218.6, 45.8 | within 3%, except DMA to and from the volatile area (below) |
+| MEBENCH (b11 / b10) | ME 331.38 MHz; start 148 + 362 µs; round trip 0.50 µs; DDR miss 213.0 ns; read 208.7 MiB/s | 331.35; 148 + 361; 0.49; 213.6; 206.7 | clock, start, handoff and ME memory rows within 2.2%; whole-cache flush 3.53 / 31.2 µs against 3.53 / 31.4 (clean / dirty); both coherency hazards reproduce (1024 of 1024 stale words, 64 of 64 lost) |
+
+The exceptions in MEMBENCH [M]:
+- **1 KB DMA copies are 8–11% slower** on every route (4 KB: 2–4%; VRAM→VRAM 16 KB: 3%), so one `sceDmacMemcpy`
+  call costs about 4 µs more on the PSP-1000 (42.7 against 39.0 µs for 1 KB RAM→RAM). From 64 KB on, DMA copies
+  match within 2%.
+- **Small GE transfers:** 1 KB block copies (`sceGuCopyImage`) are −7…+12%, 4 KB RAM→VRAM copies +2%, and GE fills
+  of VRAM at 1 and 16 KB +2…+3%. [I] Per-call costs again; larger transfers match.
+- **The VFPU write-buffer fill into RAM is 3–5% slower at every size** (1165 against 1211 MB/s at 4 MB). Into VRAM
+  it matches. Not explained.
+
+**What differs** [M]:
+
+1. **Memory: 32 MB.** The user partition is 24 MB (25,165,824 B), the newlib heap 19,976,192 B with the 4 MiB reserve
+   (section 9), the main stack at 0x09FBFD78. Beyond the heap the PSP-1000 gets the same **5.22 MB**: 4 MB of volatile
+   memory (the lock works), 1.2 MB of VRAM, 16 KB of scratchpad. ARK's extra memory does not exist on this model, so the
+   free memory differs: MEBENCH saw 7,638 KB free at start (24,022 KB on the PSP-3008), MEMBENCH 7,264 KB after its
+   buffers (34,912 KB).
+2. **Both eDRAMs are half the size** (MEBENCH build 11, details in [mebench/RESULTS.md](../mebench/RESULTS.md)):
+
+   | | PSP-1000 | PSP-3008 |
+   |---|---|---|
+   | GE eDRAM (VRAM) | 2 MB: `sceGeEdramGetHwSize` = `GetSize` = 0x200000 | **4 MB**: after `sceGeEdramSetSize(4 MB)`, markers at +0 and +2 MB read back distinct |
+   | Media Engine eDRAM window (ME, uncached) | 0…0x1FFFFF; data bus error at 0x200000 | 0…0x3FFFFF; data bus error at 0x400000 |
+
+   - On the PSP-1000 the 4 MB GE test is skipped by design: `sceGeEdramSetSize(4 MB)` needs a Tachyon above 0x4FFFFF,
+     that is a PSP-2000 or later [S] (uOFW, see [memmap/RESEARCH.md](../memmap/RESEARCH.md)).
+   - The ME took the bus error on the first read past 2 MB, in the save loop, before any write: nothing was written to
+     the ME eDRAM. The ME was parked and restarted, and the run finished.
+   - So both eDRAMs are doubled on the PSP-2000 and later. The GE side is proven by writing; the ME side by where the
+     ME's address decode ends (a bus error, not a wrap).
+3. **ARK's "443" profile is 440 MHz on the PSP-1000** (454 on the PSP-3008). The first MEMMAP launch ran by mistake
+   with ARK's CPU clock still at "443": the boot loop measured 438.8 MHz and the CPU 440.0 MHz, while the getters said
+   333. Memory followed the clock: heap read 309.9 against 234.0 MB/s at 330 MHz (×1.32 for a ×1.33 clock), cached
+   latency 164.0 against 218.7 ns (the same number of cycles). That is the only run at 440 on this console; its
+   stability was not tested.
+4. **The PLL fine-tune register differs.** 0xBC1000FC reads 0x01240901 at 333 on the PSP-1000 and 0x01221100 on the
+   PSP-3008; the PLL index 0xBC100068 is 5 on both. As section 8 warns, its PLL values are for Tachyon 0x82 only. We
+   have not decoded the PSP-1000's value.
+5. **DMA between the heap and the volatile area is faster on the PSP-1000:** 280.6 / 280.9 MB/s (heap→volatile /
+   volatile→heap) against 195.6 / 195.7 on the PSP-3008, while heap→heap is the same on both (194.6 / 195.9). Measured
+   once on each console (and 377 / 377 MB/s at 440 MHz); not explained.
+
+**MEBENCH: the first run powered the console off** [M]. Build 11 was run three times. The log of the first run, at a low
+charge (third-party battery, AC plugged in), ends at the T0 header: the PSP-1000 switched off within about 0.2 s of
+the first Media Engine takeover. It powered off rather than freezing. The second and third runs of the same build, at
+higher charge, finished. [I, not proven] A power cut-off: a low charge on an old battery, plus the sudden current step
+when the ME goes from the firmware's halt to our busy loop. **Run MEBENCH's Media Engine part with the battery above
+50%.**
+
+**MSBENCH: not comparable** [M]. The Memory Stick in this run was almost full (111 MiB free; 3.6 GiB on the PSP-3008
+run), its file system is not the same (1,888,305 against 1,898,926 clusters of 32 KiB), and ARK's Inferno cache was off
+(LRU on the PSP-3008). So the table shows what we measured, not a difference between the models:
+
+| MSBENCH build 5, mscache 16K | PSP-1000 | PSP-3008 |
+|---|---|---|
+| sequential 1 MB reads | 16.2 MiB/s | 16.2 MiB/s |
+| writes, 256 KB blocks | 13.8 MiB/s | 13.4 MiB/s |
+| open + close a file | 14.5 ms | 18.1 ms |
+| `sceIoGetstat`, create + close + remove | 14.1 ms, 30.7 ms | 17.9 ms, 37.6 ms |
+| random 1 KB / 4 KB / 16 KB reads | 3.86 / 3.93 / 5.09 ms | 2.39 / 2.48 / 3.67 ms |
+
+- Sequential reads and the async-priority rule are the same.
+- Opens, getstat and create were 16–22% faster on the PSP-1000, random 1–16 KB reads 38–61% slower. [I] For the
+  random reads, a nearly full, fragmented card is the likely cause, not the console. A run with the same card and the
+  same free space is needed before any of this is called a model difference.
+
+What this means for ports [I]:
+- At the same clock a PSP-1000 is as fast as a PSP-3008: the GE, the CPU, the VFPU, the memory and the Media Engine
+  figures in sections 3–9 hold for it.
+- The difference is memory. Plan for a 24 MB user partition (a 19 MiB heap with a 4 MiB reserve), 2 MB of VRAM (no
+  4 MB mode) and a 2 MB Media Engine eDRAM.
+- Don't assume ARK's "443" is 454 MHz: on the PSP-1000 it is 440. Measure the clock.
+
+## 11. CMPBENCH: compression [M]
+
+CMPBENCH ([cmpbench/README.md](../cmpbench/README.md), full tables in [cmpbench/RESULTS.md](../cmpbench/RESULTS.md))
+measures how fast the PSP decompresses, how much each codec saves, and whether keeping data compressed in RAM pays.
+Ten synthetic 256 KB stand-ins for real asset types (swizzled T8/T4 and 16-bit textures, s16 strips with GE packets, float
+vertices, animation keys, PCM, ADPCM, text, level records) are generated on the PSP with fixed seeds; 17 codecs; every
+output is compared with the original, and a canary after the output buffer is checked after every call. Build 5 ran on a
+PSP-1000 and twice on a PSP-3008 (battery -- % and --%, AC; the two runs agree within 0.5 %), builds 2-4 on the
+PSP-3008; all at 333/333/166 (measured 330.3-330.8 MHz). The consoles agree within 1.1 % in every decode cell.
+The synthetic data compresses like real PSP assets: on one port's own textures and models (not published) LZ4HC kept
+44 % / 34 %, zstd 19 36 % / 25 %; the synthetic textures land at 47 % / 34 %, the synthetic geometry at 50 % / 30 %.
+
+### Decompression speed and size
+
+| codec (decoder) | decode MB/s | size of the mix | decoder RAM | evidence (PSP-1000 b5, PSP-3008 b5) |
+|---|---|---|---|---|
+| `memcpy` (libc), for scale | 101.6 | 100 % | 0 | [psp1000_b5 L190](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L190), [psp3008_b5 L190](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L190) |
+| **LZ4HC 9, liblz4 `LZ4_decompress_safe`** | **29.0** | **57.9 %** | **0** | [psp1000_b5 L195](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L195), [psp3008_b5 L195](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L195) |
+| LZ4HC 9, ARK `LZ4_decompress_fast` (kernel call) | 31.5 | 57.9 % | 0 | [psp1000_b5 L206](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L206), [psp3008_b5 L206](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L206) |
+| LZ4 fast, liblz4 | 26.5 | 67.1 % | 0 | [psp1000_b5 L194](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L194), [psp3008_b5 L194](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L194) |
+| delta filter + LZ4HC | 19.2 | 50.4 % | 0 | [psp1000_b5 L198](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L198), [psp3008_b5 L198](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L198) |
+| deflate 9, zlib inflate | 12.8 | 49.4 % | 7 KB + 32 KB window | [psp1000_b5 L203](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L203), [psp3008_b5 L203](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L203) |
+| deflate 9, firmware `sceKernelDeflateDecompress` | 10.3 | 49.4 % | - | [psp1000_b5 L205](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L205), [psp3008_b5 L205](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L205) |
+| zstd 19, window 64 KB | 6.6 | 45.1 % | 94 KB | [psp1000_b5 L200](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L200), [psp3008_b5 L200](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L200) |
+| LZMA2 6, dictionary 256 KB | 2.05 | 39.5 % | 320 KB | [psp1000_b5 L204](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L204), [psp3008_b5 L204](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L204) |
+
+- LZ4 is the only codec near the bus, and still at 29 % of `memcpy`: every literal and match costs instructions on an
+  in-order core without hit-under-miss [I]. On in-order ARM cores lz4 was 1.5-1.7x faster than inflate [S: Squash
+  benchmark]; here it is 2.3x, and zstd (2.5x slower than LZ4 on x86 [S]) is 4.4x slower.
+- A hand-tuned LZ4 decoder (8-byte unaligned wild copies) ran at liblz4's speed (28.8 vs 29.0
+  [psp1000_b5 L196](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L196)); a byte-exact decoder that can decode in place is 17 % slower (23.9
+  [psp1000_b5 L197](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L197)); one that stores only whole aligned words 26 % slower
+  ([psp1000_b5 L296](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L296)). The firmware's inflate is slower than zlib's.
+- By type (LZ4HC): incompressible audio 66 MB/s (long literal runs), textures 23-38, geometry 21-23, text 20. A 16-bit
+  delta filter cuts geometry from 50 to 33 % and animation from 47 to 37 %, and costs 19-43 % of the decode speed.
+  Audio does not compress with LZ: PCM and ADPCM stay at 91-100 %.
+- Compression on the PSP: RLE 15, LZ4 fast 8.7, zstd 1 3.0 MB/s; LZ4HC, zstd 19, deflate 9 and LZMA 0.1-0.4 MB/s
+  (offline only).
+
+### Data in RAM: capacity, pools, dictionaries
+
+| codec | size of the mix | raw data in **7.5 MiB** (PSP-1000) | raw data in **23.4 MiB** (PSP-3008) | decode MB/s |
+|---|---|---|---|---|
+| none | 100 % | 7.5 MiB | 23.4 MiB | (`memcpy` 102) |
+| LZ4HC | 57.9 % | **12.9 MiB** | **40.5 MiB** | 29 |
+| delta + LZ4HC | 50.4 % | 14.8 MiB | 46.5 MiB | 19 |
+| zstd 19 | 45.1 % | 16.5 MiB | 51.9 MiB | 6.6 |
+| LZMA2 | 39.5 % | 18.9 MiB | 59.3 MiB | 2.0 |
+
+Free memory: what MEBENCH found free with its own 16 MiB heap in place: 7638 KB on the PSP-1000
+([mebench_log_psp1000_b11 L6](../results/mebench/mebench_log_psp1000_b11.txt#L6)) and 24008 KB on the PSP-3008 ([mebench_log_psp3008_b13 L6](../results/mebench/mebench_log_psp3008_b13.txt#L6)); the whole user
+partition is 24 MiB / 51 MiB with ARK's extra memory ([memmap_log_psp1000_b4 L3](../results/memmap/memmap_log_psp1000_b4.txt#L3), [memmap_log_psp3008_b1 L3](../results/memmap/memmap_log_psp3008_b1.txt#L3)).
+Capacity = free / size [I]. The sizes are the average of the ten synthetic data types; per type it ranges from 25 %
+(level records: x4) to 100 % (audio: x1). Subtract the decompressed-block cache (256 KB in T2) and the decode buffers.
+
+A compressed pool fetched in 1 KB items (2.5 MB, blocks compressed separately; `memcpy` from a raw pool: 7.3 µs per item):
+one miss decodes the whole block, **116 µs for a 4 KB LZ4 block, 490 µs for 16 KB, 2.2 ms for 64 KB**, 660 µs for a
+4 KB zstd block ([psp1000_b5 L210](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L210), [psp1000_b5 L216](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L216), [psp1000_b5 L224](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L224)).
+A 256 KB cache of decompressed blocks helps only when accesses cluster: 57-87 % hits for local access, at most 19 % for a
+hot set spread over the pool ([psp1000_b5 L218](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L218), [psp1000_b5 L215](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L215)).
+Records under 1 KB need a dictionary: 256-byte text lines take 88 % alone and **39 % with a 32 KB raw-content
+dictionary** (LZ4 `usingDict`, about 2x the decode time: [psp1000_b5 L237](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L237), [psp1000_b5 L238](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L238)).
+LZ4 decodes fastest in 4-16 KB blocks (28 MB/s; 23 at 256 KB: input and output no longer fit the 16 KB D-cache,
+[psp1000_b5 L264](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L264), [psp1000_b5 L266](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L266)); a 64 KB decode slows an 8 KB hot working set by only
+24 µs ([psp1000_b5 L273](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L273)). Decoder memory: LZ4 none, zlib 7 KB + a 32 KB window, zstd 94 KB, LZMA 320 KB
+([psp1000_b5 L286](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L286), [psp1000_b5 L290](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L290)).
+
+### The Media Engine, and loading from the Memory Stick
+
+| LZ4 decode of 40 x 64 KB blocks | PSP-1000 | PSP-3008 | evidence |
+|---|---|---|---|
+| CPU alone | 30.2 MB/s | 30.2 MB/s | [psp1000_b5 L297](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L297), [psp3008_b5 L297](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L297) |
+| Media Engine alone | 29.9 MB/s | 29.9 MB/s | [psp1000_b5 L321](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L321), [psp3008_b5 L321](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L321) |
+| **CPU + Media Engine, half each** | **58.4 MB/s (1.94x)** | **58.4 MB/s** | [psp1000_b5 L323](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L323), [psp3008_b5 L323](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L323) |
+| CPU's memory-bound work slowed meanwhile | +2.9 % | +2.5 % | [psp1000_b5 L327](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L327), [psp3008_b5 L327](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L327) |
+| Media Engine's window into main RAM | 0x08000000-0x08FFFFFF | same | [psp1000_b5 L318](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L318), [psp3008_b5 L318](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L318) |
+
+**The Media Engine reaches only 0x08000000-0x08FFFFFF.** Loads at rising addresses inside the program's own buffers
+worked up to 0x08FFFF80 and faulted at 0x09000000 (data bus error, ExcCode 7) on both consoles
+([psp1000_b5 L311](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L311), [psp3008_b5 L311](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L311)). The first 8 MB of
+that window are kernel memory, so an ME job's buffers must lie in the first 8 MB of user memory. Builds 2-3 decoded into
+0x0930xxxx and the ME stopped at the first store of its output ([psp3008_b3 L299](../results/cmpbench/cmpbench_log_psp3008_b3.txt#L299)):
+a bus error on a store is reported late, at a later instruction, and BadVAddr is not set for it, so it looked like a
+problem with unaligned stores until build 4's probes showed partial stores working low in RAM and plain stores and
+loads failing at 0x092B1F40 ([psp3008_b4 L316](../results/cmpbench/cmpbench_log_psp3008_b4.txt#L316), [psp3008_b4 L301](../results/cmpbench/cmpbench_log_psp3008_b4.txt#L301)).
+Inside the window the ME decodes LZ4 exactly as fast as the CPU, and both together nearly double the throughput: the bus
+is not the limit at 58 MB/s.
+
+| load 2.5 MB from the Memory Stick | PSP-1000 | PSP-3008 | evidence |
+|---|---|---|---|
+| raw file | 15.5 MB/s (169 ms) | 14.8 MB/s | [psp1000_b5 L334](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L334), [psp3008_b5 L331](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L331) |
+| LZ4HC, read the file, then decode | 13.4 MB/s (196 ms): **slower than raw** | 13.1 | [psp1000_b5 L335](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L335), [psp3008_b5 L332](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L332) |
+| **LZ4HC, async reads overlapped with decoding** | **19.5 MB/s (134 ms): +26 %** | **18.9** | [psp1000_b5 L336](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L336), [psp3008_b5 L333](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L333) |
+| zstd 19, overlapped | 6.4 MB/s (409 ms) | 6.4 | [psp1000_b5 L338](../results/cmpbench/cmpbench_log_psp1000_b5.txt#L338), [psp3008_b5 L335](../results/cmpbench/cmpbench_log_psp3008_b5.txt#L335) |
+
+- From the card, LZ4 pays only when decoding overlaps the reads (asynchronous reads at a priority above the main thread,
+  as MSBENCH found). Read-then-decode is slower than the raw file: it only pays below about 1 - 15.5 / 29 = 47 % size [I].
+- zstd decodes slower than the card reads (6.6 vs 15.5 MB/s): it never pays from the card on this CPU.
+- With the Media Engine decoding too, an overlapped LZ4 load would become read-bound: about 27 MB/s useful [I].
+
+## 12. Traps we hit (useful for anyone writing PSP homebrew)
 
 1. **No current directory under ARK.** A program launched from the XMB has no kernel working directory, so relative paths
    fail with `0x8002032C` (SCE_KERNEL_ERROR_NOCWD). Call `sceIoChdir` on the folder from `argv[0]` [M].
@@ -1094,7 +1311,7 @@ check on the console, and it is being published in [SandstonePSPTools](https://g
 8. **Give the volatile block back on the POWER switch bit, not on SUSPENDING.** A program that waits for SUSPENDING
    while it holds the block blocks the sleep (section 9) [M].
 
-## 11. Open questions
+## 13. Open questions
 
 - Why test A (vertices in VRAM, all culled) gives 34.3, 33.9 or 32.7 M/s on different launches.
 - The `GEOMETRY_CLOCK` register bit (0xBD400200): its meaning is unknown everywhere, and testing it needs kernel code.
@@ -1107,8 +1324,14 @@ check on the console, and it is being published in [SandstonePSPTools](https://g
 - Why a freed partition 5 block keeps system dialogs in INIT (section 9). The dialog loads its modules into partition 5,
   but how a freed block stops that is not known.
 - ARK's "+16MiB" setting and `MEMSIZE=2` (partition 2 = 40 MB by ARK's source) were not measured.
+- Why DMA between the heap and the volatile area runs at 281 MB/s on the PSP-1000 and 196 MB/s on the PSP-3008, while
+  heap-to-heap DMA is 195 MB/s on both (section 10).
+- Why the VFPU write-buffer fill into RAM is 3–5% slower on the PSP-1000 (section 10).
+- Whether the PSP-1000's power-off in the first MEBENCH run was the battery (section 10). A run on an original
+  battery, charged above 50%, would tell.
+- MSBENCH on the PSP-1000 with the same card and free space as on the PSP-3008 (section 10).
 
-## 12. Sources
+## 14. Sources
 
 - Hot Chips 16 PSP presentation (Sony, 2004): https://old.hotchips.org/wp-content/uploads/hc_archives/hc16/3_Tue/8_HC16_Sess8_Pres1_bw.pdf
 - PC Watch, PSP spec report (2003): https://pc.watch.impress.co.jp/docs/2003/0804/kaigai009.htm

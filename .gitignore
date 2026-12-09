@@ -34,3 +34,8 @@ results/memmap/shots_b*/
 # parked, not part of the release
 discbench/
 results/powerbench/*_raw.txt
+
+# PSP-1000 run of 2026-12-08: the raw set from the card (the logs are kept as results/<bench>/*_psp1000_*.txt,
+# the named screenshots in screenshots/<bench>/psp1000_*)
+results/psp1000_2026-12-08/
+*.map
