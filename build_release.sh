@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds all eight programs and packs one release archive:
+# Builds the twelve programs and packs one release archive:
 #
 #   dist/PSPBench-<version>.zip
 #     PSP/GAME/GEBENCH/EBOOT.PBP
@@ -10,6 +10,11 @@
 #     PSP/GAME/POWERBENCH/EBOOT.PBP
 #     PSP/GAME/MEMMAP/EBOOT.PBP
 #     PSP/GAME/CMPBENCH/EBOOT.PBP
+#     PSP/GAME/PROFV2/EBOOT.PBP
+#     PSP/GAME/PROFGE/EBOOT.PBP
+#     PSP/GAME/PROFK1/EBOOT.PBP
+#     PSP/GAME/PROFK2A/EBOOT.PBP
+#     PSP/GAME/PROFK2A/profk2a.prx        (PROFK2A's kernel module; it must sit next to its EBOOT)
 #
 # Unzip it to the root of the Memory Stick; the programs then appear in the XMB under Game.
 #
@@ -21,26 +26,41 @@
 # cmpbench/README.md, "Safety"). It needs zstd built for the PSP: cmpbench/zstd_psp/libzstd.a, or ZSTD_SRC set to the
 # zstd 1.5.7 release sources (this script then builds it with cmpbench/tools/build_zstd.sh).
 #
+# PROFK1 and PROFK2A run in kernel mode through ARK (see profk/README.md, "Safety"). Both come from profk/
+# (make VARIANT=k1 / k2a); PROFK2A also needs profk/prx/profk2a.prx. PROFCAL, the calibration bench, is not in
+# the archive; only its source is published.
+#
 # MEMMAP ships without MEMMAPD, its dialog diagnostics variant (make DIAG_EBOOT=1): that one is a
 # diagnostic, and only its source is published.
 #
-# A release should ship only binaries that ran on the console. Give the previous release archive as the
-# second argument to take every program it contains from it, unchanged, and build only the programs it
-# does not contain:
+# A release should ship only binaries that ran on the console. Two optional arguments take programs unchanged
+# instead of building them:
+#   2nd: the previous release archive. Every program it contains is taken from it, byte for byte.
+#   3rd: a folder of prebuilt programs: one sub-folder per program, named as in PSP/GAME (MEBENCH/EBOOT.PBP,
+#        PROFK2A/EBOOT.PBP + PROFK2A/profk2a.prx, ...), and an MD5SUMS.txt over those files (paths relative to the
+#        folder, as "md5sum -c" reads them). Every checksum must match, or nothing is packed. A program in this
+#        folder wins over the previous archive, and every file of its sub-folder is copied.
+# A program in neither is built from source.
 #
-#   ./build_release.sh 1.4 dist/PSPBench-1.3.zip     (builds MEMMAP, takes the other six from 1.3)
-#   ./build_release.sh 1.4                           (builds all eight from source)
+#   ./build_release.sh 1.5 dist/PSPBench-1.4.zip dist/prebuilt_1.5   (seven programs from 1.4, MEBENCH b21 and the
+#                                                                       four new ones from the folder: builds nothing)
+#   ./build_release.sh 1.5                                           (builds all twelve from source)
 #
-# Needs pspdev on PATH (psp-config must work), python3 (the MEBENCH code checks), a host gcc (the POWERBENCH
-# reference constants), and the "zip" and "unzip" tools.
+# To build from source it needs pspdev on PATH (psp-config must work), python3 (the MEBENCH and CMPBENCH code
+# checks) and a host gcc (the POWERBENCH reference constants). Always: the "zip", "unzip" and "md5sum" tools.
 set -e
 
 VERSION="${1:-dev}"
 PREV="${2:-}"
+PREBUILT="${3:-}"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 STAGE="$ROOT/dist/stage"
 OUT="$ROOT/dist/PSPBench-$VERSION.zip"
 PREVDIR="$ROOT/dist/prev_release"
+
+# NAME (its folder in PSP/GAME):source folder
+PROGRAMS="GEBENCH:gebench MSBENCH:msbench MEMBENCH:membench GESAMPV:gesampv MEBENCH:mebench POWERBENCH:powerbench
+MEMMAP:memmap CMPBENCH:cmpbench PROFV2:profv2 PROFGE:profge PROFK1:profk PROFK2A:profk"
 
 rm -rf "$STAGE" "$OUT" "$PREVDIR"
 if [ -n "$PREV" ]; then
@@ -48,16 +68,43 @@ if [ -n "$PREV" ]; then
 	mkdir -p "$PREVDIR"
 	unzip -q "$PREV" 'PSP/GAME/*' -d "$PREVDIR"
 fi
+if [ -n "$PREBUILT" ]; then
+	[ -d "$PREBUILT" ] || { echo "prebuilt folder not found: $PREBUILT"; exit 1; }
+	PREBUILT="$(cd "$PREBUILT" && pwd)"
+	[ -f "$PREBUILT/MD5SUMS.txt" ] || { echo "no MD5SUMS.txt in $PREBUILT"; exit 1; }
+	(cd "$PREBUILT" && md5sum -c --quiet MD5SUMS.txt) || { echo "prebuilt programs: md5 MISMATCH, nothing packed"; exit 1; }
+	echo "== prebuilt programs: every md5 in $(basename "$PREBUILT")/MD5SUMS.txt matches"
+fi
 
-for BENCH in gebench msbench membench gesampv mebench powerbench memmap cmpbench; do
-	NAME="$(echo "$BENCH" | tr 'a-z' 'A-Z')"
+for P in $PROGRAMS; do
+	NAME="${P%%:*}"
+	BENCH="${P#*:}"
 	mkdir -p "$STAGE/PSP/GAME/$NAME"
+	if [ -n "$PREBUILT" ] && [ -f "$PREBUILT/$NAME/EBOOT.PBP" ]; then
+		cp "$PREBUILT/$NAME/"* "$STAGE/PSP/GAME/$NAME/"
+		echo "== $NAME: taken unchanged from $(basename "$PREBUILT")/$NAME"
+		continue
+	fi
 	if [ -n "$PREV" ] && [ -f "$PREVDIR/PSP/GAME/$NAME/EBOOT.PBP" ]; then
-		cp "$PREVDIR/PSP/GAME/$NAME/EBOOT.PBP" "$STAGE/PSP/GAME/$NAME/EBOOT.PBP"
+		cp "$PREVDIR/PSP/GAME/$NAME/"* "$STAGE/PSP/GAME/$NAME/"
 		echo "== $NAME: taken unchanged from $(basename "$PREV")"
 		continue
 	fi
 	echo "== building $NAME"
+	if [ "$BENCH" = profk ]; then
+		# As profk/build.sh, one variant per program. PROFK2A's EBOOT loads profk2a.prx from its own folder.
+		if [ "$NAME" = PROFK1 ]; then V=k1; else V=k2a; fi
+		make -C "$ROOT/profk" VARIANT=$V clean >/dev/null
+		make -C "$ROOT/profk" VARIANT=$V
+		cp "$ROOT/profk/EBOOT.PBP" "$STAGE/PSP/GAME/$NAME/EBOOT.PBP"
+		make -C "$ROOT/profk" VARIANT=$V clean >/dev/null
+		if [ "$NAME" = PROFK2A ]; then
+			make -C "$ROOT/profk/prx" clean >/dev/null
+			make -C "$ROOT/profk/prx"
+			cp "$ROOT/profk/prx/profk2a.prx" "$STAGE/PSP/GAME/$NAME/profk2a.prx"
+		fi
+		continue
+	fi
 	make -C "$ROOT/$BENCH" clean >/dev/null
 	if [ "$BENCH" = mebench ]; then
 		# As mebench/build.sh, but with the current build number (no bump), so the release is the
@@ -95,16 +142,22 @@ for BENCH in gebench msbench membench gesampv mebench powerbench memmap cmpbench
 		make -C "$ROOT/powerbench"
 		echo "   POWERBENCH: host constants OK"
 	else
-		# MEMMAP: as memmap/build.sh without MEMMAPD and the smoke builds. The clean above matters:
-		# build.mak's PARAM.SFO rule has no prerequisites, so a stale SFO could lose MEMSIZE=1.
+		# MEMMAP, PROFV2, PROFGE: as their build.sh without the smoke builds. The clean above matters:
+		# build.mak's PARAM.SFO rule has no prerequisites, so a stale SFO could keep an old title or lose MEMSIZE=1.
 		make -C "$ROOT/$BENCH"
 	fi
 	cp "$ROOT/$BENCH/EBOOT.PBP" "$STAGE/PSP/GAME/$NAME/EBOOT.PBP"
 done
 rm -rf "$PREVDIR"
 
+# every program has its EBOOT, and PROFK2A cannot start without its module
+for P in $PROGRAMS; do
+	[ -f "$STAGE/PSP/GAME/${P%%:*}/EBOOT.PBP" ] || { echo "missing: PSP/GAME/${P%%:*}/EBOOT.PBP"; exit 1; }
+done
+[ -f "$STAGE/PSP/GAME/PROFK2A/profk2a.prx" ] || { echo "missing: PSP/GAME/PROFK2A/profk2a.prx"; exit 1; }
+
 cp "$ROOT/README.md" "$ROOT/README.ru.md" "$ROOT/LICENSE" "$STAGE/"
 (cd "$STAGE" && zip -r -9 "$OUT" .)
-echo "== EBOOT md5:"
-(cd "$STAGE" && md5sum PSP/GAME/*/EBOOT.PBP)
+echo "== md5 of every program file:"
+(cd "$STAGE" && find PSP/GAME -type f | sort | xargs md5sum)
 echo "== release archive: $OUT"

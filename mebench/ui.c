@@ -161,13 +161,6 @@ static void page_summary(void)
 		at(0, y, CYAN, "T10 ME eDRAM load %s ns (RAM %s), read %s MiB/s, 5 s drift %u, indep %s",
 		   num(a, g_res.t10_lat[4], 0), num(b, g_res.t3_chase[4][0], 0), num(c, g_res.t10_bw[0], 0),
 		   (unsigned)g_res.t10_drift, g_res.t10_indep == 1 ? "OK" : g_res.t10_indep == 2 ? "NO" : "-");
-	y++;
-	if (g_res.t10_pt[0]) {
-		static const char lp[3] = { '-', 'L', 'D' };
-		at(0, y, CYAN, "T10 eDRAM live P0..P3 (4MB on/off): %c %c %c %c  revive: %s", lp[g_res.t10_pt[0] % 3],
-		   lp[g_res.t10_pt[1] % 3], lp[g_res.t10_pt[2] % 3], lp[g_res.t10_pt[3] % 3],
-		   g_res.t10_revive == 1 ? "back" : g_res.t10_revive == 2 ? "still dead" : "-");
-	}
 	y += 2;
 	at(0, y++, GREY, "main CPU addu: %s MHz (getter %d) - the ME figure", num(a, g_res.sc_mhz, 2), g_res.getter_cpu);
 	at(0, y++, GREY, "uses the same loop, so both are real clocks, not getters.");

@@ -1,5 +1,5 @@
-# profk2a.prx - PROFK2A's kernel module. Flags as sdbg.prx / sa2me.prx (kernel modules that run on the owner's
-# PSPs under ARK); ThreadManForKernel imports with the 6.60 NIDs (libpspthreadman_kernel_660), as the
+# profk2a.prx - PROFK2A's kernel module. Flags as sdbg.prx and the other kernel modules that run on the owner's
+# PSPs under ARK; ThreadManForKernel imports with the 6.60 NIDs (libpspthreadman_kernel_660), as the
 # firmware is 6.61.
 TARGET = profk2a
 OBJS   = profk2a_prx.o

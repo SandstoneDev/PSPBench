@@ -23,17 +23,27 @@ a 5-second check of the whole window, and on a PSP-2000+ a test that the GE's 4 
 interfere). It runs only with `t10_on.txt`, from one ME start with W5''' (0xBC100050 = 7). It also logs each step
 of the first two ME starts and asks before the ME part when the battery is below 40 % even on AC.
 
-**Build 13 (ran on a PSP-3008; the eDRAM was inert at four of five starts, live at the last, see RESULTS.md):** new order - T9a (GE 2 MB, W5''), then T10's measurements, then the independence test
-with an eDRAM liveness check and register reads at four points (before SetSize(4 MB), after it, after the VRAM
-marker phase, after SetSize(2 MB)), then T9c's own GE round trip last. If the eDRAM is dead at the last point,
-MEBENCH makes one more W5''' start (owner-approved) to see whether a fresh start brings it back.
+**Builds 13-18 (experiments on the ME eDRAM, see RESULTS.md):** build 13 reordered T9/T10 and added a second W5'''
+start; build 14 added R1, a read-only snapshot of 17 sysreg words at every ME start; builds 15-18 moved the ME code.
+They showed that the eDRAM's liveness depends on where the ME's own code sits. Their source is in the git history
+(commit `fd35ccd` holds build 14); this folder no longer contains it.
 
-**Build 14 (not run yet; needs the owner's OK for the R1 reads):** the same steps and the same 7-starts as build 13,
-plus observation:
-- R1: a read-only snapshot of 17 sysreg words before and after every ME start and at every liveness check;
-- the time of each snapshot;
-- T10's first check repeated after 100 ms, 1 s and 5 s if the eDRAM is inert;
-- two liveness checks in T9c: right after its restart, and after `SetSize(4 MB)`.
+**Build 21 (the build in PSPBench 1.5; this folder is its source):** build 12's code, unchanged, plus `exitseq.c`.
+`make BUILD_NUM=21` rebuilds the released EBOOT bit for bit (MD5 `f25690a0b2df7e3e82d45f412f6f7b6a`, see
+`MD5SUMS.txt`). `exitseq.c` is linked last and hooks five calls with the linker's `--wrap`, so every build-12 function
+keeps its address (the eDRAM result depends on it):
+- **Build 19: one ordered, logged exit.** HOME, X and every error path go through one sequence of five steps, each
+  written to the log and closed before the next: the request, the ME state and registers (approved reads), the power
+  callback unregistered, all game buttons released (at most 2 s), then `sceKernelExitGame`. If a console switches off
+  on the way out, the last line names the step. Ran on both consoles; the exit reached the XMB each time.
+- **Build 20: the 12 game buttons only.** Build 19 also waited for HOME and the system bits and timed out after a
+  HOME-menu exit.
+- **Build 21: a 4 KB fill/check liveness test in the same ME start as build 12's T9a check** (only with `t9_on.txt`).
+  On the PSP-3008 both kinds of check read the live eDRAM in the live start, so a 4 KB fill/check is a valid runtime
+  test. On the PSP-1000 the start after T9a's fault is made with W5'' = 7 and its fill/check reads inert. Details in
+  RESULTS.md, "Build 21 on the PSP-3008".
+
+Without `t9_on.txt` build 21 runs exactly build 12's phase-1 rows plus the logged exit.
 
 Only numbers from a real PSP count. PPSSPP does not emulate the Media Engine: there MEBENCH runs the main-CPU rows only.
 Screenshots saved by the PSP itself: [../screenshots/mebench/](../screenshots/mebench/). Raw log:
@@ -101,19 +111,23 @@ they need no new kernel writes and come in later builds.
 | W10 | 0xBC10004C bit 2 | set (park) | after each test start, at the end, on exit / HOME, power callback, failed start, ME timeout |
 | F1 | `<EBOOT dir>/mebench_log.txt` | append, one open/close per line | always |
 | clock | `scePowerSetClockFrequency` (user API) | 333/333/166, 222/222/111 or 333/166/166 | once at launch, **before** any ME work; never after |
-| **W5'''** (build 12-13) | 0xBC100050 (from the ME) | `= 7` for the T10 start (the same 6-or-7 selector as W5''); phase-1 rows and T9 keep 6. Build 13: **at most one more** 7-start, only if the eDRAM is dead after the GE 4 MB -> 2 MB round trip. `me_boot_arm_w5` allows each kind (W5'', W5''' #1, W5''' revive) once, the revive only after the dead-after-GE report; `stub_check.py` rule 8 fails the build unless exactly `edram_with_w5pp`, `test_edram_mem` and `t10_revive_after_ge` call it, once each | at most twice per run, only with `t10_on.txt` |
+| **W5'''** (build 12, so 21) | 0xBC100050 (from the ME) | `= 7` for the T10 start (the same 6-or-7 selector as W5''); phase-1 rows and T9 keep 6. Builds 13-14 only: at most one more 7-start after the GE 4 MB -> 2 MB round trip, guarded by `me_boot_arm_w5` and `stub_check.py` rule 8 | once per run, only with `t10_on.txt` |
+| **W5''** on the PSP-1000 (build 20-21) | 0xBC100050 (from the ME) | `= 7` for the one restart that follows T9a's fault on a PSP-1000 (the same selector, armed by `exitseq.c` through build 12's `me_boot_next_start_w5pp`) | at most once per run, only with `t9_on.txt`, only on model 0 |
+| **E5'** (build 20-21) | the ME's own eDRAM, from the ME, uncached, through build 12's `cmd_edram_ops`: 4 KB blocks. PSP-1000: 0x000000, 0x100000, 0x1FF000, then 0x040000, 0x140000, 0x1BF000 (nothing past 0x1FFFFF). PSP-3008: 0x080000 and 0x0C0000, then build 12's T9a command again (E1, restored) | fill patterns 0x0F0A000n / 0x0F0B000n (PSP-1000), 0x0E0A0000 / 0x0E0B0000 (PSP-3008), then checked; not restored | PSP-1000: after the W5'' restart above; PSP-3008: before the park of the W5 = 7 start. Only with `t9_on.txt` |
 | **E5** (build 12) | the ME's own eDRAM, the whole window: 0x000000-0x3FFFFF on a PSP-2000+, 0x000000-0x1FFFFF on a PSP-1000 (size from the model); cached (kseg0 0x80000000 + offset) and uncached (kseg1 0xA0000000 + offset); `cmd_edram_ops` clamps every access to 0x3FFFFF | pointer-chase lists, test patterns, copies; not restored (the contents are undefined anyway; a reboot reloads the OS ME program) | T10 |
 | **G2 / G3'** (build 12) | as G2/G3, PSP-2000+ only: `sceGeEdramSetSize(4 MB)`, four VRAM words 0x44200000, 0x44280000, 0x44300000, 0x443FFFFC (user, uncached) while the ME fills its eDRAM, restored, then `sceGeEdramSetSize(2 MB)` | markers 0x6E3C000n / 0x6E3D000n, then the originals | T10 |
 | **E1** | ME eDRAM, from the ME, uncached (kseg1 0xA0000000 + offset): offsets **0x000000, 0x100000, 0x200000, 0x300000, 0x1FFFFC, 0x3FFFFC** (6 words) | pass A `0xED0A0000 \| n`, pass B `0xED0B0000 \| n` (n = 0..5), then the six saved originals (build 11: inside the same ME command) | T9a, after the takeover (the OS ME program is already gone; a reboot restarts it) |
 | E2 (build 10 only) | ME eDRAM offsets 0x400000, 0x600000, 0x7FFFFC | read only; the first one was a data bus error on a PSP-3008. **Removed in build 11** | - |
 | **E3** | 0xBD400008, 0xBD400400, 0xBC100050, 0xBC100040 (main CPU, kernel) | **read only** | R row, and once while the ME runs |
-| **R1** (build 14) | 0xBC100000, 04, 10, 40, 4C, 50, 54, 58, 60, 64, 68, 70, 78, 7C, 80, 90, FC (main CPU, kernel, `k_regs`): the sysreg words the firmware's own code reads. 0x70 bit 2 is `me_wrapper`'s record of the AVC power rail | **read only**. `stub_check.py` rule 9 follows the base registers in `k_regs`: any store through them, or any read outside this list and E3/R, fails the build | before and after every ME start, at every liveness check, at the start and end |
-| E5 at new points (build 14) | the same 4 KB fill + check at ME eDRAM offset 0 as P0-P4 | patterns 0x12121212 / 0x13131313 / 0x14141414 (T10 re-checks), 0x60606060 / 0x61616161 (T9c-0 / T9c-1) | only with `t10_on.txt` |
+| R1 (builds 14-18 only, not in build 21) | 0xBC100000, 04, 10, 40, 4C, 50, 54, 58, 60, 64, 68, 70, 78, 7C, 80, 90, FC (main CPU, kernel, `k_regs`): the sysreg words the firmware's own code reads. 0x70 bit 2 is `me_wrapper`'s record of the AVC power rail | **read only**. `stub_check.py` rule 9 follows the base registers in `k_regs`: any store through them, or any read outside this list and E3/R, fails the build | before and after every ME start, at every liveness check, at the start and end |
+| E5 at new points (builds 14-18 only) | the same 4 KB fill + check at ME eDRAM offset 0 as P0-P4 | patterns 0x12121212 / 0x13131313 / 0x14141414 (T10 re-checks), 0x60606060 / 0x61616161 (T9c-0 / T9c-1) | only with `t10_on.txt` |
 | **G2** | `sceGeEdramSetSize(0x400000)`, then `sceGeEdramSetSize(0x200000)` (kernel, firmware function found by NID 0xD8633888 in sceGE_Manager's export table, reads only) | the firmware sets the GE eDRAM size | T9c, not on a PSP-1000 |
 | **G3** | VRAM 0x44000000 and 0x44200000 (user, uncached), 2 words | markers `0x6E3A0000` / `0x6E3B0002`, then the originals | T9c, only after GetSize reads 4 MB |
 
 Kernel-mode reads: 0xBC1000FC, 0xBC100068, 0xBC200000, 0xBC200004, 0xBC200008, 0xBC10004C; build 10 adds
 0xBD400008, 0xBD400400, 0xBC100050, 0xBC100040 (E3) and sceGE_Manager's export table (G2 lookup).
+The logged exit of builds 19-21 (`exitseq.c`) writes no register: it reads the E3/R words through the same `k_regs`,
+unregisters the power callback (`scePowerUnregisterCallback`, user mode) and appends to `mebench_log.txt`.
 
 Never touched: 0xBC2000xx (written), PLL registers (written), 0xBC000000-44, 0xBCC000xx, 0xBC100044, 0xBFC00200-0xFFF,
 0x88300000, the ME syscall table, sysevent handlers, flash / NAND / IdStorage / syscon / KIRK, AV-codec modules.
@@ -139,7 +153,8 @@ With [pspdev](https://github.com/pspdev/pspdev) installed at `$HOME/pspdev` (Lin
 `tools/check_only.sh`; `../build_release.sh` does the same. `MUTATE=1 ./build.sh` makes the mutation build (every
 "rule followed" probe must read BAD); never deploy it.
 
-Build 9 has `EBOOT.PBP` MD5 `318d976beb1340c6c2f37e99e6a2d813`; build 10 `883bea3095d76e5d7cad9a2534b5993f`; build 11: `MD5SUMS.txt`.
+Build 9 has `EBOOT.PBP` MD5 `318d976beb1340c6c2f37e99e6a2d813`; build 10 `883bea3095d76e5d7cad9a2534b5993f`; build 21
+(PSPBench 1.5) `f25690a0b2df7e3e82d45f412f6f7b6a`, as in `MD5SUMS.txt`.
 
 ## Run
 
@@ -205,3 +220,7 @@ On a PSP-1000 the independence test and T9c are skipped; T10's measurements run 
   - `T9c-0 after the restart, before SetSize(4 MB)` and `T9c-1 after SetSize(4 MB), before the VRAM markers`.
 - The log's second line gives the kernel timer at the start, a cold/warm hint only.
 - Record on the run sheet whether the console was cold-booted and what the XMB played before the launch.
+
+**Builds 19-21 (build 21 is the released one):** the same files as build 12. Without `t9_on.txt` only the phase-1
+rows run. The log ends with five `exit N/5` lines; with `t9_on.txt` it also has one `b21 same-start check` line
+(PSP-2000+) or two `b21 fat W5''` lines (PSP-1000).

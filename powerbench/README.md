@@ -12,8 +12,8 @@ CPU loop 8480 times, checked 12 391 GE CRC frames and verified 4240 MB of memory
 [report §8](../docs/REPORT.md#8-clocks-stability-at-each-clock-and-how-the-pll-sets-it). Raw log:
 [results/powerbench/](../results/powerbench/).
 
-**Battery figures are withheld.** The test console's battery is a third-party pack. It reports a capacity of 1790 mAh
-that is not real and a constant temperature, and `scePowerGetBatteryElec` returned the same value (−224, source `P`)
+**Battery figures are withheld.** The test console's battery is a third-party pack. It reports a capacity
+that is not real and a constant temperature, and `scePowerGetBatteryElec` returned the same value (source `P`)
 in every sample. So no current, mAh or battery-life figure from these runs is published; the log keeps the raw
 readings. The battery part of this program still needs a run on an original Sony battery.
 
@@ -207,7 +207,7 @@ If the PSP freezes, hold POWER for 10 s, then bring back the log: the finished p
 
 Answered by the PSP-3008 runs:
 
-- **Elec** is the pointer form (source `P` in every sample). On this console's third-party battery it returned −224
+- **Elec** is the pointer form (source `P` in every sample). On this console's third-party battery it returned the same value
   in every sample of every run (`changes=0`), so its unit and sign stay unknown.
 - **FPU and the host constant:** every repeat matched `REF_FPU_CONST` (`const misses: fpu=0`), so the Allegrex FPU
   gave the same bits as the host's IEEE arithmetic for this loop.

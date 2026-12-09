@@ -86,6 +86,14 @@ SMOKE=1 bash profv2/build.sh    # also EBOOT_smoke.PBP: emulator boot check only
 - Build 1, PSP-1000: `results/profv2/psp1000_b1/`. CPU, GE, PRESENT and IO verdicts right in every frame; C6 and
   C12 pass; PACING failed by the bench's loads (fixed in build 2). Tables: SandstonePSPTools
   `docs/PROFILER_V2_RESEARCH.md`, section 11e.
+- Builds 2-4: `results/profv2/psp1000_b2/`, `psp1000_b4/`, `psp3008_b2/`, `psp3008_b3/`. C12 failed in builds 2-3 as they
+  computed it (samples taken while the main thread waits were counted as frame work); build 4 counts only on-CPU
+  samples and passes. Research notes, sections 11f-11h.
+- **Build 5, the build in PSPBench 1.5, on both models** (`results/profv2/psp1000_b5/`, `psp3008_b5/`): C6, C8, C9,
+  C10 and C12 pass; C12 +289 µs (PSP-1000) and +286 µs (PSP-3008) against estimates of 237-432 and 237-470 µs. THREADS,
+  after the wake correction, within 0.5 points of the run clocks (idle 0.57 on the PSP-1000). Screenshots:
+  [`../screenshots/profv2/`](../screenshots/profv2/). Report: [§12.1](../docs/REPORT.md#121-profv2-the-profiler-on-a-frame-of-known-cost);
+  research notes, sections 11k and 11m.
 
 **Only numbers from a real PSP count.** In PPSSPP the GE draws instantly, so its GE scenario reads
 "present".

@@ -17,15 +17,6 @@ On the linked ELF:
      The ME eDRAM functions are now cmd_edram_probe and cmd_edram_test only (build 11 removed read/restore).
   Build 12 (owner-approved E5 / W5'''): cmd_edram_ops (T10, the whole eDRAM window as memory) joins the list of
      functions allowed to form a kseg1 eDRAM address; rule 7 is unchanged (the stub can still store only 6 or 7).
-  Build 13 (owner-approved second W5''' start):
-  8. Only three functions may arm a 7-start, each with exactly one call to me_boot_arm_w5: edram_with_w5pp
-     (W5''), test_edram_mem (W5''' #1) and t10_revive_after_ge (W5''' #2, the dead-after-GE path). The runtime
-     guard in me_boot_arm_w5 (printed below) allows each kind once, and the revive only after the eDRAM was
-     reported dead after the GE 4 MB -> 2 MB round trip. FAIL otherwise.
-  Build 14 (R1, a read-only sysreg snapshot):
-  9. k_regs only LOADS, and only from the listed addresses (K_REGS_READS: the clock / E3 registers and the 17 R1
-     sysreg words). The base registers are followed through lui / addiu / ori; any store, or a load or address
-     that cannot be resolved, through a hardware base FAILS. Stores through $a0 (the MeRegs result) are fine.
   python3 tools/stub_check.py MEBENCH.elf
 """
 import os
@@ -34,50 +25,10 @@ import shutil
 import subprocess
 import sys
 
-REVIEWED = ["me_stub", "me_fault", "k_start", "k_park", "k_regs", "k_nop", "k_ge", "ge_find", "me_boot_arm_w5"]
-ARM_W5_CALLERS = {"edram_with_w5pp": 1, "test_edram_mem": 1, "t10_revive_after_ge": 1}
+REVIEWED = ["me_stub", "me_fault", "k_start", "k_park", "k_regs", "k_nop", "k_ge", "ge_find"]
 EDRAM_FUNCS = ["cmd_edram_probe", "cmd_edram_test", "cmd_edram_ops"]
 W5_ALLOWED = {6, 7}
 GE_REG_FUNCS = ["k_regs"]
-R1 = [0x00, 0x04, 0x10, 0x40, 0x4C, 0x50, 0x54, 0x58, 0x60, 0x64, 0x68, 0x70, 0x78, 0x7C, 0x80, 0x90, 0xFC]
-K_REGS_READS = ({0xBC1000FC, 0xBC100068, 0xBC200000, 0xBC200004, 0xBC200008, 0xBC10004C, 0xBD400008, 0xBD400400,
-                 0xBC100050, 0xBC100040} | {0xBC100000 + o for o in R1})
-
-
-def k_regs_reads(lines):
-    """Follow hardware base registers through lui/addiu/ori in straight-line k_regs; return (reads, problems)."""
-    base, reads, bad = {}, set(), []
-    for ln in lines:
-        m = re.search(r"\blui\s+(\w+),0x([0-9a-f]+)", ln)
-        if m:
-            base[m.group(1)] = int(m.group(2), 16) << 16
-            continue
-        m = re.search(r"\b(addiu|ori)\s+(\w+),(\w+),(-?(?:0x)?[0-9a-f]+)", ln)
-        if m and m.group(3) in base:
-            imm = int(m.group(4), 0)
-            v = base[m.group(3)]
-            base[m.group(2)] = (v + imm) & 0xFFFFFFFF if m.group(1) == "addiu" else v | imm
-            continue
-        m = re.search(r"\b(lw|lh|lhu|lb|lbu|sw|sh|sb)\s+(\w+),(-?\d+)\((\w+)\)", ln)
-        if m:
-            op, rt, off, rs = m.group(1), m.group(2), int(m.group(3)), m.group(4)
-            if rs in base:
-                a = (base[rs] + off) & 0xFFFFFFFF
-                if op.startswith("s"):
-                    bad.append(f"k_regs: STORE to {a:08x}: {ln.strip()}")
-                else:
-                    reads.add(a)
-                    if a not in K_REGS_READS:
-                        bad.append(f"k_regs: read of {a:08x} not in the approved list: {ln.strip()}")
-            elif op.startswith("s") and rs != "a0":
-                bad.append(f"k_regs: store through {rs} (not the result pointer a0): {ln.strip()}")
-            if op.startswith("l"):
-                base.pop(rt, None)
-            continue
-        m = re.match(r"^\s*[0-9a-f]+:\s+[0-9a-f]+\s+\w+\s+(\w+),", ln)
-        if m and m.group(1) in base:          # any other write of a tracked register drops it
-            base.pop(m.group(1))
-    return reads, bad
 FORBIDDEN_LIBS = re.compile(r"sceNand|sceIdStorage|sceSyscon|sceKirk|semaphore_kernel_unused|sceUtility_?AvModule|sceAudiocodec|"
                             r"sceAtrac|sceMpeg|sceVideocodec|sceSas|sceMeCore|sceMeWrapper|sceMeCodecWrapper|"
                             r"flash|lflash|IoFileMgrForKernel", re.I)
@@ -131,22 +82,6 @@ def main():
         print(f"== {f} @ {funcs[f]['addr']:08x} ({len(funcs[f]['lines'])} instructions)")
         for ln in funcs[f]["lines"]:
             print("   " + ln)
-    if "k_regs" in funcs:
-        reads, kb = k_regs_reads(funcs["k_regs"]["lines"])
-        print("== k_regs hardware reads (rule 9): " + " ".join(f"{a:08x}" for a in sorted(reads)))
-        bad += kb
-        missing = K_REGS_READS - reads
-        if missing:
-            print("   (listed but not read: " + " ".join(f"{a:08x}" for a in sorted(missing)) + ")")
-    callers = {}
-    for f in order:
-        for ln in funcs[f]["lines"]:
-            if re.search(r"\bjal\s+[0-9a-f]+\s+<me_boot_arm_w5>", ln):
-                base = f.split(".")[0]          # GCC clones: name.constprop.0 / .isra.0 / .part.0
-                callers[base] = callers.get(base, 0) + 1
-    print(f"== callers of me_boot_arm_w5 (7-starts): {callers}")
-    if callers != ARM_W5_CALLERS:
-        bad.append(f"me_boot_arm_w5 callers {callers} != allowed {ARM_W5_CALLERS}")
     if "me_stub" in funcs:
         st = funcs["me_stub"]["lines"]
         stores = [i for i, ln in enumerate(st) if re.search(r"\bsw\s+\w+,80\(k0\)", ln)]
@@ -192,8 +127,7 @@ def main():
             print("   ", b)
         sys.exit(1)
     print("PASS: hardware addresses only in the reviewed functions, ME eDRAM only in cmd_edram_*, 0xBD40 only in "
-          "k_regs, 0xBC100050 only 6 or 7, 7-starts armed only at the 3 approved sites, k_regs reads only the listed "
-          "addresses, stub < 0x200, no forbidden import")
+          "k_regs, 0xBC100050 only 6 or 7, stub < 0x200, no forbidden import")
 
 
 if __name__ == "__main__":

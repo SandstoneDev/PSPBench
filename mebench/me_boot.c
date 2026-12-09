@@ -1,5 +1,5 @@
 /*
- * me_boot.c - Media Engine bring-up for MEBENCH (phase 1 + phase 2, build 13).
+ * me_boot.c - Media Engine bring-up for MEBENCH (phase 1 + phase 2, build 12).
  *
  * Derived from an ME bring-up the author had already run on a PSP-3000 in earlier homebrew: same
  * reset stub instructions, same register values. Removed here: the cold-start cache-init branch
@@ -23,8 +23,7 @@
  *         zeros with W5 = 6. 7 = the value Sony's ME boot code stores (uofw me_wrapper/init.S). The stub
  *         holds both immediates and picks by boot-block word [13] (0 -> 6, 1 -> 7); nothing else is possible.
  *     W5''' (build 12, owner-approved) the same selector, for the T10 eDRAM start(s) only (unconditional there);
- *         the phase-1 rows and T9 keep W5 = 6. Build 13 (owner-approved): at most one more W5''' start, only
- *         if the eDRAM is dead after the GE 4 MB -> 2 MB round trip (me_boot_arm_w5 enforces both).
+ *         the phase-1 rows and T9 keep W5 = 6.
  *     W6  0xBC100004 = 0xFFFFFFFF (NMI flags, as the proven stub)
  *     W7  ME CP0: Status = 0x30000000 (CU0|CU1, interrupts off), $25 = me_fault (exception handler),
  *         Count = 0 (me_main); ME I-cache index-invalidate, ME D-cache index writeback-invalidate
@@ -38,8 +37,7 @@
  *   phase 2, Media Engine (me_work.c, cmd_edram_*): E1 six ME eDRAM marker words, restored after; E2
  *     reads past 4 MB. Listed in README.md.
  * Kernel-mode READS only (k_regs): 0xBC1000FC, 0xBC100068, 0xBC200000/04/08, 0xBC10004C; phase 2 (E3):
- * 0xBD400008 (GE eDRAM size register), 0xBD400400 (GE eDRAM enabled size), 0xBC100050, 0xBC100040;
- * R1 (build 14): 0xBC100000/04/10/40/4C/50/54/58/60/64/68/70/78/7C/80/90/FC - the words the firmware itself reads.
+ * 0xBD400008 (GE eDRAM size register), 0xBD400400 (GE eDRAM enabled size), 0xBC100050, 0xBC100040.
  * Never written: 0xBC2000xx dividers, PLL 0xBC1000FC/0xBC100068, memory protection 0xBC000000-44,
  * 0xBCC000xx (AVC/VME), 0xBC100044 (soft IRQ), 0xBFC00200-0xFFF, 0x88300000 (OS ME image),
  * any sysevent handler, flash/NAND/IdStorage/syscon.
@@ -233,24 +231,6 @@ static int k_regs(uint32_t a1, uint32_t a2)
 	r->ge_en_size = HW(0xBD400400u);                         /* E3: GE eDRAM enabled size (4 = 2 MB, 2 = 4 MB mode) */
 	r->busclk_50 = HW(0xBC100050u);                          /* E3: bus clock enables, main CPU view */
 	r->ramsize_40 = HW(0xBC100040u);                         /* E3: RAM size bits, main CPU view */
-	/* R1 (build 14): the sysreg words the firmware's own code reads - loads only, literal offsets (stub_check 9) */
-	r->sys[0]  = HW(0xBC100000u);
-	r->sys[1]  = HW(0xBC100004u);
-	r->sys[2]  = HW(0xBC100010u);
-	r->sys[3]  = HW(0xBC100040u);
-	r->sys[4]  = HW(0xBC10004Cu);
-	r->sys[5]  = HW(0xBC100050u);
-	r->sys[6]  = HW(0xBC100054u);
-	r->sys[7]  = HW(0xBC100058u);
-	r->sys[8]  = HW(0xBC100060u);
-	r->sys[9]  = HW(0xBC100064u);
-	r->sys[10] = HW(0xBC100068u);
-	r->sys[11] = HW(0xBC100070u);                            /* bit 2: me_wrapper's AVC power record */
-	r->sys[12] = HW(0xBC100078u);
-	r->sys[13] = HW(0xBC10007Cu);
-	r->sys[14] = HW(0xBC100080u);
-	r->sys[15] = HW(0xBC100090u);
-	r->sys[16] = HW(0xBC1000FCu);
 	return 0;
 }
 
@@ -342,21 +322,7 @@ int me_boot_ge_init(char *why, int why_n)
 int me_boot_ge(int op, uint32_t arg) { return me_boot_is_emulator() ? -102 : kcall2(k_ge, (uint32_t)op, arg); }
 uint32_t me_boot_w4_value(void) { return g_w4_value; }
 uint32_t me_boot_w5_value(void) { return g_w5_value; }
-/* Arming a 7-start (W5'' / W5'''), build 13: each kind at most once per run; the REVIVE kind only after the
-   main CPU has reported the eDRAM dead after the GE 4 MB -> 2 MB round trip. Returns 1 if armed, 0 if refused.
-   tools/stub_check.py also checks that only three named functions call this, once each. */
-static uint8_t g_w5_used[3];
-static int g_dead_after_ge;
-void me_boot_mark_dead_after_ge(void) { g_dead_after_ge = 1; }
-int me_boot_arm_w5(int kind)
-{
-	if (kind < W5_T9A || kind > W5_T10_REVIVE) return 0;
-	if (g_w5_used[kind]) return 0;
-	if (kind == W5_T10_REVIVE && !g_dead_after_ge) return 0;
-	g_w5_used[kind] = 1;
-	g_w5pp_next = 1;
-	return 1;
-}
+void me_boot_next_start_w5pp(void) { g_w5pp_next = 1; }
 
 int me_boot_is_emulator(void)
 {

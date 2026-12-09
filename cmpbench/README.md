@@ -5,8 +5,9 @@ compressed in RAM pays: random access into a compressed pool, a decompressed-blo
 dictionary, cache effects, working memory, decompression on the Media Engine in parallel with the CPU, and loading
 from the Memory Stick raw against compressed.
 
-Status: **build 6 (R5 protection-register reads) prepared, not run; build 5 ran on a PSP-1000 and a PSP-3008 (builds 2-4 before it on the PSP-3008). Results:
-[RESULTS.md](RESULTS.md).** In short: LZ4 decodes at 29 MB/s (29 % of `memcpy`; zstd 6.6, inflate 12.8, LZMA 2.0); from
+Status: **build 6, the build in PSPBench 1.5, ran on a PSP-1000 and a PSP-3008: build 5's tables (within 1 %) plus the
+R5 protection-register reads ([report §11](../docs/REPORT.md#11-cmpbench-compression-m)). Build 5 ran on both models,
+builds 2-4 before it on the PSP-3008. Results: [RESULTS.md](RESULTS.md).** In short: LZ4 decodes at 29 MB/s (29 % of `memcpy`; zstd 6.6, inflate 12.8, LZMA 2.0); from
 the Memory Stick LZ4 pays only with overlapped asynchronous reads (+26 % against the raw file); the Media Engine reaches
 only the first 16 MB of main RAM (0x08000000-0x08FFFFFF) and, inside it, decodes as fast as the CPU (CPU + ME 1.94x).
 Builds 2-4 found the ME window the hard way (a data bus error that looked like an `swl` problem); build 5 scans for it.

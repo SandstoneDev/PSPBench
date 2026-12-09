@@ -129,6 +129,15 @@ Details: [report, big scenes](REPORT.md#big-scenes-large-textures-and-a-gta-like
 - **Time GE work with a baked list.** [M]
   - Build the display list once, call it, and measure until `sceGuSync` returns.
   - Rebuilding lists inside the timed region measures the CPU, not the GE.
+- **Time render passes by replaying copies of the frame's display lists.** [M] PROFGE: every pass within 0.74 points
+  of frame time on both models, against up to 56 points off from SIGNAL times. Never replay a list at the address
+  where you just patched it: at one list position the replay ran nothing ([report §12.2](REPORT.md#122-profge-ge-time-per-pass)).
+- **A VTimer sampler is pulled to thread wakes.** [M] A sample often fires at the wake of a thread sleeping in
+  `sceKernelDelayThread`, before it runs; correct for it, or that thread reads 1.3–1.7 points low (PROFV2,
+  [report §12.1](REPORT.md#121-profv2-the-profiler-on-a-frame-of-known-cost)).
+- **The CPU's own counters at 0xBC400000 work, in pspsdk's order.** [M] They need kernel mode; one read through
+  kubridge costs 128 µs, so read them per frame or per phase, not per zone (PROFK1,
+  [report §12.3](REPORT.md#123-profk-cpu-counters-and-the-interrupted-pc-kernel-mode)).
 
 ## Memory
 
@@ -211,7 +220,7 @@ Details: [report, big scenes](REPORT.md#big-scenes-large-textures-and-a-gta-like
   - On our console a full engine shut down at 443 while the benchmarks were stable. Test your whole app at 443, not just a benchmark.
 - **The Media Engine clock is the PLL, not the main CPU clock.** [M] At 333/166/166 the main CPU ran at 163.6 MHz and the ME at 331.3: the divider 0xBC200000 = 0x00FE01FF divides only the main CPU.
 - **Stable at 222, 333 and 454 MHz on our PSP-3008.** [M] POWERBENCH found 0 errors in every run, including 15 minutes of CPU, VFPU, GE and memory load together at "443" (8480 repeats of each CPU loop, 12 391 GE CRC frames, 4240 MB of memory verified), with the clock at 451–454 MHz throughout. ([report §8](REPORT.md#8-clocks-stability-at-each-clock-and-how-the-pll-sets-it))
-- **Battery figures need an original battery.** [M] On our console's third-party battery, the capacity (1790 mAh) is not real, the temperature never changes and `scePowerGetBatteryElec` returned a constant. We publish no current or battery-life figures until a run on a Sony battery.
+- **Battery figures need an original battery.** [M] On our console's third-party battery, the reported capacity is not real, the temperature never changes and `scePowerGetBatteryElec` returned a constant. We publish no current or battery-life figures until a run on a Sony battery.
 - **An experimental overclock plugin ran at 366 MHz.** [M] [febblin/PsPOverclock](https://github.com/febblin/PsPOverclock), build "DR01": 366.3–366.5 MHz measured, 0 errors. By disassembly it sets PLL index 4 and 0xBC1000FC = 0x01221300.
 - **The PLL registers** (PSP-3008, Tachyon 0x82 only; other models may differ). [I]+[M]
   - 0xBC100068 is the PLL index: 5 at 333 and "443", 3 at 222, 2 in ARK's "133" (PLL 189 MHz).

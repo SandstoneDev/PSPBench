@@ -6,12 +6,6 @@
 #include <stdint.h>
 #include "mebench.h"
 
-/* R1 (build 14): the main-CPU sysreg offsets read by k_regs at every start and liveness check (reads only).
-   Exactly the 0xBC1000xx words that the firmware's own code reads (uofw tree); 0x70 bit 2 = me_wrapper's record
-   of the AVC power rail. Not the whole 0x00-0xFC block. */
-#define R1_N 17
-#define R1_OFFSETS { 0x00, 0x04, 0x10, 0x40, 0x4C, 0x50, 0x54, 0x58, 0x60, 0x64, 0x68, 0x70, 0x78, 0x7C, 0x80, 0x90, 0xFC }
-
 /* Clock registers read (never written) from kernel mode. 0xFFFFFFFF = the kernel call failed. */
 typedef struct MeRegs {
 	uint32_t pll_fc;      /* 0xBC1000FC */
@@ -22,7 +16,6 @@ typedef struct MeRegs {
 	uint32_t ge_en_size;  /* 0xBD400400 (E3) */
 	uint32_t busclk_50;   /* 0xBC100050, main CPU view (E3) */
 	uint32_t ramsize_40;  /* 0xBC100040, main CPU view (E3) */
-	uint32_t sys[17];     /* R1 (build 14): 0xBC100000 + R1_OFFSETS, the sysreg words Sony's own code reads */
 	int kcall_rc;
 } MeRegs;
 
@@ -49,13 +42,9 @@ uint32_t me_boot_power_parks(void);
 int me_boot_ge_init(char *why, int why_n);
 int me_boot_ge(int op, uint32_t arg);
 uint32_t me_boot_w5_value(void);               /* what the stub stored to 0xBC100050 at the last start: 6 or 7 */
-/* Arm the NEXT start (only) to store 7 to 0xBC100050 (W5'' / W5'''). Each kind at most once per run;
- * W5_T10_REVIVE only after me_boot_mark_dead_after_ge(). Returns 1 armed, 0 refused. */
-enum { W5_T9A = 0, W5_T10 = 1, W5_T10_REVIVE = 2 };
-int me_boot_arm_w5(int kind);
-void me_boot_mark_dead_after_ge(void);
+void me_boot_next_start_w5pp(void);
 /* build 12: log one line per start step (scePowerLock, k_start, released, alive) while set; NULL = off */
-void me_boot_set_trace(void (*fn)(const char *));
+void me_boot_set_trace(void (*fn)(const char *));            /* build 11, owner-approved: the NEXT start (only) stores 7 (W5'') */
 uint32_t me_boot_w4_value(void);               /* the value W4' gave the ME at the last start (main CPU & 3) */
 
 #endif

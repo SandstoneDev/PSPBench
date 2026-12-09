@@ -68,6 +68,12 @@ never the patched originals. G3 now also fails a probe whose whole-frame replay 
 (build 5 counted empty replays as ok). **G5** (SELECT) compares copies, copies always at one address, and the old in-place
 way, for F3k, F3a and VB with the frame list at +0/+16/+32/+48.
 
+**Build 6 is the build in PSPBench 1.5 and passed on both models** (`results/profge/psp1000_b6/`, `psp3008_b6/`): every
+G1 pass within 0.66 (PSP-1000) and 0.74 (PSP-3008) points of frame time, where the SIGNAL method was off by up to 56;
+G2 23 of 23; G3 1000 of 1000. In G5 the copies pass at every offset and the old in-place way still fails F3k at +0.
+Screenshots: [`../screenshots/profge/`](../screenshots/profge/). Report:
+[§12.2](../docs/REPORT.md#122-profge-ge-time-per-pass).
+
 ## Build
 
 With the pspdev toolchain (Linux, macOS or WSL):

@@ -70,9 +70,6 @@ typedef struct Results {
 	int t10_ok, t10_indep;
 	double t10_lat[5], t10_lat_u, t10_bw[6];
 	uint32_t t10_drift;
-	/* build 13: ME eDRAM liveness at P0 before SetSize(4 MB), P1 after it, P2 after the VRAM phase, P3 after
-	   SetSize(2 MB): 0 not run, 1 live, 2 dead; revive: 0 not needed, 1 a fresh 7-start brought it back, 2 still dead */
-	int t10_pt[4], t10_revive;
 	/* pages 6-8: the T9d / E3 / T2e / T9 / T10 lines as logged */
 #define P6_LINES 64
 	char p6[P6_LINES][128];

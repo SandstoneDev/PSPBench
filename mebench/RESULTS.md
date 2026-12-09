@@ -254,7 +254,7 @@ Console: PSP-1000 (model 0), fw 6.61 ARK-5, cpuclock 333, highmem off, game plug
 ## Run 1 powered off during T0 (battery -- %)
 
 - The log ends at the T0 header, so the console went off within about 0.2 s of the first ME takeover.
-- It powered off rather than freezing. Runs 2 (27 %) and 3 (43 %) of the same build completed.
+- It powered off rather than freezing. Runs 2 and 3 of the same build, at a higher charge, completed.
 - Most likely a power cut-off: a low charge on an old battery, plus the sudden current step when the ME goes from the
   OS program's halt to our busy loop [I, not proven].
 - Run the ME part with the battery above 50 %.
@@ -519,7 +519,7 @@ build number (`li 12` → `li 15` / `li 16`).
 ## Builds 15 and 16 on the PSP-3008: the ME code's placement decides W5''
 
 Run on the PSP-3008 (`mebench_log_psp3008_b15.txt`, `mebench_log_psp3008_b16.txt`,
-`mebench_log_psp3008_b12_control_1209.txt`; 89 %, AC). Order: build 15, build 16 warm, then build 12 as a control
+`mebench_log_psp3008_b12_control_1209.txt`; AC). Order: build 15, build 16 warm, then build 12 as a control
 after a forced power-off.
 
 | build | layout | T9a W5 = 6 | W5'' = 7 T9a (#22) | T9a after T9c (#23) | T10 (#24) |
@@ -579,7 +579,7 @@ Data moves +0x3F0 in both, already shown not to matter. The write table is build
 
 ## Builds 17 and 18 on the PSP-3008: the ME's own code placement decides W5''
 
-Logs: `mebench_log_psp3008_b17.txt` and `mebench_log_psp3008_b18.txt` (89 %, AC, each from a full power-off).
+Logs: `mebench_log_psp3008_b17.txt` and `mebench_log_psp3008_b18.txt` (AC, each from a full power-off).
 
 | build | moved +0x3F0 | W5'' = 7 T9a (#22) | other starts |
 |---|---|---|---|
@@ -667,7 +667,7 @@ does 0x08db2000..0x08f2e67a.
 
 ## PSP-1000: exact build 12, and the ME's 16 MB main-RAM window on both models
 
-**`mebench_log_psp1000_b12.txt`** (model 0, 100 %, AC):
+**`mebench_log_psp1000_b12.txt`** (model 0, AC):
 - **T9a with W5 = 6:** offsets 0 and 0x100000 read 0.
   - The third read (0x200000, outside the fat's 2 MB window) takes a data bus error. Cause 0x1c, EPC 8880b1fc, inside
     `cmd_edram_test`'s save loop; BadVAddr is not meaningful for a bus error.
@@ -713,7 +713,7 @@ Build 19 (exact build 12 plus the logged exit) plus one more `--wrap`, on `me_bo
 
 ## Build 19 on the PSP-3008: same eDRAM answers as build 12, and the exit log works
 
-`mebench_log_psp3008_b19.txt` (38 %, AC):
+`mebench_log_psp3008_b19.txt` (AC):
 - **eDRAM:** W5'' live (4 MB), the other T9a inert, T10 not live - the same as build 12, as expected with build 12's
   code addresses.
 - **The exit (HOME menu) reached the XMB.** The five exit lines were written:
@@ -727,7 +727,7 @@ Build 19 (exact build 12 plus the logged exit) plus one more `--wrap`, on `me_bo
 
 ## Build 20 on the PSP-1000: inert at the W5'' start, but only one kind of check has ever been tried there
 
-`mebench_log_psp1000_b20.txt` (85 %, battery):
+`mebench_log_psp1000_b20.txt` (on battery):
 - **#22, after T9a's fault, started with W5'' = 7:** three 4 KB fill/check blocks at 0, 1 MB and 0x1FF000 are all
   wrong (1024/1024 each): **inert**. T10 (#23, W5''' = 7) is not live.
 - **Exit:** buttons released after 100 ms; `sceKernelExitGame` 166 ms after the request; back at the XMB.
@@ -745,7 +745,7 @@ Build 19 (exact build 12 plus the logged exit) plus one more `--wrap`, on `me_bo
 
 ## Build 21 on the PSP-3008: the fill/check test sees a live eDRAM too
 
-`mebench_log_psp3008_b21.txt` (93 %, AC). In the live W5'' start (#22), after build 12's T9a:
+`mebench_log_psp3008_b21.txt` (AC). In the live W5'' start (#22), after build 12's T9a:
 - fill/check 4 KB with the ME D-cache left alone: 0 wrong;
 - fill/check 4 KB with the D-cache written back and invalidated around it: 0 wrong;
 - the T9a command again: live, restored 6/6.
@@ -766,3 +766,22 @@ Build 19 (exact build 12 plus the logged exit) plus one more `--wrap`, on `me_bo
 - **For ports:**
   - do not rely on ME eDRAM; if it is used, test it at start-up and fall back;
   - keep every ME buffer below 0x09000000.
+
+## Builds 19 and 21 on the PSP-1000: the exit log, and the fat's W5'' start is inert to both checks so far
+
+`mebench_log_psp1000_b19.txt` and `mebench_log_psp1000_b21.txt`:
+- **Build 19:** the same eDRAM answers as build 12 on this model (T9a faults at 0x200000; T10, #23, not live). The exit
+  wrote all five lines; the button wait timed out after 2.1 s, as on the PSP-3008 (fixed in build 20).
+- **Build 21:** T9a faulted at 0x200000 again, and the restart after it stored W5 = 7 (#22).
+  - fill/check 4 KB with the D-cache written back and invalidated around it, at 0, 1 MB and 0x1FF000: 1024 / 1024 /
+    1024 wrong, **inert** (log line 118).
+  - The second line, the same check with the D-cache kept (0x40000 / 0x140000 / 0x1BF000), is cut off in the middle:
+    the exit hook (`exitseq.c`) and build 12's code append to the same log through two handles, and build 12's next
+    line overwrote it. Its result is not known.
+  - T10 (#23, W5''' = 7): not live (1024 of 1024 wrong).
+  - Exit: buttons released after 100 ms, `sceKernelExitGame` 165 ms after the request.
+- So on the PSP-1000 the eDRAM was inert at #22 and #23 with build 12's code placement, by the fill/check. Whether a
+  T9a-style check in the same start would see it live, and whether another placement makes it live, is open.
+
+Build 21 is the MEBENCH of PSPBench 1.5. This folder is its source: `make BUILD_NUM=21` rebuilds `EBOOT.PBP` with the
+MD5 in `MD5SUMS.txt`.

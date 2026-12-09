@@ -3,7 +3,7 @@
 **English** · [Русский](REPORT.ru.md)
 
 Measured in December 2026 on one PSP-3008. Section 10 repeats five of the benchmarks on a PSP-1000; section 11
-(CMPBENCH, compression) ran on both.
+(CMPBENCH, compression) and section 12 (profiling: PROFV2, PROFGE, PROFK) ran on both.
 Tags used in this report:
 
 | Tag | Meaning |
@@ -53,7 +53,7 @@ Answer: **yes, it is real.**
 | Memory card | KIOXIA microSDXC 64 GB, UHS-I U1, in an unbranded microSD → Memory Stick PRO Duo adapter (marking OS-0003MS). FAT32, 32 KiB clusters |
 | Clocks | 333/166 MHz, confirmed with a fixed 5-cycle loop: 30 238 µs per 2M iterations ≈ 331 MHz. ARK "443": 22 066 µs ≈ 453 MHz; MEBENCH's instruction chains measured 454.0 MHz on both cores |
 | Second console | PSP-1000, motherboard TA-081v2 (01g), firmware 6.61 with ARK-5, 32 MB of RAM (section 10) |
-| Toolchain | pspdev. GEBENCH, MSBENCH, MEMBENCH, GESAMPV, POWERBENCH and MEMMAP run in user mode only. MEBENCH calls kernel mode through ARK's kubridge (section 7) |
+| Toolchain | pspdev. GEBENCH, MSBENCH, MEMBENCH, GESAMPV, POWERBENCH, MEMMAP, PROFV2 and PROFGE run in user mode only. MEBENCH and CMPBENCH call kernel mode through ARK's kubridge only with their flag files (sections 7, 11); PROFK1 and PROFK2A always do (section 12.3) |
 
 ## 3. GEBENCH: Graphics Engine throughput
 
@@ -910,6 +910,41 @@ What this means for ports [I]:
   never read uncached in bulk (32 MiB/s).
 - Not measured yet: contention between the ME, the main CPU and the GE for the DDR, and GE lists built on the ME.
 
+### Builds 10–21: the ME's eDRAM, and the build in the release [M]
+
+Builds 10–21 add phase 2: T2e (how the main CPU should wait for the ME), T9 (eDRAM sizes) and T10 (the ME's own eDRAM
+as memory). T9 and T10 run only with `t9_on.txt` / `t10_on.txt`. Every run, register and start is in
+[mebench/RESULTS.md](../mebench/RESULTS.md); section 10 has the eDRAM sizes of the two models. What they settled:
+
+- **Whether the ME's eDRAM reads back is fixed per binary and per ME start, and the placement of the ME's own code
+  decides it.** The same steps read the eDRAM back ("live") in some starts and read zeros and lost every write
+  ("inert") in others. The value stored to 0xBC100050 (6 or 7), the GE eDRAM size, the data placement, the boot state
+  and a warm or cold start did not explain it (builds 11–18); moving the ME code did.
+- **A 4 KB fill-and-check is a valid runtime test.** Until build 20 every live reading came from T9a's six-marker
+  command, the 4 KB fill/check of T10 had read inert 30 times out of 30, and the two had never run in the same start.
+  Build 21 runs both in one start. On the PSP-3008, in the live start, the fill/check read 0 wrong words with the ME's
+  D-cache left alone and 0 with it written back and invalidated, and T9a's markers read back again, restored 6 of 6
+  ([L123](../results/mebench/mebench_log_psp3008_b21.txt#L123)). The 30 earlier inert readings were inert starts.
+- **On the PSP-1000 the start after T9a's fault, made with W5'' = 7, read inert:** 1024 of 1024 words wrong in each
+  4 KB block at 0, 1 MB and 0x1FF000 ([L118](../results/mebench/mebench_log_psp1000_b21.txt#L118)). The next line, the same test with
+  the D-cache kept, is cut off in the log, because the exit hook and the program append to the same file. Only build 12's
+  code placement has been tried on this model.
+- **One logged exit (builds 19–21).** HOME, X and every error path run one sequence, and each step is written and
+  closed before the next: the request; the ME state and registers (reads only); the power callback unregistered; the
+  buttons released; `sceKernelExitGame`. Build 19 also waited for HOME and the system bits and timed out after 2 s;
+  builds 20–21 wait for the 12 game buttons only (released after 100–200 ms). Every logged exit reached step 5 on both
+  models ([L146-L150](../results/mebench/mebench_log_psp3008_b21.txt#L146-L150), [L131-L135](../results/mebench/mebench_log_psp1000_b21.txt#L131-L135)). Builds 16 and 17 had
+  powered the PSP-3008 off on the way to the XMB, two in about fifteen exits; a few clean exits do not show that the
+  rate went down [I].
+- **Build 21 is the MEBENCH of PSPBench 1.5.** It is build 12's code with the exit hooks linked last, so every
+  build-12 function keeps its address; [mebench/](../mebench/) is its source and rebuilds the EBOOT bit for bit.
+  Without `t9_on.txt` it runs only the phase-1 rows above, and they match builds 5–13: ME 331.3 MHz, round trip
+  0.35 µs, DDR miss 214 ns ([PSP-3008](../screenshots/mebench/psp3008_mebench_b21_333_p1.png),
+  [PSP-1000](../screenshots/mebench/psp1000_mebench_b21_333_p1.png)).
+
+What this means for ports [I]: do not rely on the ME's eDRAM. If you use it, test it at start-up with a 4 KB fill and
+check, and fall back to main RAM. Keep every ME buffer below 0x09000000 (section 11).
+
 ## 8. Clocks: stability at each clock, and how the PLL sets it
 
 ### POWERBENCH: stability at 222, 333 and 454 MHz [M]
@@ -955,8 +990,8 @@ Screenshots (the stability page of each run): [333](../screenshots/powerbench/ps
 page are blanked out, see below).
 
 **Battery figures are withheld.** POWERBENCH also logs the battery current, voltage, capacity and temperature, but the
-test console's battery is a third-party pack: it reports a capacity of 1790 mAh that is not real and a constant
-temperature (20 °C), and `scePowerGetBatteryElec` returned the same value (−224) in every sample of every run. No
+test console's battery is a third-party pack: it reports a capacity that is not real and a constant
+temperature, and `scePowerGetBatteryElec` returned the same value in every sample of every run. No
 current, mAh or hours figure from these runs is published. They will be, after a run on an original Sony battery.
 The log in [results/powerbench/](../results/powerbench/) keeps the stability and clock lines; the battery columns are removed.
 
@@ -1290,7 +1325,180 @@ is not the limit at 58 MB/s.
 - zstd decodes slower than the card reads (6.6 vs 15.5 MB/s): it never pays from the card on this CPU.
 - With the Media Engine decoding too, an overlapped LZ4 load would become read-bound: about 27 MB/s useful [I].
 
-## 12. Traps we hit (useful for anyone writing PSP homebrew)
+### Build 6: the memory-protection registers (R5)
+
+Build 6, the CMPBENCH of PSPBench 1.5, repeats build 5's tables (decode speeds within 1 %) and adds R5: reads of the 18
+memory-protection words 0xBC000000–0xBC000044, by the main CPU (kernel mode, through kubridge) before the ME start,
+after the window scan and after the stop, and by the ME as its last command. Nothing is written. [M]
+
+| offset | main CPU, both models, all three points | ME, PSP-1000 | ME, PSP-3008 |
+|---|---|---|---|
+| 0x00, 0x04 | 0xCCCCCCCC | 0xFFFFFFFF | 0xFFFFFFFF |
+| 0x08, 0x0C | 0 | 0xFFFFFFFF | 0xFFFFFFFF |
+| 0x10 | 0 | 0xFFFFFFFC | 0xFFFFFFFC |
+| 0x14–0x2C | 0 | 0xFFFFFFFF | 0xFFFFFFFF |
+| 0x30 | 0 | 0x000F3FFF | 0x000F3FFF |
+| 0x34 | 0 | **0x00000F03** | **0x00003F03** |
+| 0x38 | 0 | 0x0000000F | 0x0000000F |
+| 0x3C | 0 | 0 | 0 |
+| 0x40 | 0xFFFFFFFF | 0x00000003 | 0x00000003 |
+| 0x44 | 0xFFFFFFBF | **0x001F001F** | **0x003F003F** |
+
+Evidence: main CPU [L298-L299](../results/cmpbench/cmpbench_log_psp1000_b6.txt#L298-L299), [L321-L322](../results/cmpbench/cmpbench_log_psp1000_b6.txt#L321-L322), [L336-L337](../results/cmpbench/cmpbench_log_psp1000_b6.txt#L336-L337) (PSP-1000) and the same lines in
+[psp3008_b6](../results/cmpbench/cmpbench_log_psp3008_b6.txt#L298-L299); ME [L333-L334](../results/cmpbench/cmpbench_log_psp1000_b6.txt#L333-L334) (PSP-1000), [L333-L334](../results/cmpbench/cmpbench_log_psp3008_b6.txt#L333-L334) (PSP-3008).
+
+- The main CPU's values did not change across the ME start, the window scan and the stop.
+- The ME reads other values at the same addresses. Only two words differ between the models, and they differ as
+  0x1F against 0x3F, that is 32 against 64 [I: perhaps the RAM size in MB, minus 1; not tested].
+- None of these words marks a 16 MB boundary, so R5 does not explain why the ME stops at 0x09000000 [I].
+
+## 12. Profiling: PROFV2, PROFGE, PROFK [M]
+
+A profiler for a PSP game has to say which part of the frame is slow, what the GE spends on each render pass, and
+what the profiler itself costs, and it cannot check any of that by itself. Three benches test SandstoneProfiler v2
+([SandstonePSPTools](https://github.com/SandstoneDev/SandstonePSPTools): [profiler v2](https://github.com/SandstoneDev/SandstonePSPTools/blob/main/docs/profiler_v2.md),
+[gesamp pass replay](https://github.com/SandstoneDev/SandstonePSPTools/blob/main/docs/gesamp.md#pass-replay)) against known truth, on the PSP-1000 and the PSP-3008 at
+333 MHz (measured 332.0 and 331.3 MHz). PROFCAL, the bench that first measured the profiler's parts (timer reads,
+zones, hooks, the sampler), is published as source only ([profcal/](../profcal/)); its results and every earlier
+build are in the [research notes](https://github.com/SandstoneDev/SandstonePSPTools/blob/main/docs/PROFILER_V2_RESEARCH.md), section 11.
+
+### 12.1 PROFV2: the profiler on a frame of known cost
+
+[profv2/README.md](../profv2/README.md). A synthetic frame: two instrumented spins (physics, ai), full-screen sprites
+for the GE, and in some scenarios a 128 KB read. Seven scenarios of 300 frames; the first 30 are warm-up. `game.c` is
+built twice, with the profiler and without it, for an interleaved A/B. Build 5:
+
+| check | PSP-1000 | PSP-3008 |
+|---|---|---|
+| C6 sampled self share against the zones, CPU scenario: physics / ai | 59.36 / 39.91 % against 59.8 / 40.2 | 59.45 / 39.88 % against 59.8 / 40.2 |
+| C8 verdicts: CPU, GE and PRESENT scenarios, 270 frames each | all right | all right |
+| C8 PACING: frames with the planned vblank count | 270 of 270 | 270 of 270 |
+| C8 IO: read frames judged IO | 9 of 9 | 9 of 9 |
+| C9 MEMIO: frames with exactly 20 allocs, 19 frees, 7,360 bytes | 270 of 270 | 270 of 270 |
+| C10 reads counted exactly (3 calls, 131,072 bytes) | 27 of 27; IO scenario 9 of 9 | the same |
+| C12 A/B of the CPU scenario's work, off / on | 20.125 / 20.414 ms: **+289 µs** | 20.116 / 20.402 ms: **+286 µs** |
+| C12 the profiler's own estimate, low .. high | 237 .. 432 µs: PASS | 237 .. 470 µs: PASS |
+| THREADS raw samples: main / worker / idle, against the run clocks | 41.58 / 28.63 / 29.79 % against 41.10 / 30.35 / 28.55 | 41.22 / 29.08 / 29.70 % against 40.78 / 30.40 / 28.81 |
+| THREADS after the wake correction | 41.58 / 30.44 / 27.98 % | 41.22 / 30.46 / 28.32 % |
+
+Logs: [L4-L18](../results/profv2/psp1000_b5/profv2_log.txt#L4-L18) (PSP-1000), [L4-L18](../results/profv2/psp3008_b5/profv2_log.txt#L4-L18) (PSP-3008). C6 and THREADS are read on the PC from the
+captures in the same folders, with each build's `.sym` (research notes, sections 11k and 11m).
+
+- **C12 is where builds 1–3 went wrong.** A frame of the CPU scenario has about 33 samples, but only about 20 interrupt
+  a running thread; the other 13 land while the main thread waits for the GE or the vblank, and they cost idle time,
+  not frame work. Builds 2–3 counted all of them, and also calibrated a sample with the handler frozen (7.8 µs
+  against 11.2 µs with the real handler). Counting only on-CPU samples, at the real handler's cost, the estimate
+  brackets the A/B on both models; the profiler costs about 1 % of the CPU scenario's 33 ms frame.
+- **The sampler is pulled to thread wakes.** Of the worker's wakes from `sceKernelDelayThread`, 243 of 600
+  (PSP-1000) and 204 of 610 (PSP-3008) had a sample 40–60 µs before the worker's own end-of-wait marker, where an even
+  spread puts about 12. The VTimer and the sleep share the system timer, so the sample is taken at the wake, before
+  the worker runs, and reads main or idle. The correction (an idle sample up to 100 µs before a registered thread's
+  wake goes to that thread) was fitted on the PSP-1000 and held on the PSP-3008, where it was not fitted: all three
+  shares within 0.5 points there; on the PSP-1000 main and worker within 0.5, idle 0.57.
+- **A zone includes the time of a higher-priority thread that runs inside it.** In THREADS main's ai zone read 7.09 ms
+  for 4 ms of work. Read zones together with the run clocks.
+
+### 12.2 PROFGE: GE time per pass
+
+[profge/README.md](../profge/README.md). The usual way to mark passes, `sceGuSignal`, is early: the SIGNAL interrupt
+fires when the GE's command reader fetches it, up to ~1.35 ms before the draws in front of it finish (section 4.1).
+PROFGE tests gesamp's pass replay: after the frame, the frame's own display lists are replayed up to each pass marker
+(pass k = prefix k − prefix k−1), and each prefix again under a 1×1 scissor for the vertex side. The truth is each
+pass baked alone into a call list and timed saturated. Nine frames: three passes (fill-bound quads with the clear,
+2-pixel strips, sprites) built fast, CPU-starved, as CALLs with and without an extra SIGNAL, and over two lists; a
+vertex-bound frame (VB), a fill-bound frame (J16) and a frame without markers.
+
+| build 6 | PSP-1000 | PSP-3008 |
+|---|---|---|
+| G1 largest error of a pass replay, points of frame time (23 passes) | 0.66 | 0.74 |
+| G1 the same passes from SIGNAL times | −54 … +56 points | −55 … +56 points |
+| G2 vertex side under a 1×1 scissor | 23 of 23 PASS | 23 of 23 PASS |
+| G2 strip passes against GEBENCH's 30.56 ns per vertex | ×0.997 … 1.05 | ×0.997 … 1.04 |
+| G3 1000 replays over all 9 frames: image, GE context, patched words | 1000 of 1000 | 1000 of 1000 |
+| G5 in-place replay, frame list at +0 / +16 / +32 / +48 bytes of a 64-byte line | F3k at +0 fails (mean error 31 points); the other 35 cases pass | the same |
+
+Logs: G1 [L31-L53](../results/profge/psp1000_b6/profge_log.txt#L31-L53), G2 [L54-L76](../results/profge/psp1000_b6/profge_log.txt#L54-L76), G3 [L77](../results/profge/psp1000_b6/profge_log.txt#L77), G5 [L80-L116](../results/profge/psp1000_b6/profge_log.txt#L80-L116) (PSP-1000); the same lines in
+[psp3008_b6](../results/profge/psp3008_b6/profge_log.txt). Screenshots: [p. 1](../screenshots/profge/psp3008_profge_b6_p1.png),
+[p. 2](../screenshots/profge/psp3008_profge_b6_p2.png), [p. 3](../screenshots/profge/psp3008_profge_b6_p3.png),
+[p. 4](../screenshots/profge/psp3008_profge_b6_p4.png) (PSP-3008), [p. 1](../screenshots/profge/psp1000_profge_b6_p1.png) (PSP-1000).
+
+- **SIGNAL times move GE time from one pass to the next.** On the fill-bound pass they were 44 points of the frame
+  short and on the strip pass after it 46 points long; over CALL lists 55 and 56.
+- **Replay copies of the lists, never the lists you just patched.** Builds 4 and 5 on the PSP-3008 showed that the
+  frame list's own position decides: with the list on a 64-byte boundary every pass replay ran nothing, at 48 bytes
+  in the cuts were ignored, while replays that patch nothing were right. The failing step was always a replay at the
+  address where the list had just been patched. Build 6's gesamp patches and replays fresh copies (cuts and signal
+  NOPs in the copy, jumps moved into it); G5 shows the old way still failing on both models and the copies right.
+- Build 1 powered a PSP-1000 off during its run and left nothing behind; from build 2 a trail file is written before
+  every step, and a watchdog writes the log if the program stops for 5 s.
+
+### 12.3 PROFK: CPU counters and the interrupted PC (kernel mode)
+
+[profk/README.md](../profk/README.md) lists every kernel access. Both programs run kernel code through ARK's kubridge;
+read the [safety note](../README.md#profk-safety-kernel-mode) before you run them. Each step was approved on its own
+from SandstonePSPTools' [kernel write table](https://github.com/SandstoneDev/SandstonePSPTools/blob/main/docs/PROFILER_V2_KERNEL_WRITE_TABLE.md).
+
+**K1, PROFK1 build 2: the 20 registers at 0xBC400000.** `k1_start` reads the enable word (0 on both consoles), writes
+1, and the end of the run writes the original back (rc 0); 0xBC400050 is never accessed. One snapshot of the 20 words
+through `kuKernelCall` costs 128 µs (median of 21, 127–131). Each workload runs 3 times between two snapshots; the
+table gives the median minus an empty window, against the expected count:
+
+| workload | expected | register (pspsdk name) | PSP-1000 | PSP-3008 |
+|---|---|---|---|---|
+| l1load: cached loads | 2,000,000 | 11 cached_load | ×1.0000 | ×1.0004 |
+| store: cached stores | 2,000,000 | 12 cached_store | ×1.0002 | ×1.0002 |
+| chase: DDR pointer chase | 262,144 misses | 14 d_miss | ×1.0013 | ×1.0011 |
+| uncload: uncached loads | 262,144 | 9 uncached_load | ×1.0003 | ×1.0003 |
+| uncstore: uncached stores | 262,144 | 10 uncached_store | ×1.0000 | ×1.0000 |
+| fpu: `add.s` | 2,000,000 | 17 fpu_inst | ×1.0000 | ×1.0000 |
+| vfpu: `vadd.s` | 2,000,000 | 18 vfpu_inst | ×1.0000 | ×1.0000 |
+| imiss: 64 passes over 64 KB of straight code | 65,536 | 13 i_miss | ×1.0085 | ×1.0083 |
+| wb: dirty-line writebacks over 4 MB | ~196,352 | 15 d_writeback | ×1.0022 | ×1.0023 |
+
+Logs: [L102-L134](../results/profk/psp1000_b2/profk1_log.txt#L102-L134) (PSP-1000), [L102-L134](../results/profk/psp3008_b2/profk1_log.txt#L102-L134) (PSP-3008); enable word [L32](../results/profk/psp1000_b2/profk1_log.txt#L32), [L137](../results/profk/psp1000_b2/profk1_log.txt#L137).
+
+- Registers 1 (systemck) and 2 (cpuck) count cycles. Over a 200 ms sleep register 1 kept counting (331 per µs) while
+  register 2 read 2.8 per µs: the CPU halts. Register 7 (sleep) +258 k.
+- Registers 4 (memory) and 8 (bus_access) count stall and bus cycles under DDR, uncached, I-miss and writeback
+  traffic; register 3 (internal) moves with cached stores (+3.5 M for 2 M). Registers 5, 6, 16 and 19 stayed within
+  1,000 of empty.
+- **pspsdk's order is right; PSPTEK's, shifted by one, is not.**
+- **Build 1 powered the PSP-1000 off at its `fpu` workload.** K2a's dump of the thread context (below) showed why: the
+  firmware starts each thread with its FPU registers set to the signalling NaN 0x7F800001 and FCR31 = 0x00000E00
+  (traps on invalid, divide-by-zero and overflow), and build 1 added 0 to `$f0..$f7`, which it had never written.
+  Build 2 clears the trap enables (FCR31 → 0x01000000), writes every FPU and VFPU register before use, makes a dry
+  pass of every workload with the counters off and logs each step before it runs. Its kernel functions are the same
+  instructions as build 1's. It ran clean on both models.
+- A power cycle clears the enable bit: build 2 started after build 1's power-off and read 0.
+
+**K2a, PROFK2A build 1: where a kernel sampler finds the interrupted PC.** Read-only. A VTimer handler in
+`profk2a.prx` records CP0 EPC, Status and Cause, CP0 control register 14, its own `$sp`, 64 words at the
+control-register-14 address and 256 words above `$sp`, while the main thread spins in two loops at known addresses
+(phases A and B), sleeps (S) or loops on a syscall (Y); 64 samples per phase.
+
+| | PSP-1000 | PSP-3008 |
+|---|---|---|
+| EPC (`mfc0 $14`) inside the spin loop, phase A / B | 63 / 64 of 64 | 64 / 64 of 64 |
+| the spin-loop PC at word 14 of the control-register-14 area, A / B | 63 / 64 | 64 / 64 |
+| the spin loop's return address at word 47, A / B | 63 / 64 | 64 / 64 |
+| control register 14: main thread / idle thread (phase S) | 0x88097580 / 0x88049680 | 0x88097880 / 0x88049680 |
+| the handler's `$sp` | 0x88028490 every time | 0x88028490 every time |
+
+Logs: [L11-L29](../results/profk/psp1000_b1/profk2a_log.txt#L11-L29) (PSP-1000), [L11-L29](../results/profk/psp3008_b1/profk2a_log.txt#L11-L29) (PSP-3008; a second run in
+[run2/](../results/profk/psp3008_b1/run2/profk2a_log.txt) gave the same offsets, with the main thread's area at 0x881F0300).
+The PSP-1000's one miss was inside `sceKernelGetSystemTimeLow`, which that phase's loop calls.
+
+- CP0 control register 14 points to the interrupted thread's saved context, one area per thread. Its words: 10 FCR31,
+  13 Status, 14 EPC, 16 Cause (bit 31 = branch delay), 17–47 r1–r31 (sp = 45, ra = 47), 48–63 the FPU registers
+  (research notes, section 11n).
+- In the syscall phase the EPC lies in kernel text.
+- So a kernel sampler can take the PC from EPC directly, or from word 14. That sampler (K2b) is not built; it needs its
+  own approval.
+
+What this means for ports [I]: time GE passes with a replay of copied lists, correct thread shares for the wake bias,
+and count a profiler's own cost from the on-CPU samples only. Write every FPU register a thread reads.
+
+## 13. Traps we hit (useful for anyone writing PSP homebrew)
 
 1. **No current directory under ARK.** A program launched from the XMB has no kernel working directory, so relative paths
    fail with `0x8002032C` (SCE_KERNEL_ERROR_NOCWD). Call `sceIoChdir` on the folder from `argv[0]` [M].
@@ -1310,8 +1518,12 @@ is not the limit at 58 MB/s.
    dialogs in INIT until the program exits. Use the volatile lock instead (section 9) [M].
 8. **Give the volatile block back on the POWER switch bit, not on SUSPENDING.** A program that waits for SUSPENDING
    while it holds the block blocks the sleep (section 9) [M].
+9. **A new thread's FPU registers hold signalling NaNs, and its FPU traps are on.** Reading one before writing it
+   raises an invalid-operation trap; PROFK1 build 1 powered a PSP-1000 off that way (section 12.3) [M].
+10. **Never replay a GE list at the address where you just patched it.** At one list position the replay ran nothing
+    on both models; replay a copy (section 12.2) [M].
 
-## 13. Open questions
+## 14. Open questions
 
 - Why test A (vertices in VRAM, all culled) gives 34.3, 33.9 or 32.7 M/s on different launches.
 - The `GEOMETRY_CLOCK` register bit (0xBD400200): its meaning is unknown everywhere, and testing it needs kernel code.
@@ -1330,8 +1542,14 @@ is not the limit at 58 MB/s.
 - Whether the PSP-1000's power-off in the first MEBENCH run was the battery (section 10). A run on an original
   battery, charged above 50%, would tell.
 - MSBENCH on the PSP-1000 with the same card and free space as on the PSP-3008 (section 10).
+- What makes the ME's eDRAM live or inert in a start, and whether the PSP-1000's can be live with another placement
+  of the ME code (section 7).
+- What the ME's values of 0xBC000030–0xBC000044 mean, and what limits the ME to 16 MB of main RAM (section 11).
+- Why a GE list replayed at the address where it was just patched runs nothing when the list starts on a 64-byte
+  boundary (section 12.2).
+- K2b, a kernel PC sampler built on K2a's word 14, is not built (section 12.3).
 
-## 14. Sources
+## 15. Sources
 
 - Hot Chips 16 PSP presentation (Sony, 2004): https://old.hotchips.org/wp-content/uploads/hc_archives/hc16/3_Tue/8_HC16_Sess8_Pres1_bw.pdf
 - PC Watch, PSP spec report (2003): https://pc.watch.impress.co.jp/docs/2003/0804/kaigai009.htm
@@ -1344,3 +1562,4 @@ is not the limit at 58 MB/s.
 - pspsdk (`PSP_HEAP_SIZE_KB`, `PSP_HEAP_THRESHOLD_SIZE_KB`, build.mak's `MEMSIZE`): https://github.com/pspdev/pspsdk
 - febblin, PsPOverclock (experimental overclock plugin; build DR01 was run in section 8): https://github.com/febblin/PsPOverclock
 - crazyc, "scePowerSetClockFrequency" (ps2dev forums, 2007, archived): https://web.archive.org/web/20090914080845/http://forums.ps2dev.org/viewtopic.php?t=7937
+- SandstonePSPTools, profiler v2, gesamp and their research notes (section 12): https://github.com/SandstoneDev/SandstonePSPTools/tree/main/docs

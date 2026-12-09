@@ -4,7 +4,8 @@
 
 Benchmarks for the Sony PSP, measured on a real console: how fast the graphics chip draws, how fast
 the Memory Stick reads, how fast memory copies, how the second CPU, the Media Engine, behaves, whether the
-console computes correctly at each clock, and how much memory a program can really get.
+console computes correctly at each clock, how much memory a program can really get, how fast it decompresses, and
+whether a profiler's numbers can be trusted.
 Every number in this repository comes from hardware, and screenshots taken on the PSP back it up.
 None comes from an emulator.
 
@@ -16,15 +17,22 @@ None comes from an emulator.
 <td align="center"><a href="gesampv/"><img src="docs/images/gesampv_icon.png" width="144" alt="GESAMPV"></a><br><b>GESAMPV</b><br>GE load meter check:<br>how busy is the GPU, really</td>
 <td align="center"><a href="mebench/"><img src="docs/images/mebench_icon.png" width="144" alt="MEBENCH"></a><br><b>MEBENCH</b><br>Media Engine:<br>clock, memory, handoff, coherency</td>
 <td align="center"><a href="powerbench/"><img src="docs/images/powerbench_icon.png" width="144" alt="POWERBENCH"></a><br><b>POWERBENCH</b><br>Stability at each clock:<br>CPU, VFPU, GE, memory checks</td>
+</tr>
+<tr>
 <td align="center"><a href="memmap/"><img src="docs/images/memmap_icon.png" width="144" alt="MEMMAP"></a><br><b>MEMMAP</b><br>Memory map:<br>every byte beyond the heap</td>
 <td align="center"><a href="cmpbench/"><img src="docs/images/cmpbench_icon.png" width="144" alt="CMPBENCH"></a><br><b>CMPBENCH</b><br>Compression:<br>decode speed, RAM pools, ME</td>
+<td align="center"><a href="profv2/"><img src="docs/images/profv2_icon.png" width="144" alt="PROFV2"></a><br><b>PROFV2</b><br>Profiler check:<br>frame verdicts, own cost</td>
+<td align="center"><a href="profge/"><img src="docs/images/profge_icon.png" width="144" alt="PROFGE"></a><br><b>PROFGE</b><br>GE time per pass:<br>list replay, vertex / fill</td>
+<td align="center"><a href="profk/"><img src="docs/images/profk1_icon.png" width="144" alt="PROFK1"></a><br><b>PROFK1</b><br>CPU counters (kernel):<br>what each register counts</td>
+<td align="center"><a href="profk/"><img src="docs/images/profk2a_icon.png" width="144" alt="PROFK2A"></a><br><b>PROFK2A</b><br>Interrupted PC (kernel):<br>where a sampler finds it</td>
 </tr>
 </table>
 
 **Download:** [latest release](https://github.com/SandstoneDev/PSPBench/releases/latest).
-It is one archive. Unzip it to the root of the Memory Stick, and the eight programs appear in the XMB under *Game*.
+It is one archive. Unzip it to the root of the Memory Stick, and the twelve programs appear in the XMB under *Game*.
 MEBENCH uses kernel mode and needs one extra file to touch the Media Engine: read its [safety notes](mebench/README.md#safety-read-this-before-running-it) first.
 CMPBENCH runs in user mode unless you add its flag files (Media Engine, firmware decompressors): see its [safety notes](cmpbench/README.md#safety-read-this-before-creating-me_ontxt-or-sys_ontxt).
+**PROFK1 and PROFK2A always run kernel code** (ARK needed): read the [PROFK safety note](#profk-safety-kernel-mode) first.
 
 ## Headline results
 
@@ -51,10 +59,14 @@ All measured on a **PSP-3008** (TA-095v2, firmware 6.61 with ARK), stock 333/166
 | Fastest decompression (LZ4, 2.5 MB of ten asset types) | **29 MB/s** = 29% of `memcpy`; zlib inflate 12.8, zstd 6.6 | — |
 | CPU + Media Engine decompressing LZ4 together | **58.4 MB/s** (1.94×) | — |
 | Main RAM the Media Engine can reach | **16 MB: 0x08000000–0x08FFFFFF**, on both models | — |
+| A profiler's own cost, against an A/B of the same frame (PROFV2, SandstoneProfiler v2) | **+286 µs** per 33 ms frame (+289 on the PSP-1000), inside its own estimate of 237–470 µs | — |
+| GE time per render pass, by replaying the frame's own display lists (PROFGE) | every pass within **0.74 points** of frame time (both models); `sceGuSignal` timestamps were off by up to 57 points | — |
+| CPU performance counters at 0xBC400000 (PROFK1, kernel mode) | 20 registers in **pspsdk's order**: 9 workloads moved their own counter by ×1.0000–1.0085 (both models); one read costs 128 µs | — |
 
 ### PSP-1000 vs PSP-3008
 
-GEBENCH, MEMBENCH, MEMMAP, MSBENCH, MEBENCH and CMPBENCH also ran on a **PSP-1000** (TA-081v2, firmware 6.61 with ARK-5).
+GEBENCH, MEMBENCH, MEMMAP, MSBENCH, MEBENCH, CMPBENCH, PROFV2, PROFGE and PROFK also ran on a **PSP-1000** (TA-081v2,
+firmware 6.61 with ARK-5).
 At 333 MHz it runs at the same speed as the PSP-3008: the GEBENCH main table within 0.34%, the other GEBENCH tables,
 memory and the Media Engine almost everywhere within 2% (the few exceptions are in the report). What differs is memory:
 
@@ -71,6 +83,9 @@ memory and the Media Engine almost everywhere within 2% (the few exceptions are 
 | LZ4 decompression on the CPU (CMPBENCH) | 29.0 MB/s | 29.1 MB/s |
 | CPU + Media Engine, LZ4 | 58.4 MB/s | 58.4 MB/s |
 | Main RAM the Media Engine reaches | 0x08000000–0x08FFFFFF | 0x08000000–0x08FFFFFF |
+| Profiler A/B self-cost, CPU scenario (PROFV2) | +289 µs | +286 µs |
+| GE pass replay: worst pass error / safety probes passed (PROFGE) | 0.66 points / 1000 of 1000 | 0.74 points / 1000 of 1000 |
+| Counter read through kubridge / worst counter against its expected count (PROFK1) | 128 µs / ×1.0085 | 128 µs / ×1.0083 |
 
 MSBENCH was not comparable (a nearly full card). Details, exceptions and the PSP-1000's hardware revisions:
 [report §10](docs/REPORT.md#10-psp-1000-vs-psp-3008-m).
@@ -159,6 +174,18 @@ POWERBENCH, more runs (stability pages; the battery values POWERBENCH also shows
 </table>
 
 </details>
+
+Profiling benches and MEBENCH build 21, at 333 MHz on both models (PROFK prints to its log only):
+
+<table>
+<tr><th></th><th>PSP-1000</th><th>PSP-3008</th></tr>
+<tr><td><b>PROFV2: results</b></td><td align="center"><a href="screenshots/profv2/psp1000_profv2_b5.png"><img src="screenshots/profv2/psp1000_profv2_b5.png" width="400" alt="PROFV2: results PSP-1000"></a></td><td align="center"><a href="screenshots/profv2/psp3008_profv2_b5.png"><img src="screenshots/profv2/psp3008_profv2_b5.png" width="400" alt="PROFV2: results PSP-3008"></a></td></tr>
+<tr><td><b>PROFGE p. 1: GE time per pass</b></td><td align="center"><a href="screenshots/profge/psp1000_profge_b6_p1.png"><img src="screenshots/profge/psp1000_profge_b6_p1.png" width="400" alt="PROFGE p. 1: GE time per pass PSP-1000"></a></td><td align="center"><a href="screenshots/profge/psp3008_profge_b6_p1.png"><img src="screenshots/profge/psp3008_profge_b6_p1.png" width="400" alt="PROFGE p. 1: GE time per pass PSP-3008"></a></td></tr>
+<tr><td><b>PROFGE p. 2: per frame, safety (G3)</b></td><td align="center"><a href="screenshots/profge/psp1000_profge_b6_p2.png"><img src="screenshots/profge/psp1000_profge_b6_p2.png" width="400" alt="PROFGE p. 2: per frame, safety (G3) PSP-1000"></a></td><td align="center"><a href="screenshots/profge/psp3008_profge_b6_p2.png"><img src="screenshots/profge/psp3008_profge_b6_p2.png" width="400" alt="PROFGE p. 2: per frame, safety (G3) PSP-3008"></a></td></tr>
+<tr><td><b>PROFGE p. 3: vertex / fill split</b></td><td align="center"><a href="screenshots/profge/psp1000_profge_b6_p3.png"><img src="screenshots/profge/psp1000_profge_b6_p3.png" width="400" alt="PROFGE p. 3: vertex / fill split PSP-1000"></a></td><td align="center"><a href="screenshots/profge/psp3008_profge_b6_p3.png"><img src="screenshots/profge/psp3008_profge_b6_p3.png" width="400" alt="PROFGE p. 3: vertex / fill split PSP-3008"></a></td></tr>
+<tr><td><b>PROFGE p. 4: copies vs in place</b></td><td align="center"><a href="screenshots/profge/psp1000_profge_b6_p4.png"><img src="screenshots/profge/psp1000_profge_b6_p4.png" width="400" alt="PROFGE p. 4: copies vs in place PSP-1000"></a></td><td align="center"><a href="screenshots/profge/psp3008_profge_b6_p4.png"><img src="screenshots/profge/psp3008_profge_b6_p4.png" width="400" alt="PROFGE p. 4: copies vs in place PSP-3008"></a></td></tr>
+<tr><td><b>MEBENCH b21: summary</b></td><td align="center"><a href="screenshots/mebench/psp1000_mebench_b21_333_p1.png"><img src="screenshots/mebench/psp1000_mebench_b21_333_p1.png" width="400" alt="MEBENCH b21: summary PSP-1000"></a></td><td align="center"><a href="screenshots/mebench/psp3008_mebench_b21_333_p1.png"><img src="screenshots/mebench/psp3008_mebench_b21_333_p1.png" width="400" alt="MEBENCH b21: summary PSP-3008"></a></td></tr>
+</table>
 
 The raw logs, exactly as the PSP wrote them, are in [results/](results/).
 
@@ -251,6 +278,9 @@ The raw logs, exactly as the PSP wrote them, are in [results/](results/).
   1024 words were stale), write back or store uncached, and never let both cores write the same 64-byte line (64 of 64
   words lost). Hand work over by spinning on uncached words: 0.35 µs round trip. A main CPU that sleeps with
   `sceKernelDelayThread` between polls waits ~220 µs, whatever delay it asks for.
+- **Don't rely on the Media Engine's eDRAM.** With the same steps it read back in some ME starts and not in others;
+  where the ME's own code sits decides it (MEBENCH builds 11–21). If you use it, test it at start-up with a 4 KB fill
+  and check, and fall back to main RAM below 0x09000000 ([report §7](docs/REPORT.md#7-mebench-the-media-engine-m)).
 - **ARK's "443" is 454 MHz.** Both CPUs ran at 454 MHz while `scePowerGetCpuClockFrequencyInt` said 333, which is
   why everything is ×1.37 (454/331) at "443". A fixed ARK clock also makes `scePowerSetClockFrequency` return 0 and
   change nothing. Our PSP-3008 computed without a single error at 222, 333 and 454 MHz (POWERBENCH), but one console
@@ -320,6 +350,83 @@ Loading from the Memory Stick, and splitting the work with the Media Engine:
 Full tables, block sizes, dictionaries and cache effects: [cmpbench/RESULTS.md](cmpbench/RESULTS.md) and
 [report §11](docs/REPORT.md#11-cmpbench-compression-m).
 
+### Profiling: what a profiler can trust (PROFV2, PROFGE, PROFK)
+
+Three benches test the parts of a PSP profiler against a known truth, on a PSP-1000 and a PSP-3008 at 333 MHz. The
+profiler is SandstoneProfiler v2 in [SandstonePSPTools](https://github.com/SandstoneDev/SandstonePSPTools)
+([profiler v2](https://github.com/SandstoneDev/SandstonePSPTools/blob/main/docs/profiler_v2.md), [GE pass replay](https://github.com/SandstoneDev/SandstonePSPTools/blob/main/docs/gesamp.md#pass-replay)); the
+[research notes](https://github.com/SandstoneDev/SandstonePSPTools/blob/main/docs/PROFILER_V2_RESEARCH.md) have every earlier run. PROFCAL, which calibrated the parts first,
+is published as source only ([profcal/](profcal/)).
+
+**PROFV2** runs the profiler on a synthetic game frame whose costs are known (build 5):
+
+| check | PSP-1000 | PSP-3008 | evidence |
+|---|---|---|---|
+| C8 frame verdicts: CPU, GE, PRESENT; PACING vblank counts; IO frames | 270 / 270 / 270 of 270; 270 of 270; 9 of 9 | the same | psp1000 [L5-L13](results/profv2/psp1000_b5/profv2_log.txt#L5-L13), psp3008 [L5-L13](results/profv2/psp3008_b5/profv2_log.txt#L5-L13) |
+| C9 allocation counters (20 allocs, 19 frees, 7,360 B per frame) | exact in 270 of 270 frames | the same | psp1000 [L14](results/profv2/psp1000_b5/profv2_log.txt#L14), psp3008 [L14](results/profv2/psp3008_b5/profv2_log.txt#L14) |
+| C10 Memory Stick counters (3 calls, 131,072 B) | exact in 27 of 27 read frames | the same | psp1000 [L15](results/profv2/psp1000_b5/profv2_log.txt#L15), psp3008 [L15](results/profv2/psp3008_b5/profv2_log.txt#L15) |
+| **C12 the profiler's own cost**, interleaved A/B of the CPU scenario | **+289 µs**, its estimate 237–432: PASS | **+286 µs**, 237–470: PASS | psp1000 [L17](results/profv2/psp1000_b5/profv2_log.txt#L17), psp3008 [L17](results/profv2/psp3008_b5/profv2_log.txt#L17) |
+| THREADS: sampled shares against the threads' run clocks, after the wake correction | main, worker within 0.5 points (idle 0.57) | all within 0.5 points | research notes, sections 11k and 11m |
+
+**PROFGE** times each render pass by replaying the frame's own display lists up to each pass marker, and the vertex
+side again under a 1×1 scissor (build 6, 9 test frames, 23 passes):
+
+| check | PSP-1000 | PSP-3008 | evidence |
+|---|---|---|---|
+| G1 GE time per pass, replay against the pass baked and timed alone | every pass within 0.66 points of frame time | within 0.74 | psp1000 [L31-L53](results/profge/psp1000_b6/profge_log.txt#L31-L53), psp3008 [L31-L53](results/profge/psp3008_b6/profge_log.txt#L31-L53) |
+| the same passes timed with `sceGuSignal` callbacks | off by up to 57 points | up to 57 | the same lines |
+| G2 vertex side under a 1×1 scissor, against the baked pass and GEBENCH's vertex rate | 23 of 23 PASS (×0.997–1.05 of GEBENCH) | 23 of 23 PASS | psp1000 [L54-L76](results/profge/psp1000_b6/profge_log.txt#L54-L76), psp3008 [L54-L76](results/profge/psp3008_b6/profge_log.txt#L54-L76) |
+| G3 safety: 1000 replays; image, GE context and patched words unchanged | 1000 of 1000 | 1000 of 1000 | psp1000 [L77](results/profge/psp1000_b6/profge_log.txt#L77), psp3008 [L77](results/profge/psp3008_b6/profge_log.txt#L77) |
+| G5 the old way: replaying a list where it was just patched | one layout fails (frame list on a 64-byte boundary: the replays drew nothing, 31 points off) | the same | psp1000 [L83](results/profge/psp1000_b6/profge_log.txt#L83), psp3008 [L83](results/profge/psp3008_b6/profge_log.txt#L83) |
+
+**PROFK** reads what the profiler could get from kernel mode (PROFK1 build 2, PROFK2A build 1):
+
+| check | PSP-1000 | PSP-3008 | evidence |
+|---|---|---|---|
+| enable register 0xBC400000: found / written back at the end | 0 / 0 (rc 0) | 0 / 0 (rc 0) | psp1000 [L32](results/profk/psp1000_b2/profk1_log.txt#L32), psp3008 [L32](results/profk/psp3008_b2/profk1_log.txt#L32), psp1000 [L137](results/profk/psp1000_b2/profk1_log.txt#L137), psp3008 [L137](results/profk/psp3008_b2/profk1_log.txt#L137) |
+| one read of the 20 counters through `kuKernelCall` | 128 µs (median of 21) | 128 µs | psp1000 [L34](results/profk/psp1000_b2/profk1_log.txt#L34), psp3008 [L34](results/profk/psp3008_b2/profk1_log.txt#L34) |
+| 9 workloads: their own counter, pspsdk order, against the expected count | ×1.0000–1.0085 | ×1.0000–1.0083 | psp1000 [L125-L134](results/profk/psp1000_b2/profk1_log.txt#L125-L134), psp3008 [L125-L134](results/profk/psp3008_b2/profk1_log.txt#L125-L134) |
+| PROFK2A: the interrupted spin loop's PC in word 14 of the saved thread context | 63 and 64 of 64 samples | 64 and 64 of 64 | psp1000 [L11-L21](results/profk/psp1000_b1/profk2a_log.txt#L11-L21), psp3008 [L11-L21](results/profk/psp3008_b1/profk2a_log.txt#L11-L21) |
+
+- **Time render passes by replaying the frame's display lists, not with `sceGuSignal`.** A SIGNAL fires when the GE's
+  command reader fetches it, ahead of the drawing: on a fill-bound pass the signal times were 44 points of the frame
+  short and on the next pass 46 points long. A replay up to each marker matched every pass within 1 point. Replay
+  **copies** of the lists: replaying a list at the address where it was just patched ran nothing at one list position
+  on both models.
+- **Correct the sampler for thread wakes.** A VTimer sample tends to fire at the wake of a thread sleeping in
+  `sceKernelDelayThread`, before that thread runs, so raw samples under-count it by 1.3–1.7 points. Giving an idle
+  sample up to 100 µs before a registered thread's wake to that thread brought every share within 0.6 points.
+- **Count only on-CPU samples in a profiler's self-cost.** About 13 of the 33 samples per frame land while the main
+  thread waits for the GE or the vblank; they cost idle time, not frame time. Counted that way, the estimate held
+  on both models (C12).
+- **pspsdk's names for the 0xBC400000 counters are right** (PSPTEK's order, shifted by one, is not): 11 cached loads,
+  12 cached stores, 14 D-cache misses, 13 I-cache misses, 15 writebacks, 9/10 uncached loads/stores, 17/18 FPU/VFPU
+  instructions; 1 and 2 count cycles, and 2 stops while the CPU sleeps. A power cycle clears the enable bit.
+- **Write every FPU register before a new thread uses it** (or clear the trap enables in FCR31). A thread starts
+  with its FPU registers set to the signalling NaN 0x7F800001 and the invalid, divide-by-zero and overflow traps on;
+  PROFK1 build 1 added 0 to registers it had never written and powered a PSP-1000 off.
+- **A kernel timer handler finds the interrupted PC** in word 14 of the context that CP0 control register 14 points
+  to (one context per thread; `mfc0 $14` gives the same value). The kernel PC sampler built on it (K2b) is not built.
+
+#### PROFK safety (kernel mode)
+
+PROFK1 and PROFK2A are the only programs in the archive that always run kernel code. Read this before you start them:
+
+- **Kernel mode, through ARK.** Both call their kernel functions through ARK's kubridge (`kuKernelCall`), so they need
+  ARK (custom firmware). PROFK2A also loads its own kernel module, `profk2a.prx`, which must stay next to its EBOOT.
+- **PROFK1 writes one hardware register: the enable bit of 0xBC400000.** It reads the original value first, writes 1,
+  and writes the original back at the end and on HOME → exit. It reads the 20 counter words 0xBC400000–0xBC40004C and
+  **never accesses 0xBC400050**. No counter is written or cleared.
+- **PROFK2A is read-only.** Its timer handler reads CP0 EPC, Status and Cause, CP0 control register 14 and two bounded
+  windows of kernel RAM, and writes only into its own buffers. It writes no hardware register.
+- Neither touches flash, NAND, IdStorage, the IPL, syscon, the PLL, the clock dividers or the GE.
+- **Tested on a PSP-1000 and a PSP-3008, both on firmware 6.61 with ARK.** Other models and firmwares are not tested.
+- **Start each one after a full reboot** (power off and on, not sleep), with ARK's CPU clock on Auto or 333 and Wi-Fi
+  off, and touch nothing until "Done". If the screen freezes, hold the POWER switch for 10 s.
+- Every kernel access is listed in [profk/README.md](profk/README.md#safety-every-kernel-mode-access).
+
+Full tables: [report §12](docs/REPORT.md#12-profiling-profv2-profge-profk-m).
+
 The full explanation, with every table, is in the **[report](docs/REPORT.md)**.
 More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emulator pitfalls, how to benchmark) are in
 **[docs/OBSERVATIONS.md](docs/OBSERVATIONS.md)**.
@@ -354,11 +461,20 @@ More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emu
    PSP-3008). A buffer above it stops the Media Engine with a data bus error that is reported late, at a later
    instruction, so it first looked like a problem with unaligned stores
    ([report §11](docs/REPORT.md#11-cmpbench-compression-m)).
+10. **A new thread's FPU registers hold signalling NaNs, with FPU traps on.** Reading one before writing it raises an
+    invalid-operation trap: PROFK1 build 1 powered a PSP-1000 off that way. Build 2 writes every register first and
+    ran clean on both models ([report §12](docs/REPORT.md#12-profiling-profv2-profge-profk-m)).
+11. **Replaying a GE list where it was just patched can draw nothing.** With the frame list on a 64-byte boundary
+    every pass replay came back empty; replays of copies were right at every position (PROFGE).
+12. **A timer sample lands on the wake of a sleeping thread** more often than chance (243 of 600 wakes on the PSP-1000,
+    204 of 610 on the PSP-3008), before that thread runs. Profilers must correct for it (PROFV2).
 
 ## Running the benchmarks
 
 1. Unzip the release archive to the Memory Stick root, then launch **GEBENCH**, **MSBENCH**, **MEMBENCH**, **GESAMPV**,
-   **MEBENCH**, **POWERBENCH**, **MEMMAP** or **CMPBENCH** from the XMB. For MEBENCH, read its [safety notes](mebench/README.md#safety-read-this-before-running-it) first.
+   **MEBENCH**, **POWERBENCH**, **MEMMAP**, **CMPBENCH**, **PROFV2**, **PROFGE**, **PROFK1** or **PROFK2A** from the XMB.
+   For MEBENCH, read its [safety notes](mebench/README.md#safety-read-this-before-running-it) first; for PROFK1 and
+   PROFK2A, the [PROFK safety note](#profk-safety-kernel-mode).
 2. Wait until the results appear, without pressing anything. Each benchmark explains its own buttons on screen
    and in its README.
 3. Press **SELECT** on a results screen to save a screenshot (`shotNNN.bmp`) next to the program.
@@ -374,11 +490,17 @@ More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emu
 | POWERBENCH | ~13 min per clock (four 180 s phases); hold TRIANGLE at launch for the 15-min stress run | [powerbench/README.md](powerbench/README.md) |
 | MEMMAP | ~15 s, then the results pages; the sleep and dialog tests on page 8 are by hand | [memmap/README.md](memmap/README.md) |
 | CMPBENCH | ~6 min (the first run also writes 5 MB to `data/`; TRIANGLE twice deletes it); the Media Engine and firmware rows run only with an empty `me_on.txt` / `sys_on.txt` next to the EBOOT; battery above 40% or AC | [cmpbench/README.md](cmpbench/README.md) |
+| PROFV2 | ~1 min; do not press HOME or sleep the PSP; the captures `profNNN.spr` are read on the PC with SandstonePSPTools' `tools/sprof2.py` | [profv2/README.md](profv2/README.md) |
+| PROFGE | ~1.5–2 min (all three test groups); L / R switch the four pages | [profge/README.md](profge/README.md) |
+| PROFK1 / PROFK2A | ~30 s / ~5 s; **kernel mode**: each after a full reboot, then touch nothing until "Done" ([safety](#profk-safety-kernel-mode)) | [profk/README.md](profk/README.md) |
 
 **Building from source:** install [pspdev](https://github.com/pspdev/pspdev), then run `make` in a benchmark folder.
 CMPBENCH also needs the zstd 1.5.7 sources (`ZSTD_SRC=... cmpbench/tools/build_zstd.sh`).
-`./build_release.sh 1.4` builds all eight and packs the release archive; `./build_release.sh 1.4 dist/PSPBench-1.3.zip`
-takes the six programs of 1.3 unchanged from that archive and builds only MEMMAP.
+PROFK1 and PROFK2A come from [profk/](profk/) (`profk/build.sh`; PROFK2A ships with its `profk2a.prx`).
+`./build_release.sh 1.5` builds all twelve and packs the release archive. `./build_release.sh 1.5 dist/PSPBench-1.4.zip dist/prebuilt_1.5`
+takes the seven programs of 1.4 unchanged from that archive and MEBENCH b21 and the four new programs from a folder
+of the binaries that ran on the consoles, after checking their MD5s. Every 1.5 program also rebuilds from this source
+bit for bit.
 
 ## How we measured
 
@@ -387,18 +509,22 @@ takes the six programs of 1.3 unchanged from that archive and builds only MEMMAP
   A coverage check reads the frame back to confirm that the triangles really were drawn.
 - Every test runs several times; the tables show the best and the median.
 - The real CPU clock is checked with a fixed timing loop, because the firmware's clock getters lie under ARK overclocking.
-- Six programs run in user mode only. MEBENCH takes over the Media Engine through ARK's kubridge; CMPBENCH does the
+- Eight programs run in user mode only. MEBENCH takes over the Media Engine through ARK's kubridge; CMPBENCH does the
   same with MEBENCH's first-phase writes, and calls two firmware decompressors through ARK, only when its flag files are
-  present. Both write only the registers listed in their READMEs and never touch flash, NAND, IdStorage or syscon.
+  present. PROFK1 and PROFK2A always run kernel code through ARK: PROFK1 writes only the enable bit of 0xBC400000 and
+  restores it, PROFK2A only reads. All four write only the registers listed in their READMEs and never touch flash,
+  NAND, IdStorage or syscon.
 - Test console:
   - PSP-3008, TA-095v2, firmware 6.61 with ARK.
-  - PSP-1000, TA-081v2, firmware 6.61 with ARK-5 (GEBENCH, MEMBENCH, MEMMAP, MSBENCH, MEBENCH, CMPBENCH; [report §10](docs/REPORT.md#10-psp-1000-vs-psp-3008-m)).
+  - PSP-1000, TA-081v2, firmware 6.61 with ARK-5 (GEBENCH, MEMBENCH, MEMMAP, MSBENCH, MEBENCH, CMPBENCH, PROFV2, PROFGE,
+    PROFK; [report §10](docs/REPORT.md#10-psp-1000-vs-psp-3008-m)).
   - Memory Stick: KIOXIA 64 GB microSDXC (UHS-I U1) in a microSD → Memory Stick PRO Duo adapter.
 
 ## Related
 
 - [SandstonePSPTools](https://github.com/SandstoneDev/SandstonePSPTools): crash catcher and frame profiler for PSP homebrew.
   The GE-load sampler from GEBENCH is being added to its profiler, and MEMMAP's `pspmem` library to its memory tools.
+  Its profiler v2 (`sprof2`) and gesamp's pass replay are the code PROFV2 and PROFGE validate.
 - [psp-developer notes](https://github.com/SandstoneDev/psp-developer): practical notes for PSP homebrew development.
 
 ## License

@@ -10,6 +10,12 @@ PROFK1 and PROFK2A test what the profiler could get from kernel mode. Each imple
 
 K2b, the kernel PC sampler that uses the K2a result, is **not built**. It needs its own approval.
 
+**Safety in short.** Both programs run kernel code through ARK's kubridge, so they need ARK. PROFK1 writes one
+hardware register, the enable bit of 0xBC400000: it reads the original first, writes 1, and writes the original back
+at the end and on HOME → exit; it never accesses 0xBC400050. PROFK2A only reads. Both were tested on a PSP-1000 and a
+PSP-3008, firmware 6.61 with ARK; start each one after a full reboot. The complete list is in "Safety" below.
+Results on both models: [report §12.3](../docs/REPORT.md#123-profk-cpu-counters-and-the-interrupted-pc-kernel-mode).
+
 **PROFK1 build 2.** PROFK1 b1 powered a PSP-1000 off at its "fpu" workload. The firmware starts a thread with its FPU registers set to the signalling NaN 0x7F800001 and its FPU traps on, and b1 read `$f0..$f7` before writing them.
 
 Build 2 makes these changes; its kernel functions are unchanged:

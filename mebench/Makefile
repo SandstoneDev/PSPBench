@@ -2,14 +2,14 @@
 # Test builds (never ship them):
 #   make TEST_FLAGS=-DMEBENCH_MUTATE   every "rule followed" coherency probe must read BAD
 TARGET = MEBENCH
-OBJS = main.o me_boot.o me_work.o ui.o
+OBJS = main.o me_boot.o me_work.o ui.o exitseq.o
 
 BUILD_NUM ?= 0
 INCDIR =
 CFLAGS = -O2 -G0 -Wall -Wextra -DBUILD_NUM=$(BUILD_NUM) $(TEST_FLAGS)
 ASFLAGS = $(CFLAGS)
 LIBDIR =
-LDFLAGS =
+LDFLAGS = -Wl,--wrap=sceKernelExitGame -Wl,--wrap=scePowerRegisterCallback -Wl,--wrap=sceIoOpen -Wl,--wrap=me_boot_start -Wl,--wrap=me_boot_stop
 LIBS = -lpsppower -lpspctrl -lpspkubridge -lpspdebug -lpspdisplay -lpspge
 
 EXTRA_TARGETS = EBOOT.PBP

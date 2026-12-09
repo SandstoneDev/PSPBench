@@ -265,7 +265,7 @@ void t_me(void)
 		return;
 	}
 	/* owner's condition A: no ME start below 40 % battery without AC (the first PSP-1000 MEBENCH run powered
-	   off at 21 %). Read right before the start; a missing battery counts as 0 %. */
+	   off at a low charge). Read right before the start; a missing battery counts as 0 %. */
 	{
 		int pct = scePowerGetBatteryLifePercent(), ac = scePowerIsPowerOnline();
 		log_printf("T5 battery %d%% ac %d\n", pct, ac);
