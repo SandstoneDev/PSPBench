@@ -1,0 +1,14 @@
+=== PROFV2 build 8: capture version 3 tests ===
+G1 apply toggle -1
+G1 apply toggle 0
+G1 apply toggle -1
+G1 apply toggle 1
+G1 apply toggle -1
+G1 apply toggle 0
+G1 apply toggle -1
+G1 apply toggle 1
+G1 apply toggle -1
+G1 done: PASS
+P1-ge-bound done: PASS
+P2-cpu-bound done: PASS
+tests done

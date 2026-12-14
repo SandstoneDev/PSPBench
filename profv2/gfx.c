@@ -72,10 +72,15 @@ void gfx_init(void)
 	sceGuDisplay(GU_TRUE);
 }
 
-void gfx_build(uint32_t sprites)
+void gfx_build(uint32_t sprites) { gfx_build_ex(sprites, 0); }
+
+/* build 8: scissor1 = 1 cuts the drawing area to one pixel (GEDIAG's fill test): the GE still reads every vertex
+   and command, but fills almost no pixel */
+void gfx_build_ex(uint32_t sprites, int scissor1)
 {
 	sceGuStart(GU_DIRECT, g_list);
 	sceGuDrawBufferList(GU_PSM_5650, (void *)FB0_OFS, BUF_W);
+	if (scissor1) sceGuScissor(0, 0, 1, 1);
 	for (uint32_t i = 0; i < sprites; i++) {
 		V *v = (V *)sceGuGetMemory(2 * sizeof(V));
 		uint16_t c = (uint16_t)(0x1000u * (i & 15) + i);
@@ -83,6 +88,7 @@ void gfx_build(uint32_t sprites)
 		v[1].color = c; v[1].x = SCR_W; v[1].y = SCR_H; v[1].z = 0;
 		sceGuDrawArray(GU_SPRITES, GU_COLOR_5650 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, v);
 	}
+	if (scissor1) sceGuScissor(0, 0, SCR_W, SCR_H);
 	sceGuFinish();
 }
 

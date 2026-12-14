@@ -40,18 +40,48 @@ The loads are microseconds: `spin_us()` is calibrated against the timer at boot,
 clock. Build 1 used cycle counts that assumed 11 cycles per spin iteration; the hardware takes about 13, so every
 load ran ~20% long and PACING's light frame needed two vblanks (PSP-1000, build 1).
 
-## Run it
+## Run it (build 8)
 
-1. Set ARK's CPU clock to 333. A request that is not applied is logged and shown in red.
-2. Copy `EBOOT.PBP` to `ms0:/PSP/GAME/PROFV2/` and launch **PROFV2 b5 - profiler v2 prototype**.
-   About one minute; do not press HOME or sleep the PSP.
-3. On the results page, SELECT saves `shotNNN.bmp`. X exits.
+Build 6 adds the hardware counters: write-table item K3, owner-approved. It needs ARK, because sprof2_hw.c calls
+the kernel through kubridge. Two runs per console, each from a fresh start:
+
+1. Set ARK's CPU clock to 333. Do not hold R at start: R skips the clock request.
+2. Copy `EBOOT.PBP` to `ms0:/PSP/GAME/PROFV2/` and launch **PROFV2 b8 - profiler v2 prototype**.
+3. The runs (about two minutes each; never sleep the PSP during a run):
+   - **Run A**: nothing held. On the results page, SELECT saves `shotNNN.bmp`, then press **X**. This is H5 by X.
+   - **Run B**: nothing held. On the results page, press **HOME → Yes**. This is H5 by HOME.
 4. Send back:
-   - `profv2_log.txt`;
-   - the eight captures `profNNN.spr` (one per scenario, plus the A/B on-blocks, written between scenarios);
+   - `profv2_log.txt` (both runs append to it), `session.txt` and `WATCH.TXT` (build 8: the crash-safe log);
+   - every `profNNN.spr`;
    - the screenshot.
 
    Keep `PROFV2.sym` and `PROFV2.map` of the same build for the analysis.
+
+What the hardware tests check (`hwtests.c`, after the build 5 scenarios):
+
+| test | what | pass |
+|---|---|---|
+| H1 | one workload per frame (cached loads, pointer chase, uncached loads, 64 KB of code, writebacks), sampler paused | frame (and zone) delta minus an empty frame within ±2% of the count |
+| H2 | an ALU zone and a pointer-chase zone in each frame | stall share < 5% and > 80% |
+| H3 | 400 empty zones per frame, interleaved blocks with the per-zone counters on / off | the difference within ±20% of the calibrated cost |
+| H4 | the counter enable cleared on purpose between frames | 1 re-enable, 1–2 invalid frames, counting again |
+| H5 | exit by X (run A) and by HOME (run B) | the bus register reads back 0 after the close |
+| H7 | a memory-bound worker thread next to a main-thread ALU zone | the zone's stall share rises with the worker (global counters); on the PC the zone shows as "mixed" |
+
+Build 7 removed the kernel-snapshot fallback and its test H6 (build 6's run C): see `profv2.h`.
+
+Build 8 adds the capture-version-3 tests (`pipetests.c`), after the hardware tests:
+
+| test | what | pass |
+|---|---|---|
+| G1 | GEDIAG with two toggles of known effect: half the sprites, a 1-pixel scissor; the GE time measured per frame | half saves 50% ±5 points; the scissor's fill share ≥ 85% |
+| P1 | a real CPU/GE pipeline, GE-bound (CPU 14 ms, GE ~20 ms) | frame within 10% of the longer, overlap within 15% of the shorter, ≥ 90% of frames flagged pipelined |
+| P2 | the same, CPU-bound (CPU 20 ms, GE ~14 ms) | as P1 |
+
+Each test is saved as its own scene. On the PC, `python tools/sprof2.py summary profNNN.spr` must show the same:
+- G1: the GEDIAG table;
+- P1 and P2: "overlap formula" with the CPU work, GE busy and overlap medians, and "limited by" GE for P1 and
+  CPU for P2.
 
 ## Analysis on the PC
 
@@ -77,7 +107,8 @@ python tools/sprof2.py trace   prof000.spr -o cpu.json          # Perfetto
 ## Build
 
 ```sh
-bash profv2/build.sh            # WSL with pspdev; writes EBOOT.PBP, PROFV2.elf, .map, .sym, MD5SUMS.txt
+bash profv2/build.sh            # WSL with pspdev; writes EBOOT.PBP, PROFV2.elf, .map, .sym, MD5SUMS.txt,
+                                # HWCHECK.txt (tools/hwcheck.py: the K3 access check; a violation stops the build)
 SMOKE=1 bash profv2/build.sh    # also EBOOT_smoke.PBP: emulator boot check only
 ```
 

@@ -47,13 +47,29 @@
  *   MEMIO    every frame 20 mallocs (64..672 B, 7360 B) and 19 frees (one leaks), every 10th frame a 128 KB
  *            read of this EBOOT (open, read, close): the counters must be exact.
  * The IO scenario's read is no longer marked by hand: the wraps mark every I/O call of a registered thread.
+ *
+ * Build 6: the hardware counters (sprof2_hw.c, write-table item K3, owner-approved 2026-12-10): the counter block
+ * read from user mode through the window, per frame (8 words) and per zone (cycles, stall, I-miss, D-miss). The
+ * build 5 scenarios run with the counters attached; then hwtests.c runs H1-H4 and H7. H5 is the close on the exit
+ * paths (X and HOME).
+ *
+ * Build 7: the kernel-snapshot fallback is removed from sprof2_hw.c, and with it H6 (L held). On a PSP-1000 build 6
+ * passed every window test (H1-H5, H7) in runs A and B; run C (H6) read nothing, because the bench attached the
+ * fallback without its flag, and one of its two attempts powered the console off with only empty kuKernelCall
+ * round trips (one per frame) on the kernel side. No path now calls the kernel per frame.
+ *
+ * Build 8: sprof2 capture version 3 against known answers (pipetests.c): G1, a GEDIAG run with two toggles whose
+ * effect is known (half the sprites; a 1-pixel scissor = the fill share), and P1 / P2, a real CPU/GE pipeline
+ * (GE-bound and CPU-bound) for the overlap formula. Each test is its own scene (sprof_scene); run-header notes;
+ * the crash-safe session log (session.txt, WATCH.TXT).
+ * Every kernel access is in sprof2_hw.c; build.sh checks the linked ELF with tools/hwcheck.py.
  */
 #ifndef PROFV2_H
 #define PROFV2_H
 
 #include <stdint.h>
 
-#define BUILD_NUM 5
+#define BUILD_NUM 8
 #define LOG_FILE  "profv2_log.txt"
 
 #define SCR_W          480
@@ -96,6 +112,7 @@ typedef struct {
 /* gfx.c: the frame's GE work and the waits (not instrumented) */
 void gfx_init(void);
 void gfx_build(uint32_t sprites);      /* sceGuStart .. draws .. sceGuFinish */
+void gfx_build_ex(uint32_t sprites, int scissor1);   /* build 8: optionally a 1-pixel scissor */
 void gfx_ge_wait(void);                /* sceGuSync */
 void gfx_vblank_wait(void);            /* sceDisplayWaitVblankStart */
 void gfx_swap(void);
@@ -112,6 +129,15 @@ void game_mem_release_on(void);        /* frees what MEMIO leaked on purpose */
 #define MEM_BYTES  7360u               /* 64 + 96 + ... + 672 */
 #define IO_CALLS   3u                  /* open, read, close */
 #define IO_BYTES   131072u
+
+/* hwtests.c (build 6) */
+typedef struct { int state, h1, h2, h3, h4, h7, cap_h1, cap_h2, cap_h3, cap_h4, cap_h7; } HwResult;
+extern HwResult g_hw;
+void hw_tests_run(void);
+/* pipetests.c (build 8) */
+typedef struct { int g1, p1, p2; } PipeResult;
+extern PipeResult g_pipe;
+void pipe_tests_run(void);
 
 void log_init(const char *dir);
 void log_printf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));

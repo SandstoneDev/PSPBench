@@ -1,0 +1,4 @@
+bus    base built in: k_close, k_open
+perf   base built in: k_clear, k_close, k_open, k_reenable
+window base built in: hw_frame_begin, hw_frame_end, hw_zone_begin, hw_zone_end, open_window, sprof_hw_attach
+PASS: only the K3 accesses (0xBC000030 word in k_open/k_close; stores to the enable word only; reads below 0x50; no store through the window; no privileged instruction)

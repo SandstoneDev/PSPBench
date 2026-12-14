@@ -7,6 +7,7 @@
 # Env: SMOKE=1 -> first also builds the emulator boot-check build as EBOOT_smoke.PBP (never deploy it).
 # Output: EBOOT.PBP + PROFV2.elf (for ms0:/PSP/GAME/PROFV2/), MD5SUMS.txt
 set -e
+set -o pipefail
 export PSPDEV=$HOME/pspdev
 export PATH=$PSPDEV/bin:$PATH
 cd "$(dirname "$0")"
@@ -21,5 +22,10 @@ make clean >/dev/null
 make
 psp-size PROFV2.elf
 psp-nm -n PROFV2.elf > PROFV2.sym     # every symbol, statics included: tools/sprof2.py funcs PROFV2.sym
+# build 6: the K3 access check of the linked ELF (tools/hwcheck.py, a copy of SandstonePSPTools tools/hwcheck.py);
+# a violation stops the build (set -e)
+psp-objdump -d PROFV2.elf > PROFV2.dis
+python3 tools/hwcheck.py PROFV2.dis | tee HWCHECK.txt
 md5sum EBOOT.PBP PROFV2.elf PROFV2.map PROFV2.sym | tee MD5SUMS.txt
+rm -f PROFV2.dis
 echo "build $(sed -n 's/^#define BUILD_NUM \([0-9]*\).*/\1/p' profv2.h)"

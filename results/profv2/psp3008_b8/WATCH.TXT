@@ -1,0 +1,5 @@
+t_ms 280657
+frame 96
+phase P2-cpu-bound
+last P1-ge-bound done: PASS
+log_writes 4 failures 0

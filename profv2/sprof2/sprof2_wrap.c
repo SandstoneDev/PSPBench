@@ -29,6 +29,7 @@ SceUID __real_sceIoOpen(const char *file, int flags, SceMode mode);
 int __real_sceIoRead(SceUID fd, void *data, SceSize size);
 int __real_sceIoWrite(SceUID fd, const void *data, SceSize size);
 SceOff __real_sceIoLseek(SceUID fd, SceOff offset, int whence);
+int __real_sceIoLseek32(SceUID fd, int offset, int whence);
 int __real_sceIoClose(SceUID fd);
 
 void *__wrap_malloc(size_t n) NO_INSTR;
@@ -40,6 +41,7 @@ SceUID __wrap_sceIoOpen(const char *file, int flags, SceMode mode) NO_INSTR;
 int __wrap_sceIoRead(SceUID fd, void *data, SceSize size) NO_INSTR;
 int __wrap_sceIoWrite(SceUID fd, const void *data, SceSize size) NO_INSTR;
 SceOff __wrap_sceIoLseek(SceUID fd, SceOff offset, int whence) NO_INSTR;
+int __wrap_sceIoLseek32(SceUID fd, int offset, int whence) NO_INSTR;
 int __wrap_sceIoClose(SceUID fd) NO_INSTR;
 
 void *__wrap_malloc(size_t n) { void *p = __real_malloc(n); if (p) sprof__note_alloc((uint32_t)n); return p; }
@@ -65,4 +67,5 @@ SceUID __wrap_sceIoOpen(const char *file, int flags, SceMode mode) { IO_CALL(Sce
 int __wrap_sceIoRead(SceUID fd, void *data, SceSize size) { IO_CALL(int, __real_sceIoRead(fd, data, size), r_ > 0 ? (uint32_t)r_ : 0); }
 int __wrap_sceIoWrite(SceUID fd, const void *data, SceSize size) { IO_CALL(int, __real_sceIoWrite(fd, data, size), r_ > 0 ? (uint32_t)r_ : 0); }
 SceOff __wrap_sceIoLseek(SceUID fd, SceOff offset, int whence) { IO_CALL(SceOff, __real_sceIoLseek(fd, offset, whence), 0); }
+int __wrap_sceIoLseek32(SceUID fd, int offset, int whence) { IO_CALL(int, __real_sceIoLseek32(fd, offset, whence), 0); }
 int __wrap_sceIoClose(SceUID fd) { IO_CALL(int, __real_sceIoClose(fd), 0); }

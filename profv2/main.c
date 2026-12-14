@@ -3,7 +3,7 @@
  *
  * Hold R at launch to keep the boot clock. A clock request that was not applied is logged and shown.
  * Writes: its own RAM, VRAM (the GE buffer and the text screen), profNNN.spr captures between scenarios,
- * profv2_log.txt once at the end, shotNNN.bmp on SELECT. User mode only.
+ * profv2_log.txt once at the end, shotNNN.bmp on SELECT. Build 6 adds the K3 hardware counters (sprof2_hw.c).
  */
 #include <pspkernel.h>
 #include <pspdebug.h>
@@ -90,10 +90,17 @@ static uint32_t median(uint32_t *v, uint32_t n)
 }
 
 /* ------------------------------------------------------------------ callbacks */
+static volatile uint32_t g_home_back = 0xFFFFFFFFu;
 static int exit_cb(int a, int b, void *c)
 {
 	(void)a; (void)b; (void)c;
 	g_exit = 1;
+	/* H5 (HOME): close the counter window first, whatever the main thread is doing (sprof2_hw waits for a read in
+	   flight); the read-back of the bus register goes into the log by the main thread */
+	uint32_t info[12];
+	sprof_hw_close();
+	sprof_hw__info(info);
+	g_home_back = info[3];
 	for (int i = 0; i < 50 && !g_exit_ready; i++) sceKernelDelayThread(20000);
 	sceKernelExitGame();
 	return 0;
@@ -256,6 +263,17 @@ static void results_page(const char *note)
 	at(0, 14, C_GREY, "PACING ok %u of %u frames; IO frames judged IO %u (of ~9)",
 	   (unsigned)g_res[SC_PACING].pacing_ok, (unsigned)g_res[SC_PACING].n, (unsigned)g_res[SC_IO].io_frames_io);
 	at(0, 15, C_GREY, "captures prof%03d..prof%03d.spr; C6 on the PC:", g_res[0].capture, g_res[SC_COUNT - 1].capture);
+	{
+		static const char *const st[] = { "off", "window", "kernel" };
+#define HW_R(x) ((x) > 0 ? "PASS" : (x) < 0 ? "FAIL" : "-")
+		at(0, 18, g_hw.state ? C_WHITE : C_YELLOW, "hw counters: %s   H1 %s  H2 %s  H3 %s  H4 %s  H7 %s",
+		   g_hw.state >= 0 && g_hw.state < 3 ? st[g_hw.state] : "?", HW_R(g_hw.h1), HW_R(g_hw.h2), HW_R(g_hw.h3),
+		   HW_R(g_hw.h4), g_hw.h7 > 0 ? "seen" : g_hw.h7 < 0 ? "NOT seen" : "-");
+		at(0, 19, C_GREY, "  details in profv2_log.txt; H5 = exit by X / HOME");
+		at(0, 20, (g_pipe.g1 > 0 && g_pipe.p1 > 0 && g_pipe.p2 > 0) ? C_GREEN : C_YELLOW,
+		   "capture v3: G1 GEDIAG %s  P1 pipeline GE-bound %s  P2 CPU-bound %s", HW_R(g_pipe.g1), HW_R(g_pipe.p1),
+		   HW_R(g_pipe.p2));
+	}
 	at(0, 16, C_GREY, "  tools/sprof2.py funcs prof%03d.spr PROFV2.sym", g_res[SC_CPU].capture);
 	at(0, 33, C_GREY, "SELECT shot  X exit  %s", note ? note : "");
 }
@@ -376,7 +394,7 @@ int main(int argc, char **argv)
 	log_init(g_dir);
 
 	at(0, 0, C_WHITE, "PROFV2 b%d - profiler v2 prototype", BUILD_NUM);
-	at(0, 1, C_GREY, "User mode only. About 1 minute. Do not press HOME or sleep.");
+	at(0, 1, C_GREY, "Counters through the K3 window. About 2 minutes. Do not sleep.");
 	int rc = 0;
 	if (!(held & PSP_CTRL_RTRIGGER)) rc = scePowerSetClockFrequency(333, 333, 166);
 	sceKernelDelayThread(200000);
@@ -404,9 +422,38 @@ int main(int argc, char **argv)
 	cfg.sample_kb = 512;
 	int irc = sprof_init(&cfg);
 	log_printf("sprof_init rc %d\n", irc);
+	{
+		/* build 6: the hardware counters through the K3 window (build 7: the kernel-snapshot fallback and its
+		   test H6 are gone) */
+		sprof_hw_config hc;
+		sprof_hw_default_config(&hc);
+		int hs = sprof_hw_attach(&hc);
+		uint32_t info[12];
+		sprof_hw__info(info);
+		log_printf("sprof_hw: %s, state %d (0 off, 1 window, 2 kernel); bus register 0x%08X, enable original 0x%08X; "
+		           "frame snapshot %u ns, zone +%u ns, kernel snapshot %u ns; %u calibration samples\n",
+		           "attach", hs, (unsigned)info[1],
+		           (unsigned)info[2], (unsigned)info[7], (unsigned)info[8], (unsigned)info[9], (unsigned)info[10]);
+		log_flush();
+	}
+#ifndef PROFV2_QUICK                         /* PROFV2_QUICK: the capture-v3 tests only (emulator debugging) */
 	for (int sc = 0; sc < SC_COUNT && !g_exit; sc++) run_on(sc);
 	if (!g_exit) run_ab();
+	if (!g_exit) hw_tests_run();
+#endif
+	if (!g_exit) pipe_tests_run();
+	log_flush();
 	sprof_shutdown();
+	{
+		uint32_t info[12];
+		sprof_hw__info(info);
+		if (g_exit && g_home_back != 0xFFFFFFFFu)
+			log_printf("H5 HOME: the exit callback closed the window; bus register read back 0x%08X %s\n",
+			           (unsigned)g_home_back, g_home_back == 0 ? "PASS" : (g_home_back == 0x7FFFFFFFu ? "(was not open)" : "FAIL"));
+		else
+			log_printf("H5 X: sprof_shutdown closed the window; bus register read back 0x%08X %s\n", (unsigned)info[3],
+			           info[3] == 0 ? "PASS" : (info[3] == 0x7FFFFFFFu ? "(was not open)" : "FAIL"));
+	}
 	log_results();
 
 	int w = log_flush();

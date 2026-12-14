@@ -1,0 +1,36 @@
+=== PROFV2 build 7 ===
+clock: rc 0x00000000, measured 332.0 MHz (windowed), getters 333/166; spin calibrated: 279.8 cycle-args per us (13.05 cycles per spin iteration)
+sprof_init rc 0
+sprof_hw: attach, state 1 (0 off, 1 window, 2 kernel); bus register 0x00000000, enable original 0x00000000; frame snapshot 600 ns, zone +1420 ns, kernel snapshot 0 ns; 150 calibration samples
+H1 identity (median of 15 frames, minus the empty frame; sampler paused):
+  l1load   frame word pos 4: 2000809 for 2000000: x1.0004 ok (15 frames)
+  chase    frame word pos 6: 262555 for 262144: x1.0016 ok; zone: 262490 x1.0013 ok (15 frames)
+  uncload  frame word pos 3: 262224 for 262144: x1.0003 ok (15 frames)
+  imiss    frame word pos 5: 66100 for 65536: x1.0086 ok; zone: 66008 x1.0072 ok (15 frames)
+  wb       frame word pos 7: 196814 for 196352: x1.0024 ok (15 frames)
+  empty frame: cycles 10894, stall 2309, I-miss 27, D-miss 3
+H2 memory-bound: stall share of the cycles, median of 30 frames: ALU zone 1.04%, chase zone 91.36% PASS (want < 5% and > 80%)
+H3 cost of the per-zone counters: 400 empty zones, interleaved blocks: on 1252 us, off 702 us, +550.0 us; estimate 400 x 1420 ns = 568.0 us: PASS (want within +-20%)
+   frame snapshot 600 ns (2 per frame)
+H4 health: enable cleared (K1-W2) rc 0; then re-enables 1, invalid frames 1, flags of the next 4 frames 1 0 0 0, last frame cycles 688434: PASS (want 1 re-enable, 1-2 invalid, counting again)
+H7 threads: main ALU zone stall share, median: with a memory-bound worker 32.04% (60 frames), without 1.14% (60 frames): visible (the counters are global; the PC tool flags the zone as mixed)
+hardware counters after the tests: state 1, re-enables 1, invalid frames 1, events 3, kernel errors 0
+H5 X: sprof_shutdown closed the window; bus register read back 0x00000000 PASS
+--- PROFV2 results (clock 332.0 MHz) ---
+CPU      n 270 capture prof000.spr; verdicts balanced 0 CPU 270 GE 0 present 0 IO 0; vblanks 1:0 2:270 3+:0; median frame 33.29 ms, CPU active 20.42, work 20.49, GE wait 5.44, vblank wait 7.44, profiler 316 us
+GE       n 270 capture prof001.spr; verdicts balanced 0 CPU 0 GE 270 present 0 IO 0; vblanks 1:0 2:270 3+:0; median frame 33.29 ms, CPU active 2.30, work 2.38, GE wait 29.73, vblank wait 1.26, profiler 111 us
+PRESENT  n 270 capture prof002.spr; verdicts balanced 0 CPU 0 GE 0 present 270 IO 0; vblanks 1:270 2:0 3+:0; median frame 16.61 ms, CPU active 2.16, work 2.23, GE wait 2.73, vblank wait 11.72, profiler 106 us
+PACING   n 270 capture prof003.spr; verdicts balanced 0 CPU 135 GE 0 present 135 IO 0; vblanks 1:135 2:135 3+:0; median frame 33.27 ms, CPU active 18.35, work 18.42, GE wait 2.73, vblank wait 12.15, profiler 278 us
+IO       n 270 capture prof004.spr; verdicts balanced 0 CPU 0 GE 0 present 261 IO 9; vblanks 1:261 2:9 3+:0; median frame 16.61 ms, CPU active 2.17, work 2.23, GE wait 2.73, vblank wait 11.71, profiler 106 us
+THREADS  n 270 capture prof005.spr; verdicts balanced 14 CPU 123 GE 0 present 133 IO 0; vblanks 1:206 2:64 3+:0; median frame 16.62 ms, CPU active 11.28, work 11.36, GE wait 2.73, vblank wait 2.56, profiler 250 us
+MEMIO    n 270 capture prof006.spr; verdicts balanced 0 CPU 0 GE 0 present 243 IO 27; vblanks 1:243 2:27 3+:0; median frame 16.61 ms, CPU active 2.22, work 2.29, GE wait 2.68, vblank wait 11.71, profiler 112 us
+C8 PACING: 270 of 270 frames had the planned vblank count (1 even, 2 odd)
+C8 IO: 9 frames with an IO wait judged IO (9 or 10 expected)
+C9 in the prototype, MEMIO: 270 of 270 frames with exactly 20 allocs, 19 frees, 7360 bytes
+C10 in the prototype: MEMIO 27 of 27 read frames with exactly 3 I/O calls and 131072 bytes; IO scenario 9 of 9
+THREADS: sampled shares against run clocks on the PC: python tools/sprof2.py summary prof005.spr
+C12 interleaved A/B, CPU scenario work (frame minus GE and vblank waits), 10 blocks of 30 frames, first 5 of each dropped: off 20.147 ms (frame 33.36), on 20.487 ms: +340 us; profiler's own estimate 318 us (sampler at its register-only floor) .. 455 us (at the memory-workload cost), 33 samples per frame of which 20 on CPU (only these count, build 4); on-blocks capture prof007.spr; PASS if the A/B lies in [0.8 x low, 1.2 x high]: PASS
+C12 (build 2 method, for comparison) CPU scenario run: work 20.490 ms, estimate 316 us
+C6: on the PC, python tools/sprof2.py funcs prof000.spr PROFV2.sym, and summary for the zone self times of physics and ai
+exit (X)
+
