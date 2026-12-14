@@ -1398,6 +1398,52 @@ captures in the same folders, with each build's `.sym` (research notes, sections
 - **A zone includes the time of a higher-priority thread that runs inside it.** In THREADS main's ai zone read 7.09 ms
   for 4 ms of work. Read zones together with the run clocks.
 
+#### Builds 6–8: hardware counters per zone, capture version 3
+
+Build 6 adds the CPU's hardware counters (cycles, memory stall, bus, loads, cache misses, writebacks) per frame and per
+zone. They are read from user mode through a window that a small kernel call opens once at start (through ARK's
+kubridge) and closes at exit. Build 8 adds the profiler's capture version 3. Results:
+[psp1000_b7](../results/profv2/psp1000_b7/profv2_log.txt), [psp3008_b7](../results/profv2/psp3008_b7/profv2_log.txt),
+[psp3008_b8](../results/profv2/psp3008_b8/profv2_log.txt).
+
+| check | PSP-1000 (build 7) | PSP-3008 (build 7) | PSP-3008 (build 8) |
+|---|---|---|---|
+| H1 frame delta minus an empty frame, against the count: cached loads, pointer-chase D-miss, uncached loads, I-miss, writebacks | ×1.0004, 1.0016, 1.0003, 1.0086, 1.0024 | ×1.0004, 1.0016, 1.0003, 1.0087, 1.0024 | ×1.0003–1.0084 |
+| H1 zone delta: D-miss, I-miss | ×1.0013, 1.0072 | ×1.0013, 1.0073 | the same |
+| H2 memory-stall share of the cycles: ALU zone / pointer-chase zone | 1.04 / 91.36 % | 1.00 / 91.37 % | 0.70 / 91.35 % |
+| H3 cost of the per-zone counters, 400 zones, interleaved A/B | +550 µs, estimate 568 | +551 µs, 568–572 | +547 µs, 562 |
+| H4 enable cleared on purpose: re-enables, invalid frames | 1, 1 | 1, 1 | the same |
+| H5 window closed at exit: bus register read back | 0 (X) | 0 (X and HOME) | 0 (X) |
+| H7 main-zone stall with / without a memory-bound worker thread | 32.04 / 1.14 % | 32.1 / 1.2 % | the same |
+| C12 the whole profiler, A/B against its estimate | PASS | +359 / +353 µs, 316–483: PASS | +307 µs, 261–479: PASS |
+
+- **The counters are global.** A zone also counts what a higher-priority thread did inside it: H7's ALU zone shows
+  32 % memory stall while a pointer-chasing worker runs. The PC tool flags such zones as "mixed".
+- **Per-zone counters cost about 1.4 µs per zone, and one frame snapshot 0.6 µs.** The profiler counts both in its
+  own estimate, and C12 passes with them.
+- **Build 6 had a kernel-snapshot fallback that read nothing and powered a PSP-1000 off once.** It called the kernel
+  once per frame, through `kuKernelCall`. The bench attached it without its flag, so the counters never started; the
+  kernel side only made empty round trips. The cause of the power-off is unknown. Build 7 removed the fallback: no
+  path calls the kernel once per frame.
+
+**Capture version 3, build 8 (PSP-3008), against known answers:**
+
+| test | result | pass |
+|---|---|---|
+| G1 GE cause breakdown in one run: half the sprites | GE 21.77 → 10.92 ms: 49.8 % saved | 50 ±5 % |
+| G1 1-pixel scissor (fill share) | GE 21.77 → 0.25 ms: fill is 98.8 % of the GE time | ≥ 85 % |
+| P1 a real CPU/GE pipeline, GE-bound: CPU 14.00, GE 19.87 ms | frame 19.80 ms, overlap 14.46 ms, 120 of 120 frames pipelined | frame ≈ the longer, overlap ≈ the shorter |
+| P2 the same, CPU-bound: CPU 20.00, GE 13.89 ms | frame 20.42 ms, overlap 13.87 ms, 120 of 120 pipelined | the same |
+
+- The GE costs 272 µs per full-screen flat sprite at 333 MHz, nearly all of it pixel fill.
+- On the PC, the profiler's tool names P1 GE-bound (122 frames) and P2 CPU-bound (125 frames). A pipeline breaks the
+  old "GE wait = frame − CPU − present" arithmetic, and the overlap formula is right with it:
+  - CPU work = frame − GE wait − vblank wait;
+  - overlap = CPU work + GE busy − frame.
+- Each test was saved as its own scene. The crash-safe session log wrote 14 lines; the watchdog file named the last
+  phase.
+- **Not done yet:** pulling the power during a run to show the log keeps its tail.
+
 ### 12.2 PROFGE: GE time per pass
 
 [profge/README.md](../profge/README.md). The usual way to mark passes, `sceGuSignal`, is early: the SIGNAL interrupt

@@ -33,6 +33,7 @@ It is one archive. Unzip it to the root of the Memory Stick, and the twelve prog
 MEBENCH uses kernel mode and needs one extra file to touch the Media Engine: read its [safety notes](mebench/README.md#safety-read-this-before-running-it) first.
 CMPBENCH runs in user mode unless you add its flag files (Media Engine, firmware decompressors): see its [safety notes](cmpbench/README.md#safety-read-this-before-creating-me_ontxt-or-sys_ontxt).
 **PROFK1 and PROFK2A always run kernel code** (ARK needed): read the [PROFK safety note](#profk-safety-kernel-mode) first.
+**PROFV2 (build 8) also calls the kernel** through ARK to open the CPU counter window: see the same note.
 
 ## Headline results
 
@@ -180,6 +181,7 @@ Profiling benches and MEBENCH build 21, at 333 MHz on both models (PROFK prints 
 <table>
 <tr><th></th><th>PSP-1000</th><th>PSP-3008</th></tr>
 <tr><td><b>PROFV2: results</b></td><td align="center"><a href="screenshots/profv2/psp1000_profv2_b5.png"><img src="screenshots/profv2/psp1000_profv2_b5.png" width="400" alt="PROFV2: results PSP-1000"></a></td><td align="center"><a href="screenshots/profv2/psp3008_profv2_b5.png"><img src="screenshots/profv2/psp3008_profv2_b5.png" width="400" alt="PROFV2: results PSP-3008"></a></td></tr>
+<tr><td><b>PROFV2 b8: hardware counters, capture v3</b></td><td align="center">—</td><td align="center"><a href="screenshots/profv2/psp3008_profv2_b8.png"><img src="screenshots/profv2/psp3008_profv2_b8.png" width="400" alt="PROFV2 b8: results PSP-3008"></a></td></tr>
 <tr><td><b>PROFGE p. 1: GE time per pass</b></td><td align="center"><a href="screenshots/profge/psp1000_profge_b6_p1.png"><img src="screenshots/profge/psp1000_profge_b6_p1.png" width="400" alt="PROFGE p. 1: GE time per pass PSP-1000"></a></td><td align="center"><a href="screenshots/profge/psp3008_profge_b6_p1.png"><img src="screenshots/profge/psp3008_profge_b6_p1.png" width="400" alt="PROFGE p. 1: GE time per pass PSP-3008"></a></td></tr>
 <tr><td><b>PROFGE p. 2: per frame, safety (G3)</b></td><td align="center"><a href="screenshots/profge/psp1000_profge_b6_p2.png"><img src="screenshots/profge/psp1000_profge_b6_p2.png" width="400" alt="PROFGE p. 2: per frame, safety (G3) PSP-1000"></a></td><td align="center"><a href="screenshots/profge/psp3008_profge_b6_p2.png"><img src="screenshots/profge/psp3008_profge_b6_p2.png" width="400" alt="PROFGE p. 2: per frame, safety (G3) PSP-3008"></a></td></tr>
 <tr><td><b>PROFGE p. 3: vertex / fill split</b></td><td align="center"><a href="screenshots/profge/psp1000_profge_b6_p3.png"><img src="screenshots/profge/psp1000_profge_b6_p3.png" width="400" alt="PROFGE p. 3: vertex / fill split PSP-1000"></a></td><td align="center"><a href="screenshots/profge/psp3008_profge_b6_p3.png"><img src="screenshots/profge/psp3008_profge_b6_p3.png" width="400" alt="PROFGE p. 3: vertex / fill split PSP-3008"></a></td></tr>
@@ -368,6 +370,19 @@ is published as source only ([profcal/](profcal/)).
 | **C12 the profiler's own cost**, interleaved A/B of the CPU scenario | **+289 µs**, its estimate 237–432: PASS | **+286 µs**, 237–470: PASS | psp1000 [L17](results/profv2/psp1000_b5/profv2_log.txt#L17), psp3008 [L17](results/profv2/psp3008_b5/profv2_log.txt#L17) |
 | THREADS: sampled shares against the threads' run clocks, after the wake correction | main, worker within 0.5 points (idle 0.57) | all within 0.5 points | research notes, sections 11k and 11m |
 
+**PROFV2 builds 6–8** add the hardware counters per frame and per zone (the CPU counter block read from user mode
+through a window opened in kernel mode) and the profiler's capture version 3 (CPU/GE overlap, GE cause breakdown,
+scene captures, a crash-safe log):
+
+| check | PSP-1000 (build 7) | PSP-3008 (builds 7, 8) | evidence |
+|---|---|---|---|
+| H1 counter identity per frame and per zone (loads, D-miss, uncached, I-miss, writebacks) | ×1.0003–1.0086 | ×1.0003–1.0087 | [psp1000_b7](results/profv2/psp1000_b7/profv2_log.txt), [psp3008_b7](results/profv2/psp3008_b7/profv2_log.txt) |
+| H2 memory-stall share: ALU zone / pointer-chase zone | 1.04 / 91.36 % | 1.00 / 91.37 %; 0.70 / 91.35 % | the same |
+| H3 cost of the per-zone counters, 400 zones | +550 µs, estimate 568 | +551, 568–572; +547, 562 | the same |
+| H4 counter enable cleared on purpose; H5 window closed at exit | 1 re-enable; read-back 0 | the same, X and HOME | the same |
+| G1 GE cause breakdown: half the sprites; 1-pixel scissor | — | 49.8 % saved; fill share 98.8 % | [psp3008_b8](results/profv2/psp3008_b8/profv2_log.txt) |
+| P1 / P2 real CPU/GE pipeline: frame, overlap | — | GE-bound 19.80 / 14.46 ms; CPU-bound 20.42 / 13.87 ms | the same |
+
 **PROFGE** times each render pass by replaying the frame's own display lists up to each pass marker, and the vertex
 side again under a 1×1 scissor (build 6, 9 test frames, 23 passes):
 
@@ -420,6 +435,14 @@ PROFK1 and PROFK2A are the only programs in the archive that always run kernel c
 - **PROFK2A is read-only.** Its timer handler reads CP0 EPC, Status and Cause, CP0 control register 14 and two bounded
   windows of kernel RAM, and writes only into its own buffers. It writes no hardware register.
 - Neither touches flash, NAND, IdStorage, the IPL, syscon, the PLL, the clock dividers or the GE.
+- **PROFV2 (build 8) calls the kernel through kubridge too, but only to open and close the CPU counter window.**
+  - At start it reads the bus register 0xBC000030. Only if that reads 0 does it set bits 8–9, with interrupts off.
+    It also sets the counter enable bit.
+  - The counters are then read in user mode at 0x5C400000–0x5C40004C. It never writes through the window and never
+    accesses 0x…50.
+  - At exit and on HOME → exit it writes both registers back. It closes the window before a suspend.
+  - The firmware also clears the window at the next boot.
+  - Every build checks the program's machine code for exactly these accesses (`profv2/tools/hwcheck.py`).
 - **Tested on a PSP-1000 and a PSP-3008, both on firmware 6.61 with ARK.** Other models and firmwares are not tested.
 - **Start each one after a full reboot** (power off and on, not sleep), with ARK's CPU clock on Auto or 333 and Wi-Fi
   off, and touch nothing until "Done". If the screen freezes, hold the POWER switch for 10 s.
@@ -490,17 +513,16 @@ More practical notes (GE timing, memory, Memory Stick, overclock, ARK traps, emu
 | POWERBENCH | ~13 min per clock (four 180 s phases); hold TRIANGLE at launch for the 15-min stress run | [powerbench/README.md](powerbench/README.md) |
 | MEMMAP | ~15 s, then the results pages; the sleep and dialog tests on page 8 are by hand | [memmap/README.md](memmap/README.md) |
 | CMPBENCH | ~6 min (the first run also writes 5 MB to `data/`; TRIANGLE twice deletes it); the Media Engine and firmware rows run only with an empty `me_on.txt` / `sys_on.txt` next to the EBOOT; battery above 40% or AC | [cmpbench/README.md](cmpbench/README.md) |
-| PROFV2 | ~1 min; do not press HOME or sleep the PSP; the captures `profNNN.spr` are read on the PC with SandstonePSPTools' `tools/sprof2.py` | [profv2/README.md](profv2/README.md) |
+| PROFV2 | ~2.5 min; ARK needed (kernel calls to open the counter window, [safety](#profk-safety-kernel-mode)); do not sleep the PSP; the captures `profNNN.spr` are read on the PC with SandstonePSPTools' `tools/sprof2.py` | [profv2/README.md](profv2/README.md) |
 | PROFGE | ~1.5–2 min (all three test groups); L / R switch the four pages | [profge/README.md](profge/README.md) |
 | PROFK1 / PROFK2A | ~30 s / ~5 s; **kernel mode**: each after a full reboot, then touch nothing until "Done" ([safety](#profk-safety-kernel-mode)) | [profk/README.md](profk/README.md) |
 
 **Building from source:** install [pspdev](https://github.com/pspdev/pspdev), then run `make` in a benchmark folder.
 CMPBENCH also needs the zstd 1.5.7 sources (`ZSTD_SRC=... cmpbench/tools/build_zstd.sh`).
 PROFK1 and PROFK2A come from [profk/](profk/) (`profk/build.sh`; PROFK2A ships with its `profk2a.prx`).
-`./build_release.sh 1.5` builds all twelve and packs the release archive. `./build_release.sh 1.5 dist/PSPBench-1.4.zip dist/prebuilt_1.5`
-takes the seven programs of 1.4 unchanged from that archive and MEBENCH b21 and the four new programs from a folder
-of the binaries that ran on the consoles, after checking their MD5s. Every 1.5 program also rebuilds from this source
-bit for bit.
+`./build_release.sh 1.6` builds all twelve and packs the release archive. `./build_release.sh 1.6 dist/PSPBench-1.5.zip dist/prebuilt_1.6`
+takes the eleven unchanged programs of 1.5 from that archive and PROFV2 build 8 from a folder holding the binary
+that ran on the PSP-3008, after checking its MD5. Every 1.6 program also rebuilds from this source bit for bit.
 
 ## How we measured
 
